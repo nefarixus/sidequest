@@ -1,0 +1,10 @@
+/.local
+/.config
+/node_modules
+/vendor
+/public/build
+/public/hot
+/storage/*.key
+.DS_Store
+/.replit
+/start.sh

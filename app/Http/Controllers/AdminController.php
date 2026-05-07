@@ -1,0 +1,277 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Models\User;
+use App\Models\Review;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+
+class AdminController extends Controller
+{
+    private function requireAdmin(Request $request)
+    {
+        $user = $request->user();
+        if (!$user || $user->role !== 'admin') {
+            abort(403, 'Доступ запрещён. Требуются права администратора.');
+        }
+        return $user;
+    }
+
+    /**
+     * List all products (including soft-deleted) with filtering and sorting.
+     */
+    public function products(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        $query = Product::withTrashed()
+            ->select('id', 'name', 'img', 'price', 'rating', 'deleted_at', 'created_at');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+        if ($request->filled('status')) {
+            if ($request->status === 'active')  $query->whereNull('deleted_at');
+            if ($request->status === 'deleted') $query->whereNotNull('deleted_at');
+        }
+
+        $sort = $request->get('sort', 'id_desc');
+        match ($sort) {
+            'name_asc'    => $query->orderBy('name'),
+            'name_desc'   => $query->orderByDesc('name'),
+            'price_asc'   => $query->orderBy('price'),
+            'price_desc'  => $query->orderByDesc('price'),
+            'rating_desc' => $query->orderByDesc('rating'),
+            default       => $query->orderByDesc('id'),
+        };
+
+        return response()->json($query->get());
+    }
+
+    /**
+     * Create a new product with file upload.
+     */
+    public function storeProduct(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        $request->validate([
+            'name'        => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'price'       => 'required|numeric|min:0',
+            'img_file'    => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+        ], [
+            'name.required'     => 'Укажите название товара.',
+            'price.required'    => 'Укажите цену.',
+            'price.numeric'     => 'Цена должна быть числом.',
+            'price.min'         => 'Цена не может быть отрицательной.',
+            'img_file.required' => 'Выберите файл обложки.',
+            'img_file.image'    => 'Файл должен быть изображением.',
+            'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
+            'img_file.max'      => 'Максимальный размер файла — 10 МБ.',
+        ]);
+
+        $file = $request->file('img_file');
+        $origName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $safe = preg_replace('/[^a-z0-9._-]+/i', '_', $origName);
+        $safe = trim($safe, '._-') ?: 'cover';
+        $ext = strtolower($file->getClientOriginalExtension());
+        $filename = $safe . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
+
+        $destDir = public_path('images');
+        if (!is_dir($destDir)) {
+            mkdir($destDir, 0777, true);
+        }
+
+        $file->move($destDir, $filename);
+
+        $product = Product::create([
+            'name'        => $request->input('name'),
+            'description' => $request->input('description') ?: null,
+            'price'       => round((float) $request->input('price'), 2),
+            'img'         => $filename,
+            'rating'      => 0.00,
+        ]);
+
+        Log::info('[Admin] Product created: id=' . $product->id . ' name=' . $product->name);
+
+        return response()->json([
+            'message' => 'Товар добавлен (id ' . $product->id . ').',
+            'product' => $product,
+        ], 201);
+    }
+
+    /**
+     * Soft-delete a product.
+     */
+    public function destroyProduct(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+
+        $product = Product::withTrashed()->find($id);
+        if (!$product) {
+            return response()->json(['message' => 'Продукт не найден.'], 404);
+        }
+
+        $product->delete();
+        Log::info('[Admin] Product soft-deleted: id=' . $id);
+
+        return response()->json(['message' => 'Продукт удалён.']);
+    }
+
+    /**
+     * Restore a soft-deleted product.
+     */
+    public function restoreProduct(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+
+        $product = Product::withTrashed()->find($id);
+        if (!$product) {
+            return response()->json(['message' => 'Продукт не найден.'], 404);
+        }
+
+        $product->restore();
+        Log::info('[Admin] Product restored: id=' . $id);
+
+        return response()->json(['message' => 'Продукт восстановлен.']);
+    }
+
+    public function productsCount()
+    {
+        return response()->json(['total' => Product::count()]);
+    }
+
+    // ---- Users ----
+    public function users(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        $query = User::select('id', 'login', 'email', 'role', 'vk_id', 'created_at');
+
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(function ($q) use ($s) {
+                $q->where('login', 'like', '%' . $s . '%')
+                  ->orWhere('email', 'like', '%' . $s . '%');
+            });
+        }
+        if ($request->filled('role') && in_array($request->role, ['user', 'admin'])) {
+            $query->where('role', $request->role);
+        }
+
+        $sort = $request->get('sort', 'id_desc');
+        match ($sort) {
+            'login_asc'  => $query->orderBy('login'),
+            'login_desc' => $query->orderByDesc('login'),
+            'date_asc'   => $query->orderBy('created_at'),
+            default      => $query->orderByDesc('id'),
+        };
+
+        $users = $query->withCount(['products as library_count'])->get();
+        return response()->json($users);
+    }
+
+    public function updateUserRole(Request $request, $id)
+    {
+        $admin = $this->requireAdmin($request);
+        if ($admin->id == $id) return response()->json(['message' => 'Нельзя изменить свою роль.'], 400);
+
+        $request->validate(['role' => 'required|in:user,admin']);
+        $user = User::find($id);
+        if (!$user) return response()->json(['message' => 'Пользователь не найден.'], 404);
+
+        $user->update(['role' => $request->role]);
+        Log::info('[Admin] User role changed: id=' . $id . ' -> ' . $request->role);
+        return response()->json(['message' => 'Роль обновлена.']);
+    }
+
+    public function destroyUser(Request $request, $id)
+    {
+        $admin = $this->requireAdmin($request);
+        if ($admin->id == $id) return response()->json(['message' => 'Нельзя удалить себя.'], 400);
+
+        $user = User::find($id);
+        if (!$user) return response()->json(['message' => 'Пользователь не найден.'], 404);
+
+        $user->delete();
+        Log::info('[Admin] User deleted: id=' . $id);
+        return response()->json(['message' => 'Пользователь удалён.']);
+    }
+
+    // ---- Reviews ----
+    public function reviews(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        $query = Review::with('user:id,login', 'product:id,name')
+            ->orderByDesc('created_at');
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(function ($q) use ($s) {
+                $q->where('body', 'like', '%' . $s . '%')
+                  ->orWhereHas('user', fn ($u) => $u->where('login', 'like', '%' . $s . '%'))
+                  ->orWhereHas('product', fn ($p) => $p->where('name', 'like', '%' . $s . '%'));
+            });
+        }
+        if ($request->filled('rating')) {
+            $query->where('rating', (int) $request->rating);
+        }
+
+        $reviews = $query->get()->map(fn ($r) => [
+            'id'           => $r->id,
+            'rating'       => $r->rating,
+            'body'         => $r->body,
+            'status'       => $r->status,
+            'created_at'   => $r->created_at->format('d.m.Y'),
+            'user_login'   => $r->user?->login ?? '—',
+            'product_name' => $r->product?->name ?? '—',
+            'product_id'   => $r->product_id,
+        ]);
+
+        return response()->json($reviews);
+    }
+
+    public function updateReviewStatus(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+        $request->validate(['status' => 'required|in:pending,approved,rejected']);
+        $review = Review::find($id);
+        if (!$review) return response()->json(['message' => 'Отзыв не найден.'], 404);
+
+        $oldStatus = $review->status;
+        $review->update(['status' => $request->status]);
+
+        // Пересчитать рейтинг если статус изменился и затрагивает approved
+        if ($oldStatus !== $request->status) {
+            $product = Product::find($review->product_id);
+            $product?->recalculateRating();
+        }
+
+        return response()->json(['message' => 'Статус обновлён.']);
+    }
+
+    public function destroyReview(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+        $review = Review::find($id);
+        if (!$review) return response()->json(['message' => 'Отзыв не найден.'], 404);
+
+        $productId = $review->product_id;
+        $wasApproved = $review->status === 'approved';
+        $review->delete();
+
+        if ($wasApproved) {
+            $product = Product::find($productId);
+            $product?->recalculateRating();
+        }
+
+        return response()->json(['message' => 'Отзыв удалён.']);
+    }
+}

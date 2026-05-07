@@ -1,0 +1,430 @@
+<template>
+  <main class="pd-wrap">
+    <Modal
+      v-model="modal.show"
+      :type="modal.type"
+      :title="modal.title"
+      :message="modal.message"
+    />
+
+    <div v-if="loading" style="text-align:center; padding: 48px 0; color:#aaa;">Загрузка...</div>
+
+    <article v-else-if="product" class="pd-card">
+      <div class="pd-hero">
+        <img :src="`/images/${product.img}`" :alt="product.name">
+      </div>
+      <div class="pd-divider"></div>
+      <div class="pd-panel">
+        <h1 class="pd-title">{{ product.name }}</h1>
+        <div class="pd-meta">
+          <span :class="priceBadgeClass">{{ priceDisplay }}</span>
+          <span v-if="product.rating > 0" class="pd-rating">★ {{ Number(product.rating).toFixed(1) }}</span>
+        </div>
+        <p v-if="product.description" class="pd-desc">{{ product.description }}</p>
+        <p v-else class="pd-desc pd-desc--empty">Описание скоро появится.</p>
+
+        <div class="pd-actions">
+          <RouterLink to="/" class="pd-btn pd-btn-secondary">← К каталогу</RouterLink>
+
+          <button
+            v-if="isLoggedIn && !isInLibrary"
+            type="button"
+            class="pd-btn pd-btn-fav"
+            :class="{ 'pd-btn-fav--active': isFavorite }"
+            @click="toggleFavorite"
+            :title="isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'"
+          >
+            {{ isFavorite ? '♥ В избранном' : '♡ В избранное' }}
+          </button>
+
+          <RouterLink v-if="!isLoggedIn" to="/login" class="pd-btn pd-btn-primary">
+            Войти, чтобы добавить или купить
+          </RouterLink>
+
+          <button v-else-if="isInLibrary" type="button" class="pd-btn pd-btn-secondary" disabled>
+            Уже в библиотеке
+          </button>
+
+          <RouterLink v-else-if="product.price > 0" :to="`/checkout/${product.id}`" class="pd-btn pd-btn-primary">
+            Купить
+          </RouterLink>
+
+          <button
+            v-else
+            type="button"
+            class="pd-btn pd-btn-primary add-button"
+            :data-product-id="product.id"
+            @click="addToLibrary"
+            :disabled="addingToLibrary"
+          >
+            {{ addingToLibrary ? 'Добавление...' : 'Добавить в библиотеку' }}
+          </button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Секция отзывов -->
+    <section v-if="product" class="reviews-section">
+      <h2 class="reviews-title">Отзывы</h2>
+
+      <!-- Форма написания отзыва -->
+      <div v-if="isLoggedIn && isInLibrary" class="review-form-wrap">
+        <h3>Оставить отзыв</h3>
+        <p v-if="reviewSuccess" class="review-msg review-msg--ok">{{ reviewSuccess }}</p>
+        <p v-if="reviewError" class="review-msg review-msg--err">{{ reviewError }}</p>
+
+        <div class="review-stars">
+          <span
+            v-for="n in 5"
+            :key="n"
+            class="review-star"
+            :class="{ active: n <= reviewForm.rating }"
+            @click="reviewForm.rating = n"
+          >★</span>
+        </div>
+
+        <textarea
+          v-model="reviewForm.body"
+          class="review-textarea"
+          placeholder="Напишите ваш отзыв..."
+          rows="4"
+          maxlength="2000"
+        ></textarea>
+        <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">
+          {{ submittingReview ? 'Отправка...' : 'Отправить отзыв' }}
+        </button>
+      </div>
+
+      <div v-else-if="isLoggedIn && !isInLibrary" class="review-login-prompt">
+        Отзыв можно оставить только после приобретения этого товара.
+      </div>
+
+      <div v-else class="review-login-prompt">
+        <RouterLink to="/login">Войдите</RouterLink>, чтобы оставить отзыв.
+      </div>
+
+      <!-- Список отзывов -->
+      <div v-if="loadingReviews" class="reviews-loading">Загрузка отзывов...</div>
+
+      <div v-else-if="reviews.length === 0" class="reviews-empty">
+        Отзывов пока нет. Станьте первым!
+      </div>
+
+      <div v-else class="reviews-list">
+        <div v-for="r in reviews" :key="r.id" class="review-card">
+          <div class="review-card__header">
+            <span class="review-card__user">{{ r.user_login }}</span>
+            <span class="review-card__stars">
+              <span v-for="n in 5" :key="n" :class="n <= r.rating ? 'star-filled' : 'star-empty'">★</span>
+            </span>
+            <span class="review-card__date">{{ r.created_at }}</span>
+          </div>
+          <p class="review-card__body">{{ r.body }}</p>
+          <button
+            v-if="canDeleteReview(r)"
+            class="review-card__del"
+            @click="deleteReview(r.id)"
+          >Удалить</button>
+        </div>
+      </div>
+    </section>
+
+    <div v-else-if="!loading" style="text-align:center; padding:48px 0; color:#aaa;">
+      <p>Продукт не найден.</p>
+      <RouterLink to="/" class="pd-btn pd-btn-secondary" style="margin-top:16px;">← К каталогу</RouterLink>
+    </div>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue';
+import { useRoute, RouterLink } from 'vue-router';
+import { apiPost, apiGet, apiDelete } from '../utils/api';
+import { useAuth } from '../stores/auth';
+import { useToast } from '../stores/toast';
+import Modal from '../components/Modal.vue';
+
+const route = useRoute();
+const productId = Number(route.params.id);
+const product = ref<any>(null);
+const loading = ref(true);
+const userLibrary = ref<number[]>([]);
+const addingToLibrary = ref(false);
+const isFavorite = ref(false);
+
+const reviews = ref<any[]>([]);
+const loadingReviews = ref(false);
+const reviewForm = ref({ rating: 5, body: '' });
+const reviewSuccess = ref('');
+const reviewError = ref('');
+const submittingReview = ref(false);
+
+const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
+const showModal = (type: 'error' | 'success' | 'warning', title: string, message: string) => {
+  modal.value = { show: true, type, title, message };
+};
+
+const { isLoggedIn, userId, isAdmin } = useAuth();
+const toast = useToast();
+
+const canDeleteReview = (r: any) => isAdmin.value || (isLoggedIn.value && r.user_id === userId?.value);
+
+const fetchProduct = async () => {
+  try {
+    const response = await apiGet(`/api/products/${productId}`);
+    if (response.ok) {
+      product.value = await response.json();
+    }
+  } catch (error) {
+    console.error('Failed to fetch product:', error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const fetchUserLibrary = async () => {
+  if (!isLoggedIn.value) { userLibrary.value = []; return; }
+  try {
+    const response = await apiGet('/api/user/library');
+    if (response.ok) {
+      const libraryData = await response.json();
+      userLibrary.value = libraryData.map((item: any) => item.id);
+    }
+  } catch { userLibrary.value = []; }
+};
+
+const fetchFavoriteStatus = async () => {
+  if (!isLoggedIn.value) { isFavorite.value = false; return; }
+  try {
+    const res = await apiGet('/api/favorites/ids');
+    if (res.ok) {
+      const ids: number[] = await res.json();
+      isFavorite.value = ids.includes(productId);
+    }
+  } catch {}
+};
+
+const fetchReviews = async () => {
+  loadingReviews.value = true;
+  try {
+    const res = await apiGet(`/api/products/${productId}/reviews`);
+    if (res.ok) reviews.value = await res.json();
+  } catch {}
+  finally { loadingReviews.value = false; }
+};
+
+const toggleFavorite = async () => {
+  try {
+    const res = await apiPost('/api/favorites/toggle', { product_id: productId });
+    if (res.ok) {
+      const data = await res.json();
+      isFavorite.value = data.status === 'added';
+      if (isFavorite.value) {
+        toast.success('Добавлено в избранное ♥');
+      } else {
+        toast.info('Удалено из избранного');
+      }
+    }
+  } catch {}
+};
+
+const submitReview = async () => {
+  reviewSuccess.value = '';
+  reviewError.value = '';
+  if (!reviewForm.value.body.trim()) { reviewError.value = 'Напишите текст отзыва.'; return; }
+
+  submittingReview.value = true;
+  try {
+    const res = await apiPost(`/api/products/${productId}/reviews`, {
+      rating: reviewForm.value.rating,
+      body: reviewForm.value.body,
+    });
+    const data = await res.json();
+    if (res.ok) {
+      reviewSuccess.value = data.message;
+      toast.success('Отзыв успешно отправлен!');
+      reviewForm.value = { rating: 5, body: '' };
+      await fetchReviews();
+    } else {
+      if (data.errors) {
+        reviewError.value = Object.values(data.errors).flat().join(' ');
+      } else {
+        reviewError.value = data.message || 'Ошибка при отправке отзыва.';
+      }
+      toast.error(reviewError.value);
+    }
+  } catch { reviewError.value = 'Сетевая ошибка.'; toast.error('Сетевая ошибка.'); }
+  finally { submittingReview.value = false; }
+};
+
+const deleteReview = async (id: number) => {
+  try {
+    const res = await apiDelete(`/api/reviews/${id}`);
+    if (res.ok) {
+      toast.info('Отзыв удалён.');
+      await fetchReviews();
+    }
+  } catch {}
+};
+
+const isInLibrary = computed(() => userLibrary.value.includes(productId));
+
+const priceDisplay = computed(() => {
+  if (!product.value) return '';
+  return product.value.price > 0
+    ? `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(product.value.price)} ₽`
+    : 'Бесплатно';
+});
+
+const priceBadgeClass = computed(() => {
+  return `pd-price-badge${product.value && product.value.price > 0 ? '' : ' pd-price-badge--free'}`;
+});
+
+const addToLibrary = async () => {
+  if (!product.value || product.value.price > 0) return;
+  addingToLibrary.value = true;
+  try {
+    const response = await apiPost('/api/library', { product_id: productId });
+    if (response.ok) {
+      userLibrary.value.push(productId);
+      toast.success(`«${product.value.name}» добавлено в библиотеку!`);
+    } else {
+      const errorData = await response.json();
+      toast.error(errorData.message || 'Не удалось добавить в библиотеку.');
+    }
+  } catch {
+    toast.error('Произошла ошибка при добавлении в библиотеку.');
+  } finally {
+    addingToLibrary.value = false;
+  }
+};
+
+watch(isLoggedIn, () => {
+  fetchUserLibrary();
+  fetchFavoriteStatus();
+});
+
+onMounted(() => {
+  fetchProduct();
+  fetchUserLibrary();
+  fetchFavoriteStatus();
+  fetchReviews();
+});
+</script>
+
+<style scoped>
+.pd-rating {
+  margin-left: 10px;
+  background: rgba(251,191,36,0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(251,191,36,0.25);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pd-btn-fav {
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: #d1d5db;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.pd-btn-fav--active {
+  background: rgba(239,68,68,0.14);
+  color: #f87171;
+  border-color: rgba(239,68,68,0.35);
+}
+.pd-btn-fav:hover:not(.pd-btn-fav--active) {
+  background: rgba(255,255,255,0.10);
+}
+
+/* Reviews */
+.reviews-section {
+  max-width: 820px;
+  margin: 40px auto 60px;
+  padding: 0 8px;
+  color: #f9fafb;
+}
+.reviews-title {
+  font-size: 22px;
+  font-family: var(--font-display);
+  margin-bottom: 24px;
+}
+.review-form-wrap {
+  background: rgba(20,20,20,0.72);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 16px;
+  padding: 20px 24px 24px;
+  margin-bottom: 32px;
+}
+.review-form-wrap h3 { font-size: 16px; margin-bottom: 14px; }
+.review-stars { display: flex; gap: 6px; margin-bottom: 14px; cursor: pointer; }
+.review-star { font-size: 28px; color: #4b5563; transition: color 0.15s; }
+.review-star.active { color: #fbbf24; }
+.review-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px;
+  color: #e5e7eb;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  resize: vertical;
+  margin-bottom: 14px;
+}
+.review-textarea:focus { outline: none; border-color: rgba(255,255,255,0.3); }
+.review-submit { margin-top: 0; }
+.review-msg { font-size: 13px; margin-bottom: 10px; }
+.review-msg--ok { color: #4ade80; }
+.review-msg--err { color: #f87171; }
+.review-login-prompt {
+  color: #9ca3af;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+.review-login-prompt a { color: #60a5fa; text-decoration: underline; }
+.reviews-loading, .reviews-empty {
+  color: #9ca3af;
+  padding: 24px 0;
+  font-size: 14px;
+}
+.reviews-list { display: flex; flex-direction: column; gap: 16px; }
+.review-card {
+  background: rgba(20,20,20,0.72);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+.review-card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.review-card__user { font-weight: 600; font-size: 14px; }
+.review-card__stars { font-size: 16px; letter-spacing: 1px; }
+.star-filled { color: #fbbf24; }
+.star-empty { color: #374151; }
+.review-card__date { font-size: 12px; color: #6b7280; margin-left: auto; }
+.review-card__body { font-size: 14px; color: #d1d5db; line-height: 1.6; }
+.review-card__del {
+  margin-top: 10px;
+  background: none;
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #f87171;
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.review-card__del:hover { background: rgba(239,68,68,0.10); }
+</style>
