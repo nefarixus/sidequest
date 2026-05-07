@@ -30,6 +30,11 @@ $app = new Illuminate\Foundation\Application(
     $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
 );
 
+// On Vercel the filesystem is read-only — use /tmp for all writable storage
+if (!empty($_ENV['APP_STORAGE_PATH'])) {
+    $app->useStoragePath($_ENV['APP_STORAGE_PATH']);
+}
+
 /*
 |--------------------------------------------------------------------------
 | Bind Important Interfaces
