@@ -26,15 +26,17 @@ require_once __DIR__.'/../vendor/autoload.php';
 |
 */
 
+$storagePath = getenv('APP_STORAGE_PATH') ?: ($_ENV['APP_STORAGE_PATH'] ?? null);
+
 // On Vercel use a custom Application that redirects bootstrap/cache to /tmp
-if (!empty($_ENV['APP_STORAGE_PATH'])) {
+if ($storagePath) {
     $app = new App\VercelApplication(
-        $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
+        getenv('APP_BASE_PATH') ?: ($_ENV['APP_BASE_PATH'] ?? dirname(__DIR__))
     );
-    $app->useStoragePath($_ENV['APP_STORAGE_PATH']);
+    $app->useStoragePath($storagePath);
 } else {
     $app = new Illuminate\Foundation\Application(
-        $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
+        getenv('APP_BASE_PATH') ?: ($_ENV['APP_BASE_PATH'] ?? dirname(__DIR__))
     );
 }
 

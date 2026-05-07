@@ -8,3 +8,4 @@
 .DS_Store
 /.replit
 /start.sh
+/bootstrap/cache/*.php
