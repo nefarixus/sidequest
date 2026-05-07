@@ -40,4 +40,5 @@ if ($isVercel) {
     $_SERVER['APP_STORAGE_PATH'] = $storagePath;
 }
 
+die("APP_KEY is: " . getenv('APP_KEY'));
 require __DIR__ . '/../public/index.php';
