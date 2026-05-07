@@ -27,9 +27,11 @@
   "env": {
     "APP_ENV": "production",
     "APP_DEBUG": "false",
+    "APP_URL": "https://sidequest-9qr0cjph5-nefarixus-projects.vercel.app",
     "LOG_CHANNEL": "stderr",
     "CACHE_DRIVER": "array",
     "SESSION_DRIVER": "cookie",
-    "FILESYSTEM_DISK": "local"
+    "FILESYSTEM_DISK": "local",
+    "SANCTUM_STATEFUL_DOMAINS": "sidequest-9qr0cjph5-nefarixus-projects.vercel.app"
   }
 }
