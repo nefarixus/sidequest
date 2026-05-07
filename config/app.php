@@ -122,7 +122,7 @@ return [
     |
     */
 
-    'key' => env('APP_KEY'),
+    'key' => env('APP_KEY', 'base64:DN3qCoa8+IwdvxkDDTNsbdKnEJbZ1F/qQns8UXQRit0='),
 
     'cipher' => 'AES-256-CBC',
 
