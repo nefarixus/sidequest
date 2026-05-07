@@ -26,13 +26,16 @@ require_once __DIR__.'/../vendor/autoload.php';
 |
 */
 
-$app = new Illuminate\Foundation\Application(
-    $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
-);
-
-// On Vercel the filesystem is read-only — use /tmp for all writable storage
+// On Vercel use a custom Application that redirects bootstrap/cache to /tmp
 if (!empty($_ENV['APP_STORAGE_PATH'])) {
+    $app = new App\VercelApplication(
+        $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
+    );
     $app->useStoragePath($_ENV['APP_STORAGE_PATH']);
+} else {
+    $app = new Illuminate\Foundation\Application(
+        $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
+    );
 }
 
 /*
