@@ -1,40 +1,11 @@
 <?php
 
-// 1. Включаем отображение всех ошибок PHP
+// 1. Включаем отображение ошибок для отладки (потом можно выключить)
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-// 2. Оборачиваем весь процесс в try-catch
-try {
-    // ВАЖНО: Весь твой остальной код (require, $app = ..., и т.д.) 
-    // должен находиться внутри этого блока try { ... }
-    
-    require __DIR__ . '/../vendor/autoload.php';
-    
-    // Твой код инициализации приложения...
-    $app = require_once __DIR__ . '/../bootstrap/app.php';
-    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-    $response = $kernel->handle(
-        $request = Illuminate\Http\Request::capture()
-    );
-    $response->send();
-    $kernel->terminate($request, $response);
-
-} catch (\Throwable $e) {
-    // Если произойдет ЛЮБАЯ ошибка, мы увидим её на экране
-    header('Content-Type: text/html; charset=utf-8');
-    echo '<div style="background:#ffebee;padding:20px;border:1px solid #f44336;font-family:sans-serif;">';
-    echo '<h1 style="color:#c62828;">Laravel Startup Error</h1>';
-    echo '<p><b>Message:</b> ' . $e->getMessage() . '</p>';
-    echo '<p><b>File:</b> ' . $e->getFile() . ' on line ' . $e->getLine() . '</p>';
-    echo '<details><summary>Stack Trace</summary><pre>' . $e->getTraceAsString() . '</pre></details>';
-    echo '</div>';
-    die();
-}
-
-// Vercel has a read-only filesystem — redirect all writable paths to /tmp
-// Vercel automatically sets the VERCEL=1 environment variable
+// 2. Логика адаптации под файловую систему Vercel (Read-only)
 $isVercel = (getenv('VERCEL') !== false || getenv('VERCEL_ENV') !== false);
 
 if ($isVercel) {
@@ -42,7 +13,7 @@ if ($isVercel) {
     $bootstrapCache = '/tmp/laravel/bootstrap/cache';
     $projectRoot   = dirname(__DIR__);
 
-    // Create all directories Laravel needs to write to
+    // Создаем структуру папок в /tmp, где разрешена запись
     $dirs = [
         $storagePath . '/framework/views',
         $storagePath . '/framework/cache/data',
@@ -58,7 +29,7 @@ if ($isVercel) {
         }
     }
 
-    // Copy pre-compiled bootstrap cache files to /tmp (read from read-only deploy, write to /tmp)
+    // Копируем системные файлы кэша в /tmp
     foreach (['packages.php', 'services.php'] as $file) {
         $src  = $projectRoot . '/bootstrap/cache/' . $file;
         $dest = $bootstrapCache . '/' . $file;
@@ -67,10 +38,46 @@ if ($isVercel) {
         }
     }
 
-    // Signal bootstrap/app.php to use the /tmp paths
+    // Перенаправляем переменные окружения на временные папки
     putenv('APP_STORAGE_PATH=' . $storagePath);
+    putenv("APP_CONFIG_CACHE={$bootstrapCache}/config.php");
+    putenv("APP_ROUTES_CACHE={$bootstrapCache}/routes.php");
+    putenv("APP_SERVICES_CACHE={$bootstrapCache}/services.php");
+    putenv("APP_PACKAGES_CACHE={$bootstrapCache}/packages.php");
+    putenv("VIEW_COMPILED_PATH=/tmp/laravel/storage/framework/views");
+
     $_ENV['APP_STORAGE_PATH'] = $storagePath;
     $_SERVER['APP_STORAGE_PATH'] = $storagePath;
 }
 
-require __DIR__ . '/../public/index.php';
+// 3. Запуск приложения (Point of Entry)
+try {
+    // Подключаем автозагрузчик
+    require __DIR__ . '/../vendor/autoload.php';
+
+    // Загружаем само приложение
+    $app = require_once __DIR__ . '/../bootstrap/app.php';
+
+    // Обработка входящего запроса через ядро Laravel
+    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+
+    $response = $kernel->handle(
+        $request = Illuminate\Http\Request::capture()
+    );
+
+    // Отправляем ответ пользователю
+    $response->send();
+
+    $kernel->terminate($request, $response);
+
+} catch (\Throwable $e) {
+    // Если Laravel не смог запуститься — выводим ошибку на экран (для диагностики)
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<div style="background:#ffebee;padding:20px;border:1px solid #f44336;font-family:sans-serif;">';
+    echo '<h1 style="color:#c62828;">Критическая ошибка запуска</h1>';
+    echo '<p><b>Сообщение:</b> ' . $e->getMessage() . '</p>';
+    echo '<p><b>Файл:</b> ' . $e->getFile() . ' на строке ' . $e->getLine() . '</p>';
+    echo '<pre>' . $e->getTraceAsString() . '</pre>';
+    echo '</div>';
+    die();
+}
