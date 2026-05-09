@@ -131,14 +131,20 @@
       </div>
     </div>
     <div class="mobile-warning">
-      <p>Сайт разработан для просмотра на компьютере.</p>
-      <p>Пожалуйста, откройте его с десктопного устройства для лучшего опыта.</p>
+      <img src="/images/logo.svg" alt="СайдКвест" class="mobile-warning__logo">
+      <p class="mobile-warning__title">СайдКвест</p>
+      <svg class="mobile-warning__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+      <p class="mobile-warning__heading">Откройте на компьютере</p>
+      <p class="mobile-warning__text">Чтобы пользоваться этим сайтом,<br>откройте его в браузере на вашем компьютере.</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -214,9 +220,29 @@ watch(isLoggedIn, (val) => {
   }
 });
 
+const DESIGN_WIDTH = 1920;
+const MOBILE_BREAKPOINT = 1200;
+
+const applyViewportZoom = () => {
+  const vw = window.innerWidth;
+  if (vw >= MOBILE_BREAKPOINT) {
+    const scale = Math.min(1, vw / DESIGN_WIDTH);
+    document.documentElement.style.zoom = scale.toString();
+  } else {
+    document.documentElement.style.zoom = '1';
+  }
+};
+
 onMounted(() => {
   checkAuth();
   if (isLoggedIn.value) loadFavorites();
+  applyViewportZoom();
+  window.addEventListener('resize', applyViewportZoom);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', applyViewportZoom);
+  document.documentElement.style.zoom = '1';
 });
 </script>
 

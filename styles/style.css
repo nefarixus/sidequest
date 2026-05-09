@@ -20,12 +20,14 @@
 
 html {
     font-family: var(--font-ui);
+    overflow-x: hidden;
 }
 
 body {
     background-color: var(--bg);
     display: flex;
     min-height: 100vh;
+    overflow-x: hidden;
 }
 
 /* scroll settings */
@@ -55,8 +57,8 @@ aside {
     position: fixed;
     top: 0;
     left: 0;
+    bottom: 0;
     width: 320px;
-    height: 100vh;
     background-color: #1a1a1a;
     z-index: 1000;
     box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55);
@@ -415,8 +417,8 @@ aside a {
 
 .page-wrapper {
   width: 100%;
-  min-width: 1280px; /* Минимальная ширина под твой макет */
-  overflow-x: auto;
+  min-width: 1280px;
+  overflow-x: hidden;
   overflow-y: hidden;
   position: relative;
 }
@@ -1891,7 +1893,15 @@ a.checkout-link:hover {
     display: none;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 1199px) {
+    html, body {
+        overflow: hidden;
+        height: 100%;
+        width: 100%;
+        position: fixed;
+        top: 0;
+        left: 0;
+    }
     aside {
         display: none;
     }
@@ -1904,18 +1914,67 @@ a.checkout-link:hover {
     .overlay {
         display: none;
     }
-    .mobile-warning {
+    #app {
+        overflow: hidden;
+        height: 100%;
         width: 100%;
+    }
+    .mobile-warning {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
         text-align: center;
-        padding: 50px 20px;
+        padding: 40px 32px;
         color: white;
         font-family: var(--font-ui), sans-serif;
         background: #0f0f0f;
-        min-height: 100vh;
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
+        z-index: 9999;
+        overflow: hidden;
+    }
+    .mobile-warning__logo {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 10px;
+        opacity: 0.9;
+    }
+    .mobile-warning__title {
+        font-family: var(--font-display), sans-serif;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffffff;
+        margin-bottom: 32px;
+        opacity: 0.6;
+    }
+    .mobile-warning__icon {
+        width: 56px;
+        height: 56px;
+        color: rgba(255, 255, 255, 0.5);
+        margin-bottom: 20px;
+        filter: drop-shadow(0 0 14px rgba(255, 0, 255, 0.35));
+    }
+    .mobile-warning__heading {
+        font-family: var(--font-display), sans-serif;
+        font-weight: 700;
+        font-size: clamp(18px, 5vw, 24px);
+        color: #ffffff;
+        margin-bottom: 12px;
+        letter-spacing: 0.01em;
+    }
+    .mobile-warning__text {
+        font-family: var(--font-ui), sans-serif;
+        font-size: clamp(13px, 3.5vw, 16px);
+        font-weight: 400;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.5);
+        max-width: 280px;
     }
 }
 
@@ -2248,6 +2307,7 @@ a.checkout-link:hover {
 html {
   font-family: var(--font-ui);
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -2821,25 +2881,7 @@ input[type="text"]:focus {
 }
 
 /* Mobile Responsiveness */
-.mobile-warning {
-  display: none;
-}
-
-@media screen and (max-width: 768px) {
-  .mobile-warning {
-    width: 100%;
-    text-align: center;
-    padding: 50px 20px;
-    color: white;
-    font-family: var(--font-ui), sans-serif;
-    background: #0f0f0f;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-  }
-  
+@media screen and (max-width: 1199px) {
   .product-detail,
   .checkout-container {
     padding: 16px;
@@ -2849,12 +2891,6 @@ input[type="text"]:focus {
   .product-panel,
   .checkout-body {
     padding: 20px;
-  }
-}
-
-@media screen and (max-height: 760px) {
-  .page-wrapper {
-    padding-top: 10px;
   }
 }
 
