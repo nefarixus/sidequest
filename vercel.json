@@ -19,6 +19,18 @@
       "dest": "/public/storage/$1"
     },
     {
+      "src": "/logo.svg",
+      "dest": "/public/logo.svg"
+    },
+    {
+      "src": "/logo.ico",
+      "dest": "/public/logo.ico"
+    },
+    {
+      "src": "/favicon.ico",
+      "dest": "/public/favicon.ico"
+    },
+    {
       "src": "/(.*)",
       "dest": "/api/index.php"
     }
