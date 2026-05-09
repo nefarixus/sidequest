@@ -144,15 +144,17 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { apiGet } from '../utils/api';
 import ToastContainer from './ToastContainer.vue';
+import { useFavorites } from '../stores/favorites';
 
+const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites } = useFavorites();
 const router = useRouter();
 const searchQuery = ref('');
 
 const { isLoggedIn, userLogin, isAdmin, checkAuth, logout } = useAuth();
 const toast = useToast();
 
-const favorites = ref<any[]>([]);
-const loadingFavorites = ref(false);
+// const favorites = ref<any[]>([]);
+// const loadingFavorites = ref(false);
 const favoritesOpen = ref(false);
 
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -175,22 +177,22 @@ const onSearchInput = () => {
 };
 
 const handleLogout = async () => {
-  favorites.value = [];
+  resetFavorites();
   favoritesOpen.value = false;
   await logout();
   toast.info('Вы вышли из аккаунта.');
   router.push('/login');
 };
 
-const loadFavorites = async () => {
-  if (!isLoggedIn.value) return;
-  loadingFavorites.value = true;
-  try {
-    const res = await apiGet('/api/favorites');
-    if (res.ok) favorites.value = await res.json();
-  } catch {}
-  finally { loadingFavorites.value = false; }
-};
+// const loadFavorites = async () => {
+//   if (!isLoggedIn.value) return;
+//    loadingFavorites.value = true;
+//   try {
+//     const res = await apiGet('/api/favorites');
+//     if (res.ok) favorites.value = await res.json();
+//   } catch {}
+//   finally { loadingFavorites.value = false; }
+// };
 
 const toggleFavorites = () => {
   favoritesOpen.value = !favoritesOpen.value;

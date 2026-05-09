@@ -143,14 +143,17 @@ import { apiPost, apiGet, apiDelete } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
+import { useFavorites } from '../stores/favorites';
 
+const { isFav, toggle: toggleFav, load: loadFavorites } = useFavorites();
 const route = useRoute();
 const productId = Number(route.params.id);
 const product = ref<any>(null);
 const loading = ref(true);
 const userLibrary = ref<number[]>([]);
 const addingToLibrary = ref(false);
-const isFavorite = ref(false);
+// const isFavorite = ref(false);
+const isFavorite = computed(() => isFav(productId));
 
 const reviews = ref<any[]>([]);
 const loadingReviews = ref(false);
@@ -193,16 +196,16 @@ const fetchUserLibrary = async () => {
   } catch { userLibrary.value = []; }
 };
 
-const fetchFavoriteStatus = async () => {
-  if (!isLoggedIn.value) { isFavorite.value = false; return; }
-  try {
-    const res = await apiGet('/api/favorites/ids');
-    if (res.ok) {
-      const ids: number[] = await res.json();
-      isFavorite.value = ids.includes(productId);
-    }
-  } catch {}
-};
+// const fetchFavoriteStatus = async () => {
+//   if (!isLoggedIn.value) { isFavorite.value = false; return; }
+//   try {
+//     const res = await apiGet('/api/favorites/ids');
+//     if (res.ok) {
+//       const ids: number[] = await res.json();
+//       isFavorite.value = ids.includes(productId);
+//     }
+//   } catch {}
+// };
 
 const fetchReviews = async () => {
   loadingReviews.value = true;
@@ -213,19 +216,25 @@ const fetchReviews = async () => {
   finally { loadingReviews.value = false; }
 };
 
+// const toggleFavorite = async () => {
+//   try {
+//     const res = await apiPost('/api/favorites/toggle', { product_id: productId });
+//     if (res.ok) {
+//       const data = await res.json();
+//       isFavorite.value = data.status === 'added';
+//       if (isFavorite.value) {
+//         toast.success('Добавлено в избранное ♥');
+//       } else {
+//         toast.info('Удалено из избранного');
+//       }
+//     }
+//   } catch {}
+// };
+
 const toggleFavorite = async () => {
-  try {
-    const res = await apiPost('/api/favorites/toggle', { product_id: productId });
-    if (res.ok) {
-      const data = await res.json();
-      isFavorite.value = data.status === 'added';
-      if (isFavorite.value) {
-        toast.success('Добавлено в избранное ♥');
-      } else {
-        toast.info('Удалено из избранного');
-      }
-    }
-  } catch {}
+  const result = await toggleFav(productId);
+  if (result === 'added') toast.success('Добавлено в избранное ♥');
+  else if (result === 'removed') toast.info('Удалено из избранного');
 };
 
 const submitReview = async () => {
@@ -301,13 +310,12 @@ const addToLibrary = async () => {
 
 watch(isLoggedIn, () => {
   fetchUserLibrary();
-  fetchFavoriteStatus();
 });
 
 onMounted(() => {
   fetchProduct();
   fetchUserLibrary();
-  fetchFavoriteStatus();
+  loadFavorites();
   fetchReviews();
 });
 </script>
