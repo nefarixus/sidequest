@@ -54,7 +54,9 @@ const _loadFromStorage = (): boolean => {
 export const checkAuth = (): Promise<void> => {
   if (_authPromise) return _authPromise;
 
-  const hadStoredSession = _loadFromStorage();
+  _loadFromStorage();
+
+  const hadStoredSession = isLoggedIn.value;
 
   if (!hadStoredSession) {
     _authPromise = Promise.resolve();
@@ -63,17 +65,12 @@ export const checkAuth = (): Promise<void> => {
 
   _authPromise = apiGet('/api/user')
     .then(response => {
-      if (response.ok) {
-        return response.json().then(setUser);
-      } else {
-        _clearUser();
-      }
+      if (response.ok) return response.json().then(setUser);
+      else _clearUser();
     })
-    .catch(() => {
-      _clearUser();
-    });
+    .catch(() => _clearUser());
 
-  return _authPromise;
+  return Promise.resolve();
 };
 
 export const logout = async () => {

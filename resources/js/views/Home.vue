@@ -299,14 +299,36 @@ const addingToLibrary = ref<Record<number, boolean>>({});
 const { isLoggedIn, checkAuth } = useAuth();
 const router = useRouter();
 
-// ===================== Slider refs =====================
-const heroHeader  = ref<HTMLElement | null>(null);
-const heroSlider  = ref<HTMLElement | null>(null);
-const catalogSlider = ref<HTMLElement | null>(null);
-const topsSlider  = ref<HTMLElement | null>(null);
-const lastSlider  = ref<HTMLElement | null>(null);
+// ===================== Кеш продуктов =====================
+const PRODUCTS_CACHE_KEY = 'sq_products_cache';
+const PRODUCTS_CACHE_TTL = 5 * 60 * 1000; // 5 минут
 
-// ===================== Slider 1: Hero (circular, fade) =====================
+const loadProductsFromCache = (): any[] | null => {
+  try {
+    const raw = localStorage.getItem(PRODUCTS_CACHE_KEY);
+    if (!raw) return null;
+    const { data, ts } = JSON.parse(raw);
+    if (Date.now() - ts > PRODUCTS_CACHE_TTL) return null;
+    return data;
+  } catch {
+    return null;
+  }
+};
+
+const saveProductsToCache = (data: any[]) => {
+  try {
+    localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ data, ts: Date.now() }));
+  } catch {}
+};
+
+// ===================== Slider refs =====================
+const heroHeader    = ref<HTMLElement | null>(null);
+const heroSlider    = ref<HTMLElement | null>(null);
+const catalogSlider = ref<HTMLElement | null>(null);
+const topsSlider    = ref<HTMLElement | null>(null);
+const lastSlider    = ref<HTMLElement | null>(null);
+
+// ===================== Slider 1: Hero =====================
 const HERO_TOTAL = 3;
 const heroSlideIndex = ref(0);
 const heroImages = [
@@ -316,15 +338,14 @@ const heroImages = [
 ];
 
 const showHeroSlide = (index: number) => {
-  if (index >= HERO_TOTAL) heroSlideIndex.value = 0;
-  else if (index < 0)      heroSlideIndex.value = HERO_TOTAL - 1;
-  else                     heroSlideIndex.value = index;
+  if (index >= HERO_TOTAL)  heroSlideIndex.value = 0;
+  else if (index < 0)       heroSlideIndex.value = HERO_TOTAL - 1;
+  else                      heroSlideIndex.value = index;
 
   const headerEl = heroHeader.value;
   const sliderEl = heroSlider.value;
   if (!sliderEl) return;
 
-  // Fade effect (mirror PHP: add fade-out → swap bg → remove fade-out)
   if (headerEl) {
     headerEl.classList.add('fade-out');
     setTimeout(() => {
@@ -337,9 +358,9 @@ const showHeroSlide = (index: number) => {
 };
 
 const moveHeroSlide = (dir: number) => showHeroSlide(heroSlideIndex.value + dir);
-const goToHeroSlide  = (i: number)  => showHeroSlide(i);
+const goToHeroSlide = (i: number)   => showHeroSlide(i);
 
-// ===================== Slider 2: Catalog (6 per view, move by full page = 100%) =====================
+// ===================== Slider 2: Catalog =====================
 const SLIDES_PER_VIEW_2 = 6;
 let catalogPageIndex = 0;
 
@@ -347,14 +368,12 @@ const moveCatalogSlide = (dir: number) => {
   if (!catalogSlider.value) return;
   const slides = catalogSlider.value.querySelectorAll('.slide2');
   const totalPages = Math.ceil(slides.length / SLIDES_PER_VIEW_2);
-  const maxPage = totalPages - 1;
-  catalogPageIndex = Math.max(0, Math.min(catalogPageIndex + dir, maxPage));
-  // offset = pageIndex * slidesPerView * (100/slidesPerView) = pageIndex * 100 %
+  catalogPageIndex = Math.max(0, Math.min(catalogPageIndex + dir, totalPages - 1));
   const offset = catalogPageIndex * SLIDES_PER_VIEW_2 * (100 / SLIDES_PER_VIEW_2);
   catalogSlider.value.style.transform = `translateX(-${offset}%)`;
 };
 
-// ===================== Slider 4: Tops (2 per view, move by full page = 100%) =====================
+// ===================== Slider 4: Tops =====================
 const SLIDES_PER_VIEW_4 = 2;
 let topsPageIndex = 0;
 
@@ -362,16 +381,15 @@ const moveTopsSlide = (dir: number) => {
   if (!topsSlider.value) return;
   const slides = topsSlider.value.querySelectorAll('.slide4');
   const totalPages = Math.ceil(slides.length / SLIDES_PER_VIEW_4);
-  const maxPage = totalPages - 1;
-  topsPageIndex = Math.max(0, Math.min(topsPageIndex + dir, maxPage));
+  topsPageIndex = Math.max(0, Math.min(topsPageIndex + dir, totalPages - 1));
   const offset = topsPageIndex * SLIDES_PER_VIEW_4 * (100 / SLIDES_PER_VIEW_4);
   topsSlider.value.style.transform = `translateX(-${offset}%)`;
 };
 
-// ===================== Slider 5: Last (4 visible, scroll 3, px-based, disable at edges) =====================
-const SLIDES_PER_VIEW_5 = 4;
-const SLIDES_TO_SCROLL_5 = 3;
-let currentTranslate5 = 0;
+// ===================== Slider 5: Last =====================
+const SLIDES_PER_VIEW_5   = 4;
+const SLIDES_TO_SCROLL_5  = 3;
+let currentTranslate5     = 0;
 const prev5Disabled = ref(true);
 const next5Disabled = ref(false);
 
@@ -397,42 +415,56 @@ const renderSlider5 = () => {
 };
 
 const moveLastSlide = (dir: number) => {
-  const step = getStep5();
-  currentTranslate5 += dir * step;
+  currentTranslate5 += dir * getStep5();
   renderSlider5();
 };
 
 const initSlider5 = () => {
-  // PHP sets maxWidth: 25% on each slide5
   const slides = lastSlider.value?.querySelectorAll('.slide5') as NodeListOf<HTMLElement> | undefined;
   slides?.forEach(slide => { slide.style.maxWidth = `${100 / SLIDES_PER_VIEW_5}%`; });
   currentTranslate5 = 0;
   renderSlider5();
 };
 
-// ===================== Products / Library =====================
+// ===================== Products =====================
 const fetchProducts = async () => {
-  try {
-    const response = await apiGet('/api/products');
-    if (response.ok) products.value = await response.json();
-  } catch (e) {
-    console.error('Failed to fetch products:', e);
-  } finally {
+  // Сначала показываем закешированные данные — страница рендерится мгновенно
+  const cached = loadProductsFromCache();
+  if (cached) {
+    products.value = cached;
     loading.value = false;
-    // After DOM updates with new products, reset catalog slider position
     await nextTick();
     if (catalogSlider.value) {
       catalogPageIndex = 0;
       catalogSlider.value.style.transform = 'translateX(0%)';
     }
   }
+
+  // Загружаем свежие данные в фоне (обновит список незаметно)
+  try {
+    const response = await apiGet('/api/products');
+    if (response.ok) {
+      const data = await response.json();
+      products.value = data;
+      saveProductsToCache(data);
+      if (!cached) {
+        loading.value = false;
+        await nextTick();
+        if (catalogSlider.value) {
+          catalogPageIndex = 0;
+          catalogSlider.value.style.transform = 'translateX(0%)';
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Failed to fetch products:', e);
+    if (!cached) loading.value = false;
+  }
 };
 
+// ===================== Library =====================
 const fetchUserLibrary = async () => {
-  if (!isLoggedIn.value) {
-    userLibrary.value = [];
-    return;
-  }
+  if (!isLoggedIn.value) { userLibrary.value = []; return; }
   try {
     const response = await apiGet('/api/user/library');
     if (response.ok) {
@@ -445,15 +477,13 @@ const fetchUserLibrary = async () => {
 };
 
 watch(isLoggedIn, (loggedIn) => {
-  if (loggedIn) {
-    fetchUserLibrary();
-  } else {
-    userLibrary.value = [];
-  }
+  if (loggedIn) fetchUserLibrary();
+  else userLibrary.value = [];
 });
 
 const isInLibrary = (productId: number) => userLibrary.value.includes(productId);
 
+// ===================== Helpers =====================
 const getPricePillClass = (price: number) =>
   `catalog-card__price-pill${price > 0 ? '' : ' catalog-card__price-pill--free'}`;
 
@@ -485,26 +515,21 @@ const addToLibrary = async (productId: number) => {
 
 // ===================== Mount =====================
 onMounted(() => {
-  // Init hero
   showHeroSlide(0);
 
-  // Init tops slider (static, no async)
   nextTick(() => {
     topsPageIndex = 0;
     if (topsSlider.value) topsSlider.value.style.transform = 'translateX(0%)';
+    initSlider5();
   });
 
-  // Init last slider (static, no async)
-  nextTick(() => initSlider5());
+  window.addEventListener('resize', renderSlider5);
 
-  // Resize support for slider 5
-  window.addEventListener('resize', () => {
-    renderSlider5();
-  });
-
-  // Fetch data
-  fetchProducts();
-  checkAuth().then(() => fetchUserLibrary());
+  // Запускаем ВСЁ параллельно — не ждём друг друга
+  Promise.all([
+    fetchProducts(),
+    checkAuth().then(() => fetchUserLibrary()),
+  ]);
 });
 </script>
 

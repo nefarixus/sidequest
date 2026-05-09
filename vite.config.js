@@ -59,6 +59,13 @@ export default defineConfig(({ mode }) => {
         build: {
             outDir: 'public/build',
             assetsDir: 'assets',
+            rollupOptions: {
+                output: {
+                    manualChunks: {
+                        vendor: ['vue', 'vue-router'],
+                    },
+                },
+            },
         },
     };
 });
