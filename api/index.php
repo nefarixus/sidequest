@@ -1,63 +1,67 @@
 <?php
 
-// 1. Включаем отображение ошибок, чтобы видеть, что не так с базой
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
-// 2. Настройка путей для Vercel (Read-only FS)
+// Vercel has a read-only filesystem — redirect all writable paths to /tmp
+// Vercel automatically sets the VERCEL=1 environment variable
 $isVercel = (getenv('VERCEL') !== false || getenv('VERCEL_ENV') !== false);
 
 if ($isVercel) {
-    $storagePath = '/tmp/storage';
-    $cachePath   = '/tmp/bootstrap/cache';
+    $storagePath    = '/tmp/laravel/storage';
+    $bootstrapCache = '/tmp/laravel/bootstrap/cache';
+    $projectRoot    = dirname(__DIR__);
 
-    // Создаем нужные папки в /tmp
+    // Create all directories Laravel needs to write to
     $dirs = [
         $storagePath . '/framework/views',
         $storagePath . '/framework/cache/data',
         $storagePath . '/framework/sessions',
         $storagePath . '/logs',
-        $cachePath
+        $storagePath . '/app/public',
+        $bootstrapCache,
     ];
 
     foreach ($dirs as $dir) {
         if (!is_dir($dir)) {
-            @mkdir($dir, 0755, true);
+            mkdir($dir, 0755, true);
         }
     }
 
-    // Переопределяем пути кэша Laravel на /tmp
-    putenv("APP_STORAGE_PATH={$storagePath}");
-    putenv("APP_CONFIG_CACHE={$cachePath}/config.php");
-    putenv("APP_ROUTES_CACHE={$cachePath}/routes.php");
-    putenv("APP_SERVICES_CACHE={$cachePath}/services.php");
-    putenv("APP_PACKAGES_CACHE={$cachePath}/packages.php");
-    putenv("VIEW_COMPILED_PATH={$storagePath}/framework/views");
+    // Copy pre-compiled bootstrap cache files to /tmp so Laravel can rewrite them if needed
+    foreach (['packages.php', 'services.php'] as $file) {
+        $src  = $projectRoot . '/bootstrap/cache/' . $file;
+        $dest = $bootstrapCache . '/' . $file;
+        if (file_exists($src) && !file_exists($dest)) {
+            copy($src, $dest);
+        }
+    }
+
+    // Signal bootstrap/app.php to use the /tmp paths
+    putenv('APP_STORAGE_PATH=' . $storagePath);
+    $_ENV['APP_STORAGE_PATH']    = $storagePath;
+    $_SERVER['APP_STORAGE_PATH'] = $storagePath;
+
+    // -----------------------------------------------------------------------
+    // Map Supabase <-> Vercel integration env vars to what Laravel expects.
+    // The Vercel-Supabase integration sets POSTGRES_* variables but NOT
+    // DATABASE_URL or DB_CONNECTION that Laravel reads.
+    // We prefer POSTGRES_URL_NON_POOLING (direct, no pgBouncer) because
+    // Laravel uses persistent connections which are incompatible with pooling.
+    // -----------------------------------------------------------------------
+    $pgUrl = getenv('POSTGRES_URL_NON_POOLING')
+          ?: getenv('POSTGRES_URL')
+          ?: getenv('DATABASE_URL');
+
+    if ($pgUrl) {
+        // Strip ?pgbouncer=true and similar query params that break PDO
+        $pgUrl = preg_replace('/\?.*$/', '', $pgUrl);
+
+        putenv('DATABASE_URL=' . $pgUrl);
+        $_ENV['DATABASE_URL']    = $pgUrl;
+        $_SERVER['DATABASE_URL'] = $pgUrl;
+
+        putenv('DB_CONNECTION=pgsql');
+        $_ENV['DB_CONNECTION']    = 'pgsql';
+        $_SERVER['DB_CONNECTION'] = 'pgsql';
+    }
 }
 
-// 3. Запуск Laravel
-try {
-    require __DIR__ . '/../vendor/autoload.php';
-    $app = require_once __DIR__ . '/../bootstrap/app.php';
-
-    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-
-    $response = $kernel->handle(
-        $request = Illuminate\Http\Request::capture()
-    );
-
-    $response->send();
-    $kernel->terminate($request, $response);
-
-} catch (\Throwable $e) {
-    // Вывод ошибки в HTML, если что-то пошло не так
-    header('Content-Type: text/html; charset=utf-8');
-    echo '<div style="background:#fff3e0;padding:20px;border:1px solid #ff9800;font-family:sans-serif;">';
-    echo '<h2 style="color:#e65100;">Ошибка подключения или БД</h2>';
-    echo '<p><b>Текст:</b> ' . $e->getMessage() . '</p>';
-    echo '<p><b>Файл:</b> ' . $e->getFile() . ' (линия ' . $e->getLine() . ')</p>';
-    echo '<pre style="background:#eee;padding:10px;">' . $e->getTraceAsString() . '</pre>';
-    echo '</div>';
-    die();
-}
+require __DIR__ . '/../public/index.php';
