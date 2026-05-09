@@ -1,25 +1,37 @@
 <?php
 
-// Vercel has a read-only filesystem — redirect all writable paths to /tmp
-// Vercel automatically sets the VERCEL=1 environment variable
+$projectRoot = dirname(__DIR__);
+
+// -----------------------------------------------------------------------
+// FIX: PHP built-in server (used by Vercel) sets SCRIPT_NAME to
+// /api/index.php. Symfony's Request class strips the /api directory
+// from every REQUEST_URI, so POST /api/login becomes POST /login and
+// Laravel can't find the route. Override SCRIPT_NAME before Laravel
+// captures the request so the full /api/... path is preserved.
+// -----------------------------------------------------------------------
+$_SERVER['SCRIPT_NAME']     = '/index.php';
+$_SERVER['SCRIPT_FILENAME'] = $projectRoot . '/public/index.php';
+$_SERVER['PHP_SELF']        = '/index.php';
+
+// -----------------------------------------------------------------------
+// Vercel has a read-only filesystem — redirect all writable paths to /tmp.
+// Vercel automatically sets the VERCEL env variable.
+// -----------------------------------------------------------------------
 $isVercel = (getenv('VERCEL') !== false || getenv('VERCEL_ENV') !== false);
 
 if ($isVercel) {
     $storagePath    = '/tmp/laravel/storage';
     $bootstrapCache = '/tmp/laravel/bootstrap/cache';
-    $projectRoot    = dirname(__DIR__);
 
     // Create all directories Laravel needs to write to
-    $dirs = [
+    foreach ([
         $storagePath . '/framework/views',
         $storagePath . '/framework/cache/data',
         $storagePath . '/framework/sessions',
         $storagePath . '/logs',
         $storagePath . '/app/public',
         $bootstrapCache,
-    ];
-
-    foreach ($dirs as $dir) {
+    ] as $dir) {
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
@@ -41,10 +53,9 @@ if ($isVercel) {
 
     // -----------------------------------------------------------------------
     // Map Supabase <-> Vercel integration env vars to what Laravel expects.
-    // The Vercel-Supabase integration sets POSTGRES_* variables but NOT
-    // DATABASE_URL or DB_CONNECTION that Laravel reads.
-    // We prefer POSTGRES_URL_NON_POOLING (direct, no pgBouncer) because
-    // Laravel uses persistent connections which are incompatible with pooling.
+    // The integration sets POSTGRES_* but NOT DATABASE_URL / DB_CONNECTION.
+    // Use POSTGRES_URL_NON_POOLING (direct, no pgBouncer) because Laravel's
+    // persistent connections are incompatible with pgBouncer transaction mode.
     // -----------------------------------------------------------------------
     $pgUrl = getenv('POSTGRES_URL_NON_POOLING')
           ?: getenv('POSTGRES_URL')
@@ -64,4 +75,4 @@ if ($isVercel) {
     }
 }
 
-require __DIR__ . '/../public/index.php';
+require $projectRoot . '/public/index.php';
