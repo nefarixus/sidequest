@@ -99,7 +99,7 @@
           <a href="#" @click.prevent="handleLogout" class="account account-logout" style="color: #ff4444; border: 0;">Выход</a>
         </div>
         <div v-else class="auth-buttons">
-          <RouterLink to="/login" class="login">Войти или <br> Зарегестрироваться</RouterLink>
+          <RouterLink to="/login" class="login">Войти или <br> Зарегистрироваться</RouterLink>
         </div>
       </div>
     </aside>
