@@ -206,8 +206,12 @@ const onFavImgError = (e: Event) => {
 };
 
 watch(isLoggedIn, (val) => {
-  if (!val) { favorites.value = []; favoritesOpen.value = false; }
-  else loadFavorites();
+  if (!val) {
+    resetFavorites();
+    favoritesOpen.value = false;
+  } else {
+    loadFavorites();
+  }
 });
 
 onMounted(() => {
