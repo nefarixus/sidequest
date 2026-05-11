@@ -108,39 +108,5 @@ const register = async () => {
 </script>
 
 <style scoped>
-.auth-input {
-  width: 100%;
-  padding: 10px 15px;
-  border-radius: 8px;
-  border: 1px solid #333;
-  background: #1e1e1e;
-  color: #eee;
-  font-size: 1rem;
-  transition: border-color 0.2s;
-}
-.auth-input:focus {
-  border-color: #7a3a9b;
-  outline: none;
-}
-
-.login-success {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: 6px;
-  color: #86efac;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  font-size: 14px;
-  text-align: center;
-}
-.login-error {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 6px;
-  color: #fca5a5;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  font-size: 14px;
-  text-align: center;
-}
+/* Стили перенесены в style.css */
 </style>

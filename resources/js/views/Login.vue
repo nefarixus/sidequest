@@ -121,57 +121,5 @@ const login = async () => {
 </script>
 
 <style scoped>
-.auth-input {
-  width: 100%;
-  padding: 10px 15px;
-  border-radius: 8px;
-  border: 1px solid #333;
-  background: #1e1e1e;
-  color: #eee;
-  font-size: 1rem;
-  transition: border-color 0.2s;
-}
-.auth-input:focus {
-  border-color: #7a3a9b;
-  outline: none;
-}
-
-.login-success {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: 6px;
-  color: #86efac;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  font-size: 14px;
-  text-align: center;
-}
-.login-error {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 6px;
-  color: #fca5a5;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  font-size: 14px;
-  text-align: center;
-}
-.social-btn-vk {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #0077FF;
-  transition: opacity 0.2s;
-}
-.social-btn-vk:hover { opacity: 0.85; }
-.vk-icon {
-  color: #fff;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: -0.5px;
-  font-family: sans-serif;
-}
+/* Стили перенесены в style.css */
 </style>
