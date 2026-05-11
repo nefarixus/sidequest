@@ -215,17 +215,14 @@ const onAvatarChange = async (e: Event) => {
   const fd = new FormData();
   fd.append('avatar', file);
   try {
-    const res = await fetch('/api/user/avatar', {
-      method: 'POST',
-      credentials: 'include',
-      body: fd,
-    });
+    const res = await apiPostForm('/api/user/avatar', fd);
     if (res.ok) {
       const data = await res.json();
       user.value.avatar = data.avatar_url?.replace('/images/', '');
       toast.success('Аватар обновлён!');
     } else {
-      toast.error('Не удалось загрузить аватар.');
+      const err = await res.json().catch(() => ({}));
+      toast.error(err.message || 'Не удалось загрузить аватар.');
     }
   } catch { toast.error('Ошибка при загрузке аватара.'); }
 };

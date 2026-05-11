@@ -50,7 +50,7 @@ class Product extends Model
 
     public function scopeSimilar($query, Product $product, $limit = 4)
     {
-        $categoryIds = $product->categories()->pluck('categories.id');
+        $categoryIds = $product->categories()->pluck('id');
         
         if ($categoryIds->isEmpty()) {
             return $query->where('id', '!=', $product->id)
