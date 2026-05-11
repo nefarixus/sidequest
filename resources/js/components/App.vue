@@ -1,7 +1,7 @@
 <template>
   <div id="app">
     <ToastContainer />
-    <aside v-if="!isFullWidthRoute">
+    <aside>
       <div class="aside-scroll">
         <RouterLink to="/" class="logo">
           <img src="/images/logo.svg" alt="logo">
