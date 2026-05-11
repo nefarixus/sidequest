@@ -14,17 +14,17 @@
 
         <div class="form-group">
           <label for="login">Логин</label>
-          <input v-model="login" type="text" id="login" name="login" required class="auth-input">
+          <input v-model="login" type="text" id="login" name="login" required class="auth-input login-input">
         </div>
 
         <div class="form-group">
           <label for="email">Email</label>
-          <input v-model="email" type="email" id="email" name="email" required class="auth-input">
+          <input v-model="email" type="email" id="email" name="email" required class="auth-input login-input">
         </div>
 
         <div class="form-group">
           <label for="password">Пароль</label>
-          <input v-model="password" type="password" id="password" name="password" required minlength="6" class="auth-input">
+          <input v-model="password" type="password" id="password" name="password" required minlength="6" class="auth-input login-input">
         </div>
 
         <div class="btn-group">
@@ -108,6 +108,21 @@ const register = async () => {
 </script>
 
 <style scoped>
+.auth-input {
+  width: 100%;
+  padding: 10px 15px;
+  border-radius: 8px;
+  border: 1px solid #333;
+  background: #1e1e1e;
+  color: #eee;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+.auth-input:focus {
+  border-color: #7a3a9b;
+  outline: none;
+}
+
 .login-success {
   background: rgba(34, 197, 94, 0.1);
   border: 1px solid rgba(34, 197, 94, 0.3);
