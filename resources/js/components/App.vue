@@ -131,7 +131,7 @@
       </div>
     </aside>
     <div class="page-wrapper">
-      <div class="container" id="main-container">
+      <div :class="['container', { 'container-full': isFullWidthRoute }]" id="main-container">
         <router-view />
         <footer class="site-footer">
           <div class="site-footer__left">
@@ -171,8 +171,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
+import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import ToastContainer from './ToastContainer.vue';
@@ -184,8 +184,17 @@ const searchQuery = ref('');
 
 const { isLoggedIn, userLogin, isAdmin, checkAuth, logout } = useAuth();
 const toast = useToast();
+const route = useRoute();
 
 const favoritesOpen = ref(false);
+
+// Routes that should use full-width layout (without sidebar margin)
+const fullWidthRoutes = ['/login', '/register', '/admin', '/profile'];
+const isFullWidthRoute = computed(() => {
+  return fullWidthRoutes.some(routePath =>
+    route.path === routePath || route.path.startsWith(routePath + '/')
+  );
+});
 
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
