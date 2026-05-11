@@ -20,7 +20,7 @@
 
         <div class="form-group">
           <label for="password">Пароль</label>
-          <input v-model="password" type="password" id="password" name="password" required>
+          <input v-model="password" type="password" id="password" name="password" required class="auth-input">
         </div>
 
         <a href="#" class="forgot-password">Забыли пароль?</a>

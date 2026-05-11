@@ -24,7 +24,7 @@
 
         <div class="form-group">
           <label for="password">Пароль</label>
-          <input v-model="password" type="password" id="password" name="password" required minlength="6">
+          <input v-model="password" type="password" id="password" name="password" required minlength="6" class="auth-input">
         </div>
 
         <div class="btn-group">
