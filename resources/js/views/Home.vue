@@ -70,20 +70,34 @@
             <template v-else>
               <div v-for="product in products" :key="product.id" class="slide2">
                 <article class="catalog-card">
-                  <RouterLink :to="`/product/${product.id}`" class="catalog-card__link">
-                    <div class="catalog-card__media">
-                      <img :src="`/images/${product.img}`" :alt="product.name">
-                    </div>
-                    <div class="catalog-card__divider"></div>
-                    <div class="catalog-card__body">
-                      <h3 class="catalog-card__title">{{ product.name }}</h3>
-                      <div class="catalog-card__price-row">
-                        <span :class="getPricePillClass(product.price)">{{ getPriceLabel(product.price) }}</span>
+                  <div class="catalog-card__media-wrap">
+                    <button
+                      v-if="isLoggedIn"
+                      type="button"
+                      class="catalog-card__fav-btn"
+                      :class="{ 'catalog-card__fav-btn--active': isFav(product.id) }"
+                      @click.prevent="toggleFav(product.id)"
+                      :title="isFav(product.id) ? 'Удалить из избранного' : 'Добавить в избранное'"
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor" stroke="#fbbf24" stroke-width="1.5">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                      </svg>
+                    </button>
+                    <RouterLink :to="`/product/${product.id}`" class="catalog-card__link">
+                      <div class="catalog-card__media">
+                        <img :src="`/images/${product.img}`" :alt="product.name">
                       </div>
-                      <p v-if="product.description" class="catalog-card__excerpt">{{ getExcerpt(product.description) }}</p>
-                      <p v-else class="catalog-card__excerpt catalog-card__excerpt--placeholder">Описание появится в карточке товара</p>
-                    </div>
-                  </RouterLink>
+                      <div class="catalog-card__divider"></div>
+                      <div class="catalog-card__body">
+                        <h3 class="catalog-card__title">{{ product.name }}</h3>
+                        <div class="catalog-card__price-row">
+                          <span :class="getPricePillClass(product.price)">{{ getPriceLabel(product.price) }}</span>
+                        </div>
+                        <p v-if="product.description" class="catalog-card__excerpt">{{ getExcerpt(product.description) }}</p>
+                        <p v-else class="catalog-card__excerpt catalog-card__excerpt--placeholder">Описание появится в карточке товара</p>
+                      </div>
+                    </RouterLink>
+                  </div>
                   <div class="catalog-card__footer">
                     <button
                       v-if="isLoggedIn && isInLibrary(product.id)"
@@ -290,6 +304,9 @@ import { ref, onMounted, nextTick, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { apiPost, apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';
+import { useFavorites } from '../stores/favorites';
+
+const { isFav, toggle: toggleFav } = useFavorites();
 
 // ===================== Data =====================
 const products = ref<any[]>([]);

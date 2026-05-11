@@ -11,7 +11,7 @@
     <!-- Шапка профиля -->
     <div class="profile-header">
       <div class="profile-avatar-wrapper">
-        <img v-if="user.avatar" :src="`/images/${user.avatar}`" alt="Avatar" class="profile-avatar-img">
+        <img v-if="user.avatar" :src="user.avatar" alt="Avatar" class="profile-avatar-img">
         <div v-else class="profile-avatar">{{ userInitial }}</div>
         <label class="profile-avatar-upload" title="Сменить аватар">
           <input type="file" accept="image/*" @change="onAvatarChange" hidden>
@@ -58,57 +58,29 @@
       </div>
     </div>
 
-    <!-- Вкладки -->
-    <div class="profile-tabs">
-      <button class="profile-tab" :class="{ 'profile-tab--active': activeTab === 'library' }" @click="activeTab = 'library'">Библиотека</button>
-      <button class="profile-tab" :class="{ 'profile-tab--active': activeTab === 'orders' }" @click="activeTab = 'orders'">История заказов</button>
+    <!-- История заказов -->
+    <div class="profile-section-header">
+      <h2>История заказов</h2>
     </div>
 
-    <!-- TAB: Library -->
-    <div v-if="activeTab === 'library'">
-      <div class="profile-section-header">
-        <h2>Моя библиотека</h2>
-        <div class="profile-section-meta">{{ library.length }} из {{ totalProducts }} приложений</div>
-      </div>
+    <div v-if="orders.length === 0" class="empty">У вас пока нет заказов.</div>
 
-      <template v-if="library.length === 0">
-        <p class="empty">Вы ещё не добавили ни одного приложения.</p>
-        <p class="empty-sub"><RouterLink to="/" class="nav-text">На главную</RouterLink></p>
-      </template>
-
-      <div v-else class="game-grid">
-        <RouterLink v-for="game in library" :key="game.id" :to="`/product/${game.id}`" class="game-card">
-          <img :src="`/images/${game.img}`" :alt="game.name" class="game-img">
-          <div class="game-name">{{ game.name }}</div>
-        </RouterLink>
-      </div>
-    </div>
-
-    <!-- TAB: Orders -->
-    <div v-if="activeTab === 'orders'">
-      <div class="profile-section-header">
-        <h2>История заказов</h2>
-      </div>
-
-      <div v-if="orders.length === 0" class="empty">У вас пока нет заказов.</div>
-
-      <div v-else class="orders-list">
-        <div v-for="order in orders" :key="order.id" class="order-card">
-          <div class="order-card__header">
-            <span class="order-card__id">Заказ #{{ order.id }}</span>
-            <span class="order-card__date">{{ order.created_at }}</span>
-            <span class="order-card__status" :class="`order-card__status--${order.status}`">{{ order.status === 'paid_test' ? 'Оплачен' : order.status }}</span>
+    <div v-else class="orders-list">
+      <div v-for="order in orders" :key="order.id" class="order-card">
+        <div class="order-card__header">
+          <span class="order-card__id">Заказ #{{ order.id }}</span>
+          <span class="order-card__date">{{ order.created_at }}</span>
+          <span class="order-card__status" :class="`order-card__status--${order.status}`">{{ order.status === 'paid_test' ? 'Оплачен' : order.status }}</span>
+        </div>
+        <div class="order-card__items">
+          <div v-for="item in order.items" :key="item.product_id" class="order-card__item">
+            <img v-if="item.product_img" :src="`/images/${item.product_img}`" :alt="item.product_name" class="order-card__item-img">
+            <span class="order-card__item-name">{{ item.product_name }}</span>
+            <span class="order-card__item-price">{{ formatPrice(item.price_at_purchase) }} ₽</span>
           </div>
-          <div class="order-card__items">
-            <div v-for="item in order.items" :key="item.product_id" class="order-card__item">
-              <img v-if="item.product_img" :src="`/images/${item.product_img}`" :alt="item.product_name" class="order-card__item-img">
-              <span class="order-card__item-name">{{ item.product_name }}</span>
-              <span class="order-card__item-price">{{ formatPrice(item.price_at_purchase) }} ₽</span>
-            </div>
-          </div>
-          <div class="order-card__total">
-            Итого: <strong>{{ formatPrice(order.total) }} ₽</strong>
-          </div>
+        </div>
+        <div class="order-card__total">
+          Итого: <strong>{{ formatPrice(order.total) }} ₽</strong>
         </div>
       </div>
     </div>
@@ -118,17 +90,15 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPost, apiPostForm } from '../utils/api';
+import { apiGet, apiPostForm } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 
 const library = ref<any[]>([]);
-const totalProducts = ref(0);
 const orders = ref<any[]>([]);
 const loading = ref(true);
-const { isLoggedIn, userLogin, userEmail, userId, setUser } = useAuth();
+const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
-const activeTab = ref('library');
 
 const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0 });
 const editForm = ref({ login: '', bio: '' });
@@ -141,7 +111,6 @@ const userInitial = computed(() => {
   return name ? name.slice(0, 2).toUpperCase() : '??';
 });
 
-// Load full user data
 const fetchUserData = async () => {
   try {
     const res = await apiGet('/api/user');
@@ -149,16 +118,6 @@ const fetchUserData = async () => {
       user.value = await res.json();
       editForm.value.login = user.value.login || '';
       editForm.value.bio = user.value.bio || '';
-    }
-  } catch {}
-};
-
-const fetchTotalProducts = async () => {
-  try {
-    const res = await apiGet('/api/products/count');
-    if (res.ok) {
-      const data = await res.json();
-      totalProducts.value = data.total ?? 0;
     }
   } catch {}
 };
@@ -183,18 +142,21 @@ const saveProfile = async () => {
   savingProfile.value = true;
   saveMessage.value = '';
   try {
-    const res = await apiPost('/api/user/profile', {
-      _method: 'PUT',
-      login: editForm.value.login,
-      bio: editForm.value.bio,
-    }, true); // use raw POST
-    const data = await res.json();
-    if (res.ok) {
+    const res = await apiPostForm('/api/user/profile', new FormData());
+    // actual POST with JSON
+    const res2 = await apiPostForm('/api/user/profile', (() => {
+      const fd = new FormData();
+      fd.append('login', editForm.value.login);
+      fd.append('bio', editForm.value.bio);
+      fd.append('_method', 'PUT');
+      return fd;
+    })());
+    const data = await res2.json();
+    if (res2.ok) {
       saveMessage.value = 'Профиль обновлён!';
       saveOk.value = true;
       toast.success('Профиль обновлён!');
       user.value = data.user;
-      // Update auth store
       setUser(data.user);
     } else {
       saveMessage.value = data.message || 'Ошибка сохранения.';
@@ -218,7 +180,7 @@ const onAvatarChange = async (e: Event) => {
     const res = await apiPostForm('/api/user/avatar', fd);
     if (res.ok) {
       const data = await res.json();
-      user.value.avatar = data.avatar_url?.replace('/images/', '');
+      user.value.avatar = data.avatar_url;
       toast.success('Аватар обновлён!');
     } else {
       const err = await res.json().catch(() => ({}));
@@ -236,7 +198,7 @@ watch(isLoggedIn, (val) => {
 });
 
 onMounted(async () => {
-  await Promise.all([fetchUserData(), fetchTotalProducts(), fetchLibrary(), fetchOrders()]);
+  await Promise.all([fetchUserData(), fetchLibrary(), fetchOrders()]);
   loading.value = false;
 });
 </script>
@@ -307,32 +269,9 @@ onMounted(async () => {
 .profile-save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .profile-save-msg { margin-top: 10px; font-size: 13px; }
 .profile-save-msg--ok { color: #4ade80; }
-
-/* Tabs */
-.profile-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
-.profile-tab {
-  padding: 8px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14);
-  background: rgba(255,255,255,0.04); color: #9ca3af; cursor: pointer; font-size: 14px;
-  font-weight: 600; transition: all 0.15s;
-}
-.profile-tab:hover { background: rgba(255,255,255,0.08); color: #e5e7eb; }
-.profile-tab--active { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.30); }
-
 .profile-section-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .profile-section-header h2 { margin: 0; font-size: 18px; font-weight: 600; }
-.profile-section-meta { font-size: 13px; color: #9ca3af; }
 .empty { text-align: center; color: #9ca3af; font-size: 16px; margin: 40px 0 8px; }
-.empty-sub { text-align: center; color: #6b7280; font-size: 13px; }
-.game-grid { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
-.game-card {
-  background: #141414; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 20px 40px rgba(0,0,0,0.65); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; text-decoration: none; display: block;
-}
-.game-card:hover { transform: translateY(-3px); box-shadow: 0 28px 60px rgba(0,0,0,0.75); border-color: rgba(255,255,255,0.16); }
-.game-img { width: 100%; height: 126px; object-fit: cover; display: block; }
-.game-name { padding: 10px 12px 12px; text-align: center; font-size: 14px; font-weight: 500; color: #e5e7eb; }
-
-/* Orders */
 .orders-list { display: flex; flex-direction: column; gap: 16px; }
 .order-card {
   background: rgba(20,20,20,0.72); border: 1px solid rgba(255,255,255,0.09);

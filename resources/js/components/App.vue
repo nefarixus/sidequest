@@ -23,45 +23,51 @@
         </div>
         <nav class="primary-nav">
           <div class="nav-block">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
               <polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
             <RouterLink to="/" class="nav-text">Главная</RouterLink>
           </div>
           <div class="nav-block">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"/>
               <path d="M21 21l-4.35-4.35"/>
             </svg>
             <RouterLink to="/search" class="nav-text">Поиск приложений</RouterLink>
           </div>
           <div class="nav-block">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
             </svg>
             <RouterLink to="/news" class="nav-text">Новости</RouterLink>
           </div>
           <div class="nav-block">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
             </svg>
             <RouterLink to="/category/action" class="nav-text">Категории</RouterLink>
           </div>
           <div class="nav-block">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
             <RouterLink to="/product/4" class="nav-text">Популярное</RouterLink>
           </div>
+          <div class="nav-block">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+            </svg>
+            <RouterLink to="/library" class="nav-text">Библиотека</RouterLink>
+          </div>
         </nav>
 
-        <!-- Избранное (только для авторизованных) -->
+        <!-- Избранное с желтой звездой -->
         <div v-if="isLoggedIn" class="favorites-section">
           <div class="favorites-header" @click="toggleFavorites">
-            <svg class="icon favorites-heart" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
-              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            <svg class="icon star-icon" viewBox="0 0 24 24" fill="currentColor" stroke="#fbbf24" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
             <span class="favorites-title">Избранное</span>
             <span class="favorites-toggle">{{ favoritesOpen ? '▲' : '▼' }}</span>
@@ -89,39 +95,35 @@
             </RouterLink>
           </div>
         </div>
-
-        <nav class="secondary-nav">
-          <RouterLink to="/profile" class="nav-text">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-            Профиль
-          </RouterLink>
-          <RouterLink v-if="isLoggedIn" to="/notifications" class="nav-text">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 01-3.46 0"/>
-            </svg>
-            Уведомления
-          </RouterLink>
-          <RouterLink to="/library" class="nav-text">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
-            </svg>
-            Библиотека
-          </RouterLink>
-        </nav>
       </div>
+
       <div class="banner-add">
         <p>здесь могла бы быть ваша реклама</p>
       </div>
+
+      <!-- Профиль и Уведомления ПОД рекламой -->
+      <div class="aside-bottom-nav">
+        <RouterLink to="/profile" class="aside-bottom-link">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>Профиль</span>
+        </RouterLink>
+        <RouterLink v-if="isLoggedIn" to="/notifications" class="aside-bottom-link">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 01-3.46 0"/>
+          </svg>
+          <span>Уведомления</span>
+        </RouterLink>
+      </div>
+
       <div class="auth">
         <div v-if="isLoggedIn" class="auth-buttons">
           <p class="login">{{ userLogin }}</p>
-          <RouterLink to="/profile" class="account">Мой аккаунт</RouterLink>
-          <RouterLink v-if="isAdmin" to="/admin" class="account account-admin">Админка</RouterLink>
           <a href="#" @click.prevent="handleLogout" class="account account-logout" style="color: #ff4444; border: 0;">Выход</a>
+          <RouterLink v-if="isAdmin" to="/admin" class="account account-admin">Админка</RouterLink>
         </div>
         <div v-else class="auth-buttons">
           <RouterLink to="/login" class="login">Войти или <br> Зарегистрироваться</RouterLink>
@@ -173,7 +175,6 @@ import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
-import { apiGet } from '../utils/api';
 import ToastContainer from './ToastContainer.vue';
 import { useFavorites } from '../stores/favorites';
 
@@ -276,14 +277,14 @@ onUnmounted(() => {
   transition: background 0.15s;
 }
 .favorites-header:hover { background: rgba(255,255,255,0.06); }
-.favorites-heart {
-  width: 16px;
-  height: 16px;
-  color: #f87171;
+.star-icon {
+  width: 18px;
+  height: 18px;
+  color: #fbbf24;
   flex-shrink: 0;
 }
 .favorites-title {
-  color: #f87171;
+  color: #fbbf24;
   font-size: 13px;
   font-weight: 600;
   flex: 1;
@@ -337,5 +338,28 @@ onUnmounted(() => {
 .fav-item__price {
   font-size: 11px;
   color: #9ca3af;
+}
+.aside-bottom-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 36px 6px;
+  background: rgba(0,0,0,0.15);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+}
+.aside-bottom-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  text-decoration: none;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.aside-bottom-link:hover {
+  color: #d1d5db;
 }
 </style>
