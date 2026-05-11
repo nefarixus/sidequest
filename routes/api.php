@@ -40,7 +40,7 @@ Route::get('/products/{id}/similar', [ProductController::class, 'similar']);
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [UserController::class, 'show']);
-    Route::put('/user/profile', [UserController::class, 'updateProfile']);
+    Route::post('/user/profile', [UserController::class, 'updateProfile']);
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
     Route::post('/logout', [UserController::class, 'logout']);
 
