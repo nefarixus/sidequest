@@ -11,7 +11,7 @@
     <!-- Шапка профиля -->
     <div class="profile-header">
       <div class="profile-avatar-wrapper">
-        <img v-if="user.avatar" :src="user.avatar" alt="Avatar" class="profile-avatar-img">
+        <img v-if="user.avatar_url" :src="user.avatar_url" alt="Avatar" class="profile-avatar-img">
         <div v-else class="profile-avatar">{{ userInitial }}</div>
         <label class="profile-avatar-upload" title="Сменить аватар">
           <input type="file" accept="image/*" @change="onAvatarChange" hidden>
