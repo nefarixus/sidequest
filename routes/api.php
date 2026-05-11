@@ -13,6 +13,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\SetupController;
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
@@ -21,6 +22,9 @@ Route::post('/register', [AuthController::class, 'register']);
 // VK OAuth
 Route::get('/auth/vk', [SocialAuthController::class, 'redirectToVk']);
 Route::get('/auth/vk/callback', [SocialAuthController::class, 'handleVkCallback']);
+
+// Setup (one-time: create new tables + seed categories on Supabase)
+Route::get('/setup', [SetupController::class, 'run']);
 
 // Categories (public)
 Route::get('/categories', [CategoryController::class, 'index']);
