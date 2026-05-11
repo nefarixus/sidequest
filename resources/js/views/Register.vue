@@ -14,12 +14,12 @@
 
         <div class="form-group">
           <label for="login">Логин</label>
-          <input v-model="login" type="text" id="login" name="login" required>
+          <input v-model="login" type="text" id="login" name="login" required class="auth-input">
         </div>
 
         <div class="form-group">
           <label for="email">Email</label>
-          <input v-model="email" type="email" id="email" name="email" required>
+          <input v-model="email" type="email" id="email" name="email" required class="auth-input">
         </div>
 
         <div class="form-group">

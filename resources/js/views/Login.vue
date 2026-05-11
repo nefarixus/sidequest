@@ -15,7 +15,7 @@
 
         <div class="form-group">
           <label for="email">Email или логин</label>
-          <input v-model="email" type="text" id="email" name="email" required>
+          <input v-model="email" type="text" id="email" name="email" required class="auth-input">
         </div>
 
         <div class="form-group">
