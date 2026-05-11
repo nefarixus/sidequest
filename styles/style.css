@@ -444,6 +444,12 @@ aside a {
     min-height: 100vh;
 }
 
+/* Adjust page wrapper for full width pages */
+body:has(.container-full) .page-wrapper {
+    width: 100%;
+    min-width: auto;
+}
+
 main {
     background-color: #121212;
 }
