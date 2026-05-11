@@ -40,8 +40,8 @@ class User extends Authenticatable
     protected function getAvatarUrlAttribute()
     {
         if ($this->avatar) {
-            // Avatar is stored as base64 data URL
-            return $this->avatar;
+            // Avatar is stored as filename, generate URL
+            return '/storage/avatars/' . $this->avatar;
         }
         return null;
     }

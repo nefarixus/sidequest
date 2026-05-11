@@ -58,17 +58,23 @@ class UserController extends Controller
         ]);
 
         $file = $request->file('avatar');
-        // Read file contents and convert to base64 data URL
-        $contents = file_get_contents($file->getRealPath());
-        $mime = $file->getMimeType();
-        $base64 = 'data:' . $mime . ';base64,' . base64_encode($contents);
 
-        // Store as data URL in DB (works on serverless / Vercel)
-        $user->update(['avatar' => $base64]);
+        // Generate a unique filename (user_id_timestamp.ext)
+        $extension = $file->getClientOriginalExtension();
+        $filename = 'avatar_' . $user->id . '_' . time() . '.' . $extension;
+
+        // Store the file in the public storage
+        $path = $file->storeAs('public/avatars', $filename);
+
+        // Store only the filename in the database
+        $user->update(['avatar' => $filename]);
+
+        // Generate the URL for the avatar
+        $avatarUrl = '/storage/avatars/' . $filename;
 
         return response()->json([
             'message' => 'Аватар обновлён.',
-            'avatar_url' => $base64,
+            'avatar_url' => $avatarUrl,
         ]);
     }
 
