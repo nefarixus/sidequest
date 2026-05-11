@@ -23,39 +23,47 @@
         </div>
         <nav class="primary-nav">
           <div class="nav-block">
-            <img src="/images/home.svg" alt="navigation icon" class="icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
             <RouterLink to="/" class="nav-text">Главная</RouterLink>
           </div>
           <div class="nav-block">
-            <img src="/images/download.svg" alt="navigation icon" class="icon">
-            <a href="#" class="nav-text">Установить СайдКвест</a>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <RouterLink to="/search" class="nav-text">Поиск приложений</RouterLink>
           </div>
           <div class="nav-block">
-            <img src="/images/rocket.svg" alt="navigation icon" class="icon">
-            <a href="#" class="nav-text">Приложения и Игры</a>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+            </svg>
+            <RouterLink to="/news" class="nav-text">Новости</RouterLink>
           </div>
           <div class="nav-block">
-            <img src="/images/community.svg" alt="navigation icon" class="icon">
-            <a href="#" class="nav-text">Виртуальные Комнаты</a>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+            </svg>
+            <RouterLink to="/category/action" class="nav-text">Категории</RouterLink>
           </div>
           <div class="nav-block">
-            <img src="/images/thunder.svg" alt="navigation icon" class="icon">
-            <a href="#" class="nav-text">Вступить в альянс</a>
-          </div>
-          <div class="nav-block">
-            <img src="/images/star.svg" alt="navigation icon" class="icon">
-            <a href="#" class="nav-text">Выйти в Топ</a>
-          </div>
-          <div class="nav-block">
-            <img src="/images/question.svg" alt="navigation icon" class="icon">
-            <a href="#" class="nav-text">Поддержка</a>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+            <RouterLink to="/product/4" class="nav-text">Популярное</RouterLink>
           </div>
         </nav>
 
         <!-- Избранное (только для авторизованных) -->
         <div v-if="isLoggedIn" class="favorites-section">
           <div class="favorites-header" @click="toggleFavorites">
-            <span class="favorites-title">♥ Избранное</span>
+            <svg class="icon favorites-heart" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+            <span class="favorites-title">Избранное</span>
             <span class="favorites-toggle">{{ favoritesOpen ? '▲' : '▼' }}</span>
           </div>
           <div v-if="favoritesOpen" class="favorites-list">
@@ -83,9 +91,26 @@
         </div>
 
         <nav class="secondary-nav">
-          <a href="#" class="nav-text">Портал для разработчиков</a>
-          <a href="#" class="nav-text">Обратная связь</a>
-          <a href="#" class="nav-text">О нас</a>
+          <RouterLink to="/profile" class="nav-text">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            Профиль
+          </RouterLink>
+          <RouterLink v-if="isLoggedIn" to="/notifications" class="nav-text">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+            Уведомления
+          </RouterLink>
+          <RouterLink to="/library" class="nav-text">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+            </svg>
+            Библиотека
+          </RouterLink>
         </nav>
       </div>
       <div class="banner-add">
@@ -159,8 +184,6 @@ const searchQuery = ref('');
 const { isLoggedIn, userLogin, isAdmin, checkAuth, logout } = useAuth();
 const toast = useToast();
 
-// const favorites = ref<any[]>([]);
-// const loadingFavorites = ref(false);
 const favoritesOpen = ref(false);
 
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -189,16 +212,6 @@ const handleLogout = async () => {
   toast.info('Вы вышли из аккаунта.');
   router.push('/login');
 };
-
-// const loadFavorites = async () => {
-//   if (!isLoggedIn.value) return;
-//    loadingFavorites.value = true;
-//   try {
-//     const res = await apiGet('/api/favorites');
-//     if (res.ok) favorites.value = await res.json();
-//   } catch {}
-//   finally { loadingFavorites.value = false; }
-// };
 
 const toggleFavorites = () => {
   favoritesOpen.value = !favoritesOpen.value;
@@ -255,7 +268,7 @@ onUnmounted(() => {
 .favorites-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   cursor: pointer;
   padding: 4px 2px;
   user-select: none;
@@ -263,10 +276,17 @@ onUnmounted(() => {
   transition: background 0.15s;
 }
 .favorites-header:hover { background: rgba(255,255,255,0.06); }
+.favorites-heart {
+  width: 16px;
+  height: 16px;
+  color: #f87171;
+  flex-shrink: 0;
+}
 .favorites-title {
   color: #f87171;
   font-size: 13px;
   font-weight: 600;
+  flex: 1;
 }
 .favorites-toggle { color: #6b7280; font-size: 10px; }
 .favorites-list {
