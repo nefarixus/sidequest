@@ -36,6 +36,35 @@ class Product extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function categories()
+    {
+        return $this->belongsToMany(Category::class, 'category_product');
+    }
+
+    public function scopeByCategory($query, $categorySlug)
+    {
+        return $query->whereHas('categories', function ($q) use ($categorySlug) {
+            $q->where('slug', $categorySlug);
+        });
+    }
+
+    public function scopeSimilar($query, Product $product, $limit = 4)
+    {
+        $categoryIds = $product->categories()->pluck('categories.id');
+        
+        if ($categoryIds->isEmpty()) {
+            return $query->where('id', '!=', $product->id)
+                ->inRandomOrder()
+                ->limit($limit);
+        }
+
+        return $query->where('id', '!=', $product->id)
+            ->whereHas('categories', function ($q) use ($categoryIds) {
+                $q->whereIn('categories.id', $categoryIds);
+            })
+            ->limit($limit);
+    }
+
     /**
      * Пересчитать рейтинг товара на основе одобренных отзывов и сохранить.
      */

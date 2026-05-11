@@ -94,7 +94,7 @@
       <div class="auth">
         <div v-if="isLoggedIn" class="auth-buttons">
           <p class="login">{{ userLogin }}</p>
-          <RouterLink to="/library" class="account">Мой аккаунт</RouterLink>
+          <RouterLink to="/profile" class="account">Мой аккаунт</RouterLink>
           <RouterLink v-if="isAdmin" to="/admin" class="account account-admin">Админка</RouterLink>
           <a href="#" @click.prevent="handleLogout" class="account account-logout" style="color: #ff4444; border: 0;">Выход</a>
         </div>

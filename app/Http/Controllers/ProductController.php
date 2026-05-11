@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Category;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -21,6 +22,11 @@ class ProductController extends Controller
         }
 
         $query = Product::select($fields);
+
+        // Filter by category
+        if ($request->filled('category')) {
+            $query->byCategory($request->category);
+        }
 
         if ($request->filled('search')) {
             $search = mb_strtolower($request->search, 'UTF-8');
@@ -41,12 +47,30 @@ class ProductController extends Controller
      */
     public function show($id)
     {
-        $product = Product::find($id);
+        $product = Product::with('categories:id,name,slug')->find($id);
 
         if (!$product) {
             return response()->json(['message' => 'Product not found.'], 404);
         }
 
         return response()->json($product);
+    }
+
+    /**
+     * Get similar products for a given product.
+     */
+    public function similar($id)
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return response()->json(['message' => 'Product not found.'], 404);
+        }
+
+        $similar = Product::select('id', 'name', 'img', 'price', 'rating')
+            ->similar($product)
+            ->get();
+
+        return response()->json($similar);
     }
 }

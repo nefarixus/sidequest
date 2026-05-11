@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\News;
+use Illuminate\Http\Request;
+
+class NewsController extends Controller
+{
+    public function index()
+    {
+        $news = News::published()
+            ->with('author:id,login')
+            ->select('id', 'title', 'slug', 'body', 'img', 'user_id', 'published_at')
+            ->limit(10)
+            ->get();
+        return response()->json($news);
+    }
+
+    public function show($slug)
+    {
+        $news = News::where('slug', $slug)
+            ->where('is_published', true)
+            ->with('author:id,login')
+            ->firstOrFail();
+        return response()->json($news);
+    }
+}

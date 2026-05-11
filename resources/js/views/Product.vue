@@ -127,6 +127,24 @@
           >Удалить</button>
         </div>
       </div>
+      <!-- Похожие товары -->
+      <section v-if="similarProducts.length > 0" class="similar-section">
+        <h2 class="similar-title">Похожие товары</h2>
+        <div class="similar-grid">
+          <RouterLink
+            v-for="sp in similarProducts"
+            :key="sp.id"
+            :to="`/product/${sp.id}`"
+            class="similar-card"
+          >
+            <img :src="`/images/${sp.img}`" :alt="sp.name" class="similar-card__img">
+            <div class="similar-card__body">
+              <h3 class="similar-card__name">{{ sp.name }}</h3>
+              <span class="similar-card__price">{{ sp.price > 0 ? formatPriceNum(sp.price) + ' ₽' : 'Бесплатно' }}</span>
+            </div>
+          </RouterLink>
+        </div>
+      </section>
     </section>
 
     <div v-else-if="!loading" style="text-align:center; padding:48px 0; color:#aaa;">
@@ -289,6 +307,18 @@ const priceBadgeClass = computed(() => {
   return `pd-price-badge${product.value && product.value.price > 0 ? '' : ' pd-price-badge--free'}`;
 });
 
+const similarProducts = ref<any[]>([]);
+
+const fetchSimilar = async () => {
+  try {
+    const res = await apiGet(`/api/products/${productId}/similar`);
+    if (res.ok) similarProducts.value = await res.json();
+  } catch {}
+};
+
+const formatPriceNum = (p: number) =>
+  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p);
+
 const addToLibrary = async () => {
   if (!product.value || product.value.price > 0) return;
   addingToLibrary.value = true;
@@ -317,10 +347,52 @@ onMounted(() => {
   fetchUserLibrary();
   loadFavorites();
   fetchReviews();
+  fetchSimilar();
 });
 </script>
 
 <style scoped>
+/* Similar products */
+.similar-section { margin-top: 48px; }
+.similar-title {
+  font-size: 20px;
+  font-family: var(--font-display);
+  margin-bottom: 18px;
+}
+.similar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.similar-card {
+  background: rgba(20,20,20,0.72);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 14px;
+  overflow: hidden;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: block;
+}
+.similar-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  border-color: rgba(255,255,255,0.16);
+}
+.similar-card__img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  display: block;
+}
+.similar-card__body { padding: 10px 12px 12px; }
+.similar-card__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e5e7eb;
+  margin-bottom: 6px;
+}
+.similar-card__price { font-size: 12px; color: #9ca3af; }
+
 .pd-rating {
   margin-left: 10px;
   background: rgba(251,191,36,0.12);

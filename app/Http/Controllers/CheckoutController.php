@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -61,6 +62,15 @@ class CheckoutController extends Controller
             ]);
 
             DB::commit();
+
+            // Уведомление пользователя о покупке
+            Notification::notifyUser(
+                $user->id,
+                'Покупка совершена',
+                "Вы приобрели «{$product->name}» за " . number_format((float) $product->price, 2, ',', ' ') . ' ₽. Игра добавлена в библиотеку.',
+                'success',
+                ['product_id' => $product->id, 'order_id' => $orderId]
+            );
 
             Log::info('[Checkout] User ' . $user->id . ' purchased product ' . $product->id . ' order #' . $orderId);
 

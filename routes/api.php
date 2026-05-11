@@ -4,6 +4,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\NewsController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\AdminController;
@@ -19,16 +22,36 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::get('/auth/vk', [SocialAuthController::class, 'redirectToVk']);
 Route::get('/auth/vk/callback', [SocialAuthController::class, 'handleVkCallback']);
 
+// Categories (public)
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/{slug}', [CategoryController::class, 'show']);
+
+// News (public)
+Route::get('/news', [NewsController::class, 'index']);
+Route::get('/news/{slug}', [NewsController::class, 'show']);
+
 // Products (public)
 Route::get('/products/count', [AdminController::class, 'productsCount']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{id}', [ProductController::class, 'show']);
 Route::get('/products/{id}/reviews', [ReviewController::class, 'index']);
+Route::get('/products/{id}/similar', [ProductController::class, 'similar']);
 
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [UserController::class, 'show']);
+    Route::put('/user/profile', [UserController::class, 'updateProfile']);
+    Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
     Route::post('/logout', [UserController::class, 'logout']);
+
+    // Orders
+    Route::get('/user/orders', [UserController::class, 'orders']);
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
     // Library
     Route::get('/user/library', [LibraryController::class, 'index']);

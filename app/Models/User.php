@@ -35,9 +35,37 @@ class User extends Authenticatable
         'password' => 'hashed',
     ];
 
+    protected function getAvatarUrlAttribute()
+    {
+        if ($this->avatar) {
+            return '/images/' . $this->avatar;
+        }
+        return null;
+    }
+
     public function products()
     {
         return $this->belongsToMany(Product::class, 'user_products', 'user_id', 'product_id')
             ->withTimestamps();
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function unreadNotifications()
+    {
+        return $this->notifications()->where('is_read', false);
     }
 }

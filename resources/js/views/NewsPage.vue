@@ -1,0 +1,87 @@
+<template>
+  <main class="news-page">
+    <div v-if="loading" style="text-align:center; padding:48px 0; color:#9ca3af;">Загрузка...</div>
+
+    <template v-else>
+      <div class="news-header">
+        <h1>Новости и статьи</h1>
+      </div>
+
+      <div v-if="news.length === 0" class="news-empty">
+        <p>Новостей пока нет.</p>
+      </div>
+
+      <div v-else class="news-list">
+        <article v-for="item in news" :key="item.id" class="news-card">
+          <div v-if="item.img" class="news-card__media">
+            <img :src="`/images/${item.img}`" :alt="item.title" @error="onImgError">
+          </div>
+          <div class="news-card__body">
+            <h2 class="news-card__title">{{ item.title }}</h2>
+            <p class="news-card__excerpt">{{ excerpt(item.body) }}</p>
+            <div class="news-card__meta">
+              <span class="news-card__author">{{ item.author?.login }}</span>
+              <span class="news-card__date">{{ formatDate(item.published_at) }}</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </template>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { apiGet } from '../utils/api';
+
+const news = ref<any[]>([]);
+const loading = ref(true);
+
+const fetchNews = async () => {
+  try {
+    const res = await apiGet('/api/news');
+    if (res.ok) news.value = await res.json();
+  } catch {}
+  finally { loading.value = false; }
+};
+
+const excerpt = (s: string) => s.length > 200 ? s.slice(0, 200) + '…' : s;
+const formatDate = (d: string) => {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
+
+onMounted(fetchNews);
+</script>
+
+<style scoped>
+.news-page {
+  max-width: 860px;
+  margin: 40px auto 60px;
+  padding: 0 16px;
+  color: #f9fafb;
+}
+.news-header { margin-bottom: 32px; }
+.news-header h1 { font-size: 28px; font-family: var(--font-display); margin: 0; }
+.news-empty { text-align: center; color: #9ca3af; padding: 48px 0; }
+.news-list { display: flex; flex-direction: column; gap: 24px; }
+.news-card {
+  background: #141414;
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 20px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.news-card:hover { border-color: rgba(255,255,255,0.18); }
+.news-card__media img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+}
+.news-card__body { padding: 20px 24px 24px; }
+.news-card__title { font-size: 20px; font-weight: 700; margin-bottom: 10px; font-family: var(--font-display); }
+.news-card__excerpt { color: #9ca3af; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+.news-card__meta { display: flex; gap: 16px; font-size: 13px; color: #6b7280; }
+</style>
