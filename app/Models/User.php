@@ -23,6 +23,8 @@ class User extends Authenticatable
         'role',
         'remember_token',
         'vk_id',
+        'avatar',
+        'bio',
     ];
 
     protected $hidden = [
@@ -38,7 +40,8 @@ class User extends Authenticatable
     protected function getAvatarUrlAttribute()
     {
         if ($this->avatar) {
-            return '/images/' . $this->avatar;
+            // Avatar is stored as base64 data URL
+            return $this->avatar;
         }
         return null;
     }
