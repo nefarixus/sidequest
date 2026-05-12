@@ -103,6 +103,8 @@ import { useToast } from '../stores/toast';
 
 const library = ref<any[]>([]);
 const orders = ref<any[]>([]);
+const dailyQuests = ref<any[]>([]);
+const achievements = ref<any[]>([]);
 const loading = ref(true);
 const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
@@ -112,6 +114,8 @@ const editForm = ref({ login: '', bio: '' });
 const savingProfile = ref(false);
 const saveMessage = ref('');
 const saveOk = ref(false);
+const claimingDailyId = ref<number | null>(null);
+const claimingAchievementId = ref<number | null>(null);
 
 const userInitial = computed(() => {
   const name = user.value.login || userEmail.value;
@@ -143,6 +147,66 @@ const fetchOrders = async () => {
     const res = await apiGet('/api/user/orders');
     if (res.ok) orders.value = await res.json();
   } catch { orders.value = []; }
+};
+
+const fetchDailyQuests = async () => {
+  if (!isLoggedIn.value) { dailyQuests.value = []; return; }
+  try {
+    const res = await apiGet('/api/gamification/daily-quests');
+    if (res.ok) dailyQuests.value = await res.json();
+  } catch { dailyQuests.value = []; }
+};
+
+const fetchAchievements = async () => {
+  if (!isLoggedIn.value) { achievements.value = []; return; }
+  try {
+    const res = await apiGet('/api/gamification/achievements');
+    if (res.ok) achievements.value = await res.json();
+  } catch { achievements.value = []; }
+};
+
+const claimDailyQuest = async (id: number) => {
+  claimingDailyId.value = id;
+  try {
+    const res = await fetch(`/api/gamification/daily-quests/${id}/claim`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const data = await res.json();
+    if (res.ok) {
+      toast.success(data.message || 'Награда получена');
+      await Promise.all([fetchUserData(), fetchDailyQuests(), fetchLibrary(), fetchOrders()]);
+    } else {
+      toast.error(data.message || 'Не удалось получить награду');
+    }
+  } catch {
+    toast.error('Ошибка при получении награды');
+  } finally {
+    claimingDailyId.value = null;
+  }
+};
+
+const claimAchievement = async (id: number) => {
+  claimingAchievementId.value = id;
+  try {
+    const res = await fetch(`/api/gamification/achievements/${id}/claim`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const data = await res.json();
+    if (res.ok) {
+      toast.success(data.message || 'Награда получена');
+      await Promise.all([fetchUserData(), fetchAchievements(), fetchLibrary(), fetchOrders()]);
+    } else {
+      toast.error(data.message || 'Не удалось получить награду');
+    }
+  } catch {
+    toast.error('Ошибка при получении награды');
+  } finally {
+    claimingAchievementId.value = null;
+  }
 };
 
 const saveProfile = async () => {
@@ -195,12 +259,12 @@ const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 watch(isLoggedIn, (val) => {
-  if (val) { fetchLibrary(); fetchOrders(); }
-  else { library.value = []; orders.value = []; }
+  if (val) { fetchLibrary(); fetchOrders(); fetchDailyQuests(); fetchAchievements(); }
+  else { library.value = []; orders.value = []; dailyQuests.value = []; achievements.value = []; }
 });
 
 onMounted(async () => {
-  await Promise.all([fetchUserData(), fetchLibrary(), fetchOrders()]);
+  await Promise.all([fetchUserData(), fetchLibrary(), fetchOrders(), fetchDailyQuests(), fetchAchievements()]);
   loading.value = false;
 });
 </script>
