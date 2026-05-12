@@ -120,16 +120,16 @@
                   </div>
                 </article>
               </div>
-              <!-- Последняя карточка -->
-              <div class="slide2">
-                <a href="#">
-                  <div class="banner-card-more">
-                    <p class="card-desc-more">Хочешь больше?</p>
-                    <p class="button-more">Начни искать</p>
-                  </div>
-                </a>
-              </div>
             </template>
+            <!-- Последняя карточка -->
+            <div v-if="!loading && products.length > 0" class="slide2">
+              <a href="#">
+                <div class="banner-card-more">
+                  <p class="card-desc-more">Хочешь больше?</p>
+                  <p class="button-more">Начни искать</p>
+                </div>
+              </a>
+            </div>
           </div>
           <button class="prev2" @click="moveCatalogSlide(-1)">&#10094;</button>
           <button class="next2" @click="moveCatalogSlide(1)">&#10095;</button>
