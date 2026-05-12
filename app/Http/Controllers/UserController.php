@@ -21,6 +21,9 @@ class UserController extends Controller
             'reviews as reviews_count',
         ]);
 
+        // Explicitly append avatar_url to ensure it's included in the response
+        $user->append('avatar_url');
+
         return response()->json($user);
     }
 
