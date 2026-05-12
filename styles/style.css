@@ -719,8 +719,18 @@ main {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
     z-index: 2;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.catalog-card:hover .catalog-card__fav-btn,
+.catalog-card:focus-within .catalog-card__fav-btn {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .catalog-card__fav-btn:hover {
