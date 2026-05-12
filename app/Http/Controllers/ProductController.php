@@ -36,6 +36,19 @@ class ProductController extends Controller
             });
         }
 
+        $sort = $request->get('sort');
+        if ($sort === 'rating_desc') {
+            $query->orderByDesc('rating')->orderBy('name');
+        } elseif ($sort === 'price_asc') {
+            $query->orderBy('price')->orderBy('name');
+        } elseif ($sort === 'price_desc') {
+            $query->orderByDesc('price')->orderBy('name');
+        } elseif ($sort === 'name_asc') {
+            $query->orderBy('name');
+        } else {
+            $query->orderBy('id');
+        }
+
         return response()->json($query->get());
     }
 

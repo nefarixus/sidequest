@@ -12,6 +12,7 @@ class NewsController extends Controller
         $news = News::published()
             ->with('author:id,login')
             ->select('id', 'title', 'slug', 'body', 'img', 'user_id', 'published_at')
+            ->orderByDesc('published_at')
             ->limit(10)
             ->get();
         return response()->json($news);

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class GamificationController extends Controller
 {
-    private const DAILY_ROTATION_COUNT = 3;
+    private const DAILY_ROTATION_COUNT = 5;
 
     private function ensureSeeded(): void
     {

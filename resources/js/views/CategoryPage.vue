@@ -7,6 +7,16 @@
         <h1>{{ category.name }}</h1>
         <p v-if="category.description" class="cat-desc">{{ category.description }}</p>
         <p class="cat-count">{{ products.length }} приложений</p>
+        <div class="cat-sort-row">
+          <label for="cat-sort">Сортировка:</label>
+          <select id="cat-sort" v-model="sortBy" @change="fetchCategory">
+            <option value="default">По умолчанию</option>
+            <option value="rating_desc">По рейтингу</option>
+            <option value="price_asc">Сначала дешёвые</option>
+            <option value="price_desc">Сначала дорогие</option>
+            <option value="name_asc">По названию</option>
+          </select>
+        </div>
       </div>
 
       <div v-if="products.length === 0" class="cat-empty">
@@ -47,10 +57,12 @@ const route = useRoute();
 const category = ref<any>(null);
 const products = ref<any[]>([]);
 const loading = ref(true);
+const sortBy = ref('default');
 
 const fetchCategory = async () => {
   try {
-    const res = await apiGet(`/api/categories/${route.params.slug}`);
+    const q = sortBy.value !== 'default' ? `?sort=${encodeURIComponent(sortBy.value)}` : '';
+    const res = await apiGet(`/api/categories/${route.params.slug}${q}`);
     if (res.ok) {
       const data = await res.json();
       category.value = data.category;
@@ -77,6 +89,9 @@ onMounted(fetchCategory);
 .cat-header h1 { font-size: 28px; font-family: var(--font-display); margin-bottom: 6px; }
 .cat-desc { color: #9ca3af; font-size: 14px; }
 .cat-count { color: #6b7280; font-size: 13px; margin-top: 6px; }
+.cat-sort-row { margin-top: 10px; display:flex; align-items:center; gap:10px; }
+.cat-sort-row label { font-size: 13px; color:#9ca3af; }
+.cat-sort-row select { background:#111; color:#e5e7eb; border:1px solid rgba(255,255,255,.16); border-radius:10px; padding:6px 10px; }
 .cat-empty { text-align: center; color: #9ca3af; padding: 48px 0; }
 .cat-grid {
   display: grid;

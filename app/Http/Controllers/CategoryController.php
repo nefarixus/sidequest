@@ -17,12 +17,28 @@ class CategoryController extends Controller
         return response()->json($categories);
     }
 
-    public function show($slug)
+    public function show(Request $request, $slug)
     {
         $category = Category::where('slug', $slug)->firstOrFail();
-        $products = Product::select('id', 'name', 'img', 'price', 'rating')
-            ->byCategory($slug)
-            ->get();
+
+        $productsQuery = Product::select('id', 'name', 'img', 'price', 'rating')
+            ->byCategory($slug);
+
+        $sort = $request->get('sort');
+        if ($sort === 'rating_desc') {
+            $productsQuery->orderByDesc('rating')->orderBy('name');
+        } elseif ($sort === 'price_asc') {
+            $productsQuery->orderBy('price')->orderBy('name');
+        } elseif ($sort === 'price_desc') {
+            $productsQuery->orderByDesc('price')->orderBy('name');
+        } elseif ($sort === 'name_asc') {
+            $productsQuery->orderBy('name');
+        } else {
+            $productsQuery->orderBy('id');
+        }
+
+        $products = $productsQuery->get();
+
         return response()->json([
             'category' => $category,
             'products' => $products,

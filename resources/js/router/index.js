@@ -13,6 +13,7 @@ import CategoryPage from '../views/CategoryPage.vue';
 import NewsPage from '../views/NewsPage.vue';
 import DailyQuests from '../views/DailyQuests.vue';
 import Achievements from '../views/Achievements.vue';
+import Popular from '../views/Popular.vue';
 
 const routes = [
   { path: '/', component: Home },
@@ -27,6 +28,7 @@ const routes = [
   { path: '/notifications', component: Notifications },
   { path: '/category/:slug', component: CategoryPage },
   { path: '/news', component: NewsPage },
+  { path: '/popular', component: Popular },
   { path: '/daily-quests', component: DailyQuests },
   { path: '/achievements', component: Achievements },
 ];

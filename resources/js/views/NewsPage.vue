@@ -76,7 +76,15 @@ const toggleExpand = (id: number) => {
   expandedItems.value[id] = !expandedItems.value[id];
 };
 
-onMounted(fetchNews);
+const markNewsAsRead = () => {
+  try {
+    localStorage.setItem('news_last_seen_at', new Date().toISOString());
+  } catch {}
+};
+
+onMounted(() => {
+  fetchNews().then(markNewsAsRead);
+});
 </script>
 
 <style scoped>

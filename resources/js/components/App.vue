@@ -41,7 +41,7 @@
               <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
             </svg>
-            <RouterLink to="/news" class="nav-text">Новости</RouterLink>
+            <RouterLink to="/news" class="nav-text nav-text--with-dot">Новости <span v-if="hasUnreadNews" class="nav-dot"></span></RouterLink>
           </div>
           <div class="nav-block">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -53,7 +53,7 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
-            <RouterLink to="/product/4" class="nav-text">Популярное</RouterLink>
+            <RouterLink to="/popular" class="nav-text">Популярное</RouterLink>
           </div>
           <div class="nav-block">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -66,13 +66,13 @@
               <path d="M9 11l3 3L22 4"/>
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
             </svg>
-            <RouterLink to="/daily-quests" class="nav-text">Ежедневные задания</RouterLink>
+            <RouterLink to="/daily-quests" class="nav-text nav-text--with-dot">Ежедневные задания <span v-if="hasClaimableDaily" class="nav-dot"></span></RouterLink>
           </div>
           <div class="nav-block" v-if="isLoggedIn">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
             </svg>
-            <RouterLink to="/achievements" class="nav-text">Достижения</RouterLink>
+            <RouterLink to="/achievements" class="nav-text nav-text--with-dot">Достижения <span v-if="hasClaimableAchievements" class="nav-dot"></span></RouterLink>
           </div>
         </nav>
 
@@ -190,6 +190,7 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import ToastContainer from './ToastContainer.vue';
 import { useFavorites } from '../stores/favorites';
+import { apiGet } from '../utils/api';
 
 const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites } = useFavorites();
 const router = useRouter();
@@ -200,6 +201,9 @@ const toast = useToast();
 const route = useRoute();
 
 const favoritesOpen = ref(false);
+const hasClaimableDaily = ref(false);
+const hasClaimableAchievements = ref(false);
+const hasUnreadNews = ref(false);
 
 // Routes that should use full-width layout (without sidebar margin)
 const fullWidthRoutes = ['/login', '/register', '/admin', '/profile'];
@@ -247,13 +251,59 @@ const onFavImgError = (e: Event) => {
   (e.target as HTMLImageElement).style.opacity = '0.3';
 };
 
+const refreshIndicators = async () => {
+  if (!isLoggedIn.value) {
+    hasClaimableDaily.value = false;
+    hasClaimableAchievements.value = false;
+  } else {
+    try {
+      const [dailyRes, achRes] = await Promise.all([
+        apiGet('/api/gamification/daily-quests'),
+        apiGet('/api/gamification/achievements'),
+      ]);
+
+      if (dailyRes.ok) {
+        const daily = await dailyRes.json();
+        hasClaimableDaily.value = daily.some((q: any) => q.can_claim);
+      }
+      if (achRes.ok) {
+        const ach = await achRes.json();
+        hasClaimableAchievements.value = ach.some((a: any) => a.can_claim);
+      }
+    } catch {
+      hasClaimableDaily.value = false;
+      hasClaimableAchievements.value = false;
+    }
+  }
+
+  try {
+    const res = await apiGet('/api/news');
+    if (res.ok) {
+      const list = await res.json();
+      const latest = list?.[0]?.published_at ? new Date(list[0].published_at).getTime() : 0;
+      const seen = localStorage.getItem('news_last_seen_at');
+      const seenTs = seen ? new Date(seen).getTime() : 0;
+      hasUnreadNews.value = latest > seenTs;
+    }
+  } catch {
+    hasUnreadNews.value = false;
+  }
+};
+
 watch(isLoggedIn, (val) => {
   if (!val) {
     resetFavorites();
     favoritesOpen.value = false;
+    hasClaimableDaily.value = false;
+    hasClaimableAchievements.value = false;
   } else {
     loadFavorites();
   }
+  refreshIndicators();
+});
+
+watch(() => route.path, () => {
+  refreshIndicators();
 });
 
 const DESIGN_WIDTH = 1920;
@@ -272,6 +322,7 @@ const applyViewportZoom = () => {
 onMounted(() => {
   checkAuth();
   if (isLoggedIn.value) loadFavorites();
+  refreshIndicators();
   applyViewportZoom();
   window.addEventListener('resize', applyViewportZoom);
 });
@@ -383,5 +434,20 @@ onUnmounted(() => {
 }
 .aside-bottom-link:hover {
   color: #d1d5db;
+}
+
+.nav-text--with-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.16);
+  flex-shrink: 0;
 }
 </style>
