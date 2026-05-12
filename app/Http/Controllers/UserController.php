@@ -101,7 +101,7 @@ class UserController extends Controller
                             'product_id' => $item->product_id,
                             'product_name' => $item->product->name ?? '—',
                             'product_img' => $item->product->img ?? null,
-                            'price_at_purchase' => $item->price_at_purchase,
+                            'points_spent' => (int) $item->price_at_purchase,
                         ];
                     }),
                     'created_at' => $order->created_at->format('d.m.Y H:i'),

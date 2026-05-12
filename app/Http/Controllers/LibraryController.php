@@ -39,40 +39,13 @@ class LibraryController extends Controller
     }
 
     /**
-     * Add a free product to the user's library.
+     * Legacy endpoint: direct library add is disabled in points system.
+     * Use /api/checkout to receive a game for points.
      */
     public function store(Request $request)
     {
-        try {
-            $request->validate([
-                'product_id' => 'required|integer|exists:products,id',
-            ]);
-
-            $user = $request->user();
-            $product = Product::find($request->product_id);
-
-            if ($product->price > 0) {
-                return response()->json(['message' => 'Product is not free.'], 400);
-            }
-
-            if ($user->products()->where('product_id', $product->id)->exists()) {
-                return response()->json(['message' => 'Product is already in your library.'], 200);
-            }
-
-            $now = now();
-            $user->products()->attach($product->id, [
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            Log::info('[Library] Product ' . $product->id . ' added for user ' . $user->id);
-
-            return response()->json(['message' => 'Product added to library.']);
-        } catch (\Throwable $e) {
-            Log::error('[Library] store error: ' . $e->getMessage());
-            return response()->json([
-                'message' => 'Ошибка при добавлении в библиотеку: ' . $e->getMessage()
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Прямое добавление отключено. Получайте игры через списание баллов.'
+        ], 400);
     }
 }

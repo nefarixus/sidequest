@@ -17,7 +17,7 @@
       <div class="pd-panel">
         <h1 class="pd-title">{{ product.name }}</h1>
         <div class="pd-meta">
-          <span :class="priceBadgeClass">{{ priceDisplay }}</span>
+          <span class="pd-price-badge">{{ pointsDisplay }}</span>
           <span v-if="product.rating > 0" class="pd-rating">★ {{ Number(product.rating).toFixed(1) }}</span>
         </div>
         <p v-if="product.description" class="pd-desc">{{ product.description }}</p>
@@ -45,20 +45,9 @@
             Уже в библиотеке
           </button>
 
-          <RouterLink v-else-if="product.price > 0" :to="`/checkout/${product.id}`" class="pd-btn pd-btn-primary">
-            Купить
+          <RouterLink v-else :to="`/checkout/${product.id}`" class="pd-btn pd-btn-primary">
+            Получить за баллы
           </RouterLink>
-
-          <button
-            v-else
-            type="button"
-            class="pd-btn pd-btn-primary add-button"
-            :data-product-id="product.id"
-            @click="addToLibrary"
-            :disabled="addingToLibrary"
-          >
-            {{ addingToLibrary ? 'Добавление...' : 'Добавить в библиотеку' }}
-          </button>
         </div>
       </div>
     </article>
@@ -140,7 +129,7 @@
             <img :src="imgSrc(sp.img)" :alt="sp.name" class="similar-card__img">
             <div class="similar-card__body">
               <h3 class="similar-card__name">{{ sp.name }}</h3>
-              <span class="similar-card__price">{{ sp.price > 0 ? formatPriceNum(sp.price) + ' ₽' : 'Бесплатно' }}</span>
+              <span class="similar-card__price">{{ formatPointsNum(sp.price) }} баллов</span>
             </div>
           </RouterLink>
         </div>
@@ -298,15 +287,9 @@ const deleteReview = async (id: number) => {
 
 const isInLibrary = computed(() => userLibrary.value.includes(productId.value));
 
-const priceDisplay = computed(() => {
+const pointsDisplay = computed(() => {
   if (!product.value) return '';
-  return product.value.price > 0
-    ? `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(product.value.price)} ₽`
-    : 'Бесплатно';
-});
-
-const priceBadgeClass = computed(() => {
-  return `pd-price-badge${product.value && product.value.price > 0 ? '' : ' pd-price-badge--free'}`;
+  return `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(product.value.price || 0)} баллов`;
 });
 
 const similarProducts = ref<any[]>([]);
@@ -318,27 +301,8 @@ const fetchSimilar = async () => {
   } catch {}
 };
 
-const formatPriceNum = (p: number) =>
+const formatPointsNum = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p);
-
-const addToLibrary = async () => {
-  if (!product.value || product.value.price > 0) return;
-  addingToLibrary.value = true;
-  try {
-    const response = await apiPost('/api/library', { product_id: productId.value });
-    if (response.ok) {
-      userLibrary.value.push(productId.value);
-      toast.success(`«${product.value.name}» добавлено в библиотеку!`);
-    } else {
-      const errorData = await response.json();
-      toast.error(errorData.message || 'Не удалось добавить в библиотеку.');
-    }
-  } catch {
-    toast.error('Произошла ошибка при добавлении в библиотеку.');
-  } finally {
-    addingToLibrary.value = false;
-  }
-};
 
 const loadAll = () => {
   product.value = null;

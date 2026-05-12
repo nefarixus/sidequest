@@ -38,7 +38,7 @@
     <!-- Пустое состояние -->
     <template v-if="library.length === 0">
       <p class="empty">Вы ещё не добавили ни одного приложения.</p>
-      <p class="empty-sub">Откройте <RouterLink to="/" class="nav-text">главную страницу</RouterLink> и нажмите «Добавить» или «Купить» на понравившихся проектах.</p>
+      <p class="empty-sub">Откройте <RouterLink to="/" class="nav-text">главную страницу</RouterLink> и получите понравившиеся проекты за баллы.</p>
     </template>
 
     <!-- Сетка игр -->

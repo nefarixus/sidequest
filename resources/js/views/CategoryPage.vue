@@ -25,7 +25,7 @@
           </div>
           <div class="cat-card__body">
             <h3 class="cat-card__title">{{ p.name }}</h3>
-            <span :class="pricePillClass(p.price)">{{ priceLabel(p.price) }}</span>
+            <span class="catalog-card__price-pill">{{ pointsLabel(p.price) }}</span>
           </div>
         </RouterLink>
       </div>
@@ -60,8 +60,7 @@ const fetchCategory = async () => {
   finally { loading.value = false; }
 };
 
-const priceLabel = (p: number) => p > 0 ? new Intl.NumberFormat('ru-RU').format(p) + ' ₽' : 'Бесплатно';
-const pricePillClass = (p: number) => `catalog-card__price-pill${p > 0 ? '' : ' catalog-card__price-pill--free'}`;
+const pointsLabel = (p: number) => `${new Intl.NumberFormat('ru-RU').format(p || 0)} баллов`;
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
 onMounted(fetchCategory);

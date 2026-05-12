@@ -91,7 +91,7 @@
                       <div class="catalog-card__body">
                         <h3 class="catalog-card__title">{{ product.name }}</h3>
                         <div class="catalog-card__price-row">
-                          <span :class="getPricePillClass(product.price)">{{ getPriceLabel(product.price) }}</span>
+                          <span class="catalog-card__price-pill">{{ getPointsLabel(product.price) }}</span>
                         </div>
                         <p v-if="product.description" class="catalog-card__excerpt">{{ getExcerpt(product.description) }}</p>
                         <p v-else class="catalog-card__excerpt catalog-card__excerpt--placeholder">Описание появится в карточке товара</p>
@@ -106,17 +106,10 @@
                       disabled
                     >Уже в библиотеке</button>
                     <RouterLink
-                      v-else-if="product.price > 0"
+                      v-else
                       :to="`/checkout/${product.id}`"
                       class="checkout-link"
-                    >Купить</RouterLink>
-                    <button
-                      v-else
-                      type="button"
-                      class="add-button"
-                      @click="addToLibrary(product.id)"
-                      :disabled="addingToLibrary[product.id]"
-                    >{{ addingToLibrary[product.id] ? 'Добавление...' : 'Добавить' }}</button>
+                    >Получить</RouterLink>
                   </div>
                 </article>
               </div>
@@ -501,34 +494,11 @@ watch(isLoggedIn, (loggedIn) => {
 const isInLibrary = (productId: number) => userLibrary.value.includes(productId);
 
 // ===================== Helpers =====================
-const getPricePillClass = (price: number) =>
-  `catalog-card__price-pill${price > 0 ? '' : ' catalog-card__price-pill--free'}`;
-
-const getPriceLabel = (price: number) =>
-  price > 0
-    ? `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0 }).format(price)} ₽`
-    : 'Бесплатно';
+const getPointsLabel = (price: number) =>
+  `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0 }).format(price || 0)} баллов`;
 
 const getExcerpt = (description: string) =>
   description.length > 100 ? description.substring(0, 100) + '…' : description;
-
-const addToLibrary = async (productId: number) => {
-  if (!isLoggedIn.value) { router.push('/login'); return; }
-  addingToLibrary.value[productId] = true;
-  try {
-    const response = await apiPost('/api/library', { product_id: productId });
-    if (response.ok) {
-      userLibrary.value.push(productId);
-    } else {
-      const data = await response.json();
-      alert(`Ошибка: ${data.message || 'Не удалось добавить в библиотеку'}`);
-    }
-  } catch {
-    alert('Произошла ошибка при добавлении в библиотеку.');
-  } finally {
-    addingToLibrary.value[productId] = false;
-  }
-};
 
 // ===================== Mount =====================
 onMounted(() => {

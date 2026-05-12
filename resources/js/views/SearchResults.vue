@@ -29,7 +29,7 @@
         <div class="search-card__body">
           <h3 class="search-card__title">{{ product.name }}</h3>
           <p v-if="product.description" class="search-card__desc">{{ excerpt(product.description) }}</p>
-          <span :class="pricePillClass(product.price)">{{ priceLabel(product.price) }}</span>
+          <span class="catalog-card__price-pill">{{ pointsLabel(product.price) }}</span>
         </div>
       </RouterLink>
     </div>
@@ -61,11 +61,8 @@ watch(() => route.query.q, (q) => doSearch(String(q || '')), { immediate: true }
 onMounted(() => doSearch(String(route.query.q || '')));
 
 const excerpt = (s: string) => s.length > 90 ? s.slice(0, 90) + '…' : s;
-const priceLabel = (p: number) => p > 0
-  ? new Intl.NumberFormat('ru-RU').format(p) + ' ₽'
-  : 'Бесплатно';
-const pricePillClass = (p: number) =>
-  `catalog-card__price-pill${p > 0 ? '' : ' catalog-card__price-pill--free'}`;
+const pointsLabel = (p: number) =>
+  `${new Intl.NumberFormat('ru-RU').format(p || 0)} баллов`;
 
 const onImgError = (e: Event) => {
   (e.target as HTMLImageElement).style.display = 'none';

@@ -5,7 +5,7 @@
     <div v-if="loading" style="text-align:center; padding: 32px 0; color:#aaa;">Загрузка...</div>
 
     <div v-else-if="!isLoggedIn" style="text-align:center; padding: 32px 0; color:#aaa;">
-      <p>Для оформления заказа необходимо <RouterLink to="/login" class="nav-text">войти</RouterLink>.</p>
+      <p>Чтобы получить игру за баллы, необходимо <RouterLink to="/login" class="nav-text">войти</RouterLink>.</p>
     </div>
 
     <template v-else-if="product">
@@ -23,11 +23,11 @@
           <p v-else class="checkout-card__desc">Описание скоро появится.</p>
 
           <div class="checkout-card__row">
-            <span>Итого:</span>
-            <span class="checkout-price-badge">{{ formatPrice(product.price) }} ₽</span>
+            <span>Стоимость:</span>
+            <span class="checkout-price-badge">{{ formatPoints(product.price) }} баллов</span>
           </div>
 
-          <p class="checkout-hint">Это тестовый платёж. Настоящие деньги не будут списаны.</p>
+          <p class="checkout-hint">Оплата происходит внутренними баллами аккаунта.</p>
 
           <button
             v-if="!paid"
@@ -35,7 +35,7 @@
             class="checkout-btn"
             @click="completePayment"
             :disabled="processing"
-          >{{ processing ? 'Обработка...' : 'Купить' }}</button>
+          >{{ processing ? 'Обработка...' : 'Получить за баллы' }}</button>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ const paid = ref(false);
 const paidMessage = ref('');
 const error = ref('');
 
-const { isLoggedIn } = useAuth();
+const { isLoggedIn, checkAuth } = useAuth();
 const toast = useToast();
 
 const fetchProduct = async () => {
@@ -84,11 +84,11 @@ const fetchProduct = async () => {
   }
 };
 
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price);
+const formatPoints = (price: number) =>
+  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(price || 0);
 
 const completePayment = async () => {
-  if (!product.value || product.value.price <= 0) return;
+  if (!product.value) return;
 
   processing.value = true;
   error.value = '';
@@ -99,8 +99,9 @@ const completePayment = async () => {
 
     if (response.ok) {
       paid.value = true;
-      paidMessage.value = data.message || 'Покупка успешно завершена! Игра добавлена в библиотеку.';
-      toast.success('Покупка завершена! Игра добавлена в библиотеку.');
+      paidMessage.value = data.message || 'Игра успешно получена за баллы.';
+      toast.success('Игра получена за баллы!');
+      await checkAuth();
       setTimeout(() => router.push('/library'), 2000);
     } else {
       error.value = data.message || 'Ошибка при обработке платежа.';

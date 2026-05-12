@@ -21,6 +21,7 @@ class User extends Authenticatable
         'email_verified_at',
         'password',
         'role',
+        'points_balance',
         'remember_token',
         'vk_id',
         'avatar',

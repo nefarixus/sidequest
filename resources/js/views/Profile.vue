@@ -32,6 +32,10 @@
             <span class="profile-stat-value">{{ user.reviews_count || 0 }}</span>
           </div>
           <div class="profile-stat-card">
+            <span class="profile-stat-label">Баллы</span>
+            <span class="profile-stat-value">{{ formatPoints(user.points_balance || 0) }}</span>
+          </div>
+          <div class="profile-stat-card">
             <span class="profile-stat-label">Заказов</span>
             <span class="profile-stat-value">{{ orders.length }}</span>
           </div>
@@ -70,17 +74,17 @@
         <div class="order-card__header">
           <span class="order-card__id">Заказ #{{ order.id }}</span>
           <span class="order-card__date">{{ order.created_at }}</span>
-          <span class="order-card__status" :class="`order-card__status--${order.status}`">{{ order.status === 'paid_test' ? 'Оплачен' : order.status }}</span>
+          <span class="order-card__status" :class="`order-card__status--${order.status}`">{{ order.status === 'paid_points' ? 'Оплачено баллами' : order.status }}</span>
         </div>
         <div class="order-card__items">
           <div v-for="item in order.items" :key="item.product_id" class="order-card__item">
             <img v-if="item.product_img" :src="imgSrc(item.product_img)" :alt="item.product_name" class="order-card__item-img">
             <span class="order-card__item-name">{{ item.product_name }}</span>
-            <span class="order-card__item-price">{{ formatPrice(item.price_at_purchase) }} ₽</span>
+            <span class="order-card__item-price">{{ formatPoints(item.points_spent) }} баллов</span>
           </div>
         </div>
         <div class="order-card__total">
-          Итого: <strong>{{ formatPrice(order.total) }} ₽</strong>
+          Итого: <strong>{{ formatPoints(order.total) }} баллов</strong>
         </div>
       </div>
     </div>
@@ -186,8 +190,8 @@ const onAvatarChange = async (e: Event) => {
   } catch { toast.error('Ошибка при загрузке аватара.'); }
 };
 
-const formatPrice = (p: number) =>
-  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p);
+const formatPoints = (p: number) =>
+  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 watch(isLoggedIn, (val) => {
   if (val) { fetchLibrary(); fetchOrders(); }

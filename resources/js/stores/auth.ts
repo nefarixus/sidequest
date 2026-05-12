@@ -8,6 +8,7 @@ const userLogin = ref('');
 const userEmail = ref('');
 const userRole = ref('');
 const userId = ref<number | null>(null);
+const pointsBalance = ref(0);
 const isAdmin = computed(() => userRole.value === 'admin');
 
 let _authPromise: Promise<void> | null = null;
@@ -18,11 +19,13 @@ export const setUser = (userData: any) => {
   userEmail.value = userData.email || '';
   userRole.value = userData.role || '';
   userId.value = userData.id ?? null;
+  pointsBalance.value = Number(userData.points_balance ?? 0);
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     id: userId.value,
     login: userLogin.value,
     email: userEmail.value,
     role: userRole.value,
+    points_balance: pointsBalance.value,
   }));
 };
 
@@ -32,6 +35,7 @@ const _clearUser = () => {
   userEmail.value = '';
   userRole.value = '';
   userId.value = null;
+  pointsBalance.value = 0;
   localStorage.removeItem(STORAGE_KEY);
 };
 
@@ -45,6 +49,7 @@ const _loadFromStorage = (): boolean => {
     userEmail.value = data.email || '';
     userRole.value = data.role || '';
     userId.value = data.id ?? null;
+    pointsBalance.value = Number(data.points_balance ?? 0);
     return true;
   } catch {
     return false;
@@ -82,5 +87,5 @@ export const logout = async () => {
 };
 
 export function useAuth() {
-  return { isLoggedIn, userLogin, userEmail, userRole, userId, isAdmin, checkAuth, logout, setUser };
+  return { isLoggedIn, userLogin, userEmail, userRole, userId, pointsBalance, isAdmin, checkAuth, logout, setUser };
 }
