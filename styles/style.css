@@ -694,6 +694,10 @@ main {
     min-height: 0;
 }
 
+.catalog-card__media-wrap {
+    position: relative;
+}
+
 .catalog-card__media {
     position: relative;
     overflow: hidden;
