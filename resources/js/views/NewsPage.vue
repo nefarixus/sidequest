@@ -18,11 +18,21 @@
           </div>
           <div class="news-card__body">
             <h2 class="news-card__title">{{ item.title }}</h2>
-            <p class="news-card__excerpt">{{ excerpt(item.body) }}</p>
+            <div class="news-card__content">
+              <p v-if="!expandedItems[item.id]" class="news-card__excerpt">{{ excerpt(item.body) }}</p>
+              <p v-else class="news-card__full">{{ item.body }}</p>
+            </div>
             <div class="news-card__meta">
               <span class="news-card__author">{{ item.author?.login }}</span>
               <span class="news-card__date">{{ formatDate(item.published_at) }}</span>
             </div>
+            <button 
+              v-if="item.body.length > 200"
+              @click="toggleExpand(item.id)"
+              class="news-card__toggle"
+            >
+              {{ expandedItems[item.id] ? 'Свернуть' : 'Читать полностью' }}
+            </button>
           </div>
         </article>
       </div>
@@ -36,6 +46,7 @@ import { apiGet } from '../utils/api';
 
 const news = ref<any[]>([]);
 const loading = ref(true);
+const expandedItems = ref<Record<number, boolean>>({});
 
 const fetchNews = async () => {
   try {
@@ -52,7 +63,9 @@ const formatDate = (d: string) => {
 };
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
-onMounted(fetchNews);
+const toggleExpand = (id: number) => {
+  expandedItems.value[id] = !expandedItems.value[id];
+};
 </script>
 
 <style scoped>
@@ -82,6 +95,40 @@ onMounted(fetchNews);
 }
 .news-card__body { padding: 20px 24px 24px; }
 .news-card__title { font-size: 20px; font-weight: 700; margin-bottom: 10px; font-family: var(--font-display); }
-.news-card__excerpt { color: #9ca3af; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
-.news-card__meta { display: flex; gap: 16px; font-size: 13px; color: #6b7280; }
+.news-card__content { margin-bottom: 14px; }
+.news-card__excerpt { 
+  color: #9ca3af; 
+  font-size: 14px; 
+  line-height: 1.6; 
+  margin: 0;
+}
+.news-card__full { 
+  color: #f9fafb; 
+  font-size: 14px; 
+  line-height: 1.6; 
+  margin: 0;
+  white-space: pre-wrap;
+}
+.news-card__meta { 
+  display: flex; 
+  gap: 16px; 
+  font-size: 13px; 
+  color: #6b7280; 
+  margin-bottom: 12px;
+}
+.news-card__toggle {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.16);
+  color: #c4b5fd;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-ui);
+}
+.news-card__toggle:hover {
+  background: rgba(196, 181, 253, 0.1);
+  border-color: rgba(196, 181, 253, 0.4);
+}
 </style>

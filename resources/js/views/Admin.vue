@@ -163,6 +163,72 @@
         </table>
       </div>
 
+      <!-- ======================== TAB: NEWS ======================== -->
+      <div v-if="activeTab === 'news'">
+        <p class="adm-subtitle">Создание и управление новостями. Опубликованные новости видны всем пользователям.</p>
+
+        <div class="adm-form">
+          <h2>Новая новость</h2>
+          <form @submit.prevent="submitNews">
+            <label for="news-title">Заголовок</label>
+            <input id="news-title" v-model="newsForm.title" type="text" maxlength="255" required placeholder="Заголовок новости">
+
+            <label for="news-body">Текст новости</label>
+            <textarea id="news-body" v-model="newsForm.body" required placeholder="Содержание новости..." style="min-height:160px"></textarea>
+
+            <label for="news-img">Обложка (необязательно)</label>
+            <input id="news-img" type="file" accept="image/*" @change="onNewsFileChange">
+            <div v-if="newsPreviewUrl" class="adm-preview">
+              <img :src="newsPreviewUrl" alt="Превью">
+            </div>
+
+            <label class="adm-checkbox-label" style="flex-direction:row;align-items:center;gap:10px;margin-top:16px;cursor:pointer">
+              <input type="checkbox" v-model="newsForm.is_published" style="width:16px;height:16px;cursor:pointer">
+              <span>Опубликовать сразу</span>
+            </label>
+
+            <button type="submit" :disabled="newsSubmitting">
+              {{ newsSubmitting ? 'Сохранение...' : 'Сохранить новость' }}
+            </button>
+          </form>
+        </div>
+
+        <div class="adm-table-header">
+          <h2>Все новости</h2>
+          <span class="adm-count">{{ newsList.length }} записей</span>
+        </div>
+
+        <div v-if="loadingNews" class="adm-loading">Загрузка...</div>
+        <div v-else-if="newsList.length === 0" class="adm-loading">Новостей пока нет.</div>
+        <table v-else class="adm-table">
+          <thead><tr>
+            <th>ID</th><th>Заголовок</th><th>Slug</th><th>Автор</th><th>Статус</th><th>Опубликована</th><th>Действия</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="n in newsList" :key="n.id">
+              <td>{{ n.id }}</td>
+              <td style="max-width:240px;word-break:break-word">{{ n.title }}</td>
+              <td class="adm-filename">{{ n.slug }}</td>
+              <td>{{ n.author }}</td>
+              <td>
+                <span v-if="n.is_published" class="adm-badge adm-badge-active">Опубликована</span>
+                <span v-else class="adm-badge adm-badge-deleted">Черновик</span>
+              </td>
+              <td style="font-size:12px;color:#6b7280">{{ n.published_at ?? '—' }}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="adm-btn" :class="n.is_published ? 'adm-btn-restore' : 'adm-btn-danger'"
+                  @click="toggleNews(n.id, n.is_published)" :disabled="actionNewsId === n.id">
+                  {{ actionNewsId === n.id ? '...' : (n.is_published ? 'Снять' : 'Опубликовать') }}
+                </button>
+                <button class="adm-btn adm-btn-danger" @click="deleteNews(n.id, n.title)" :disabled="actionNewsId === n.id">
+                  {{ actionNewsId === n.id ? '...' : 'Удалить' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <!-- ======================== TAB: REVIEWS ======================== -->
       <div v-if="activeTab === 'reviews'">
         <p class="adm-subtitle">Модерация отзывов: просмотр, смена статуса и удаление.</p>
@@ -250,6 +316,7 @@ const tabs = [
   { key: 'products', label: 'Товары' },
   { key: 'users',    label: 'Пользователи' },
   { key: 'reviews',  label: 'Отзывы' },
+  { key: 'news',     label: 'Новости' },
 ];
 const activeTab = ref('products');
 
@@ -258,6 +325,7 @@ const switchTab = (tab: string) => {
   if (tab === 'products' && products.value.length === 0) loadProducts();
   if (tab === 'users'    && users.value.length === 0)    loadUsers();
   if (tab === 'reviews'  && reviews.value.length === 0)  loadReviews();
+  if (tab === 'news'     && newsList.value.length === 0) loadNews();
 };
 
 // ---- Products ----
@@ -476,6 +544,96 @@ const deleteReview = (id: number) => {
 };
 
 const excerpt = (s: string) => s.length > 80 ? s.slice(0, 80) + '…' : s;
+
+// ---- News ----
+const newsList = ref<any[]>([]);
+const loadingNews = ref(false);
+const actionNewsId = ref<number | null>(null);
+const newsForm = ref({ title: '', body: '', is_published: false });
+const newsImgFile = ref<File | null>(null);
+const newsPreviewUrl = ref('');
+const newsSubmitting = ref(false);
+
+const onNewsFileChange = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  newsImgFile.value = input.files?.[0] ?? null;
+  newsPreviewUrl.value = newsImgFile.value ? URL.createObjectURL(newsImgFile.value) : '';
+};
+
+const loadNews = async () => {
+  loadingNews.value = true;
+  try {
+    const res = await apiGet('/api/admin/news');
+    if (res.ok) newsList.value = await res.json();
+  } finally {
+    loadingNews.value = false;
+  }
+};
+
+const submitNews = async () => {
+  newsSubmitting.value = true;
+  try {
+    const fd = new FormData();
+    fd.append('title', newsForm.value.title);
+    fd.append('body', newsForm.value.body);
+    fd.append('is_published', newsForm.value.is_published ? '1' : '0');
+    if (newsImgFile.value) fd.append('img_file', newsImgFile.value);
+
+    const res = await apiPostForm('/api/admin/news', fd);
+    const data = await res.json();
+
+    if (res.ok) {
+      toast.success(data.message || 'Новость сохранена!');
+      newsForm.value = { title: '', body: '', is_published: false };
+      newsImgFile.value = null;
+      newsPreviewUrl.value = '';
+      const fi = document.getElementById('news-img') as HTMLInputElement;
+      if (fi) fi.value = '';
+      await loadNews();
+    } else {
+      if (data.errors) {
+        const first = Object.values(data.errors)[0] as string[];
+        toast.error(Array.isArray(first) ? first[0] : String(first));
+      } else {
+        toast.error(data.message || 'Ошибка при сохранении новости.');
+      }
+    }
+  } catch { toast.error('Сетевая ошибка. Попробуйте ещё раз.'); }
+  finally { newsSubmitting.value = false; }
+};
+
+const toggleNews = async (id: number, currentlyPublished: boolean) => {
+  actionNewsId.value = id;
+  try {
+    const res = await apiPostForm(`/api/admin/news/${id}/toggle`, new FormData());
+    const data = await res.json();
+    if (res.ok) {
+      toast.success(data.message || 'Статус обновлён.');
+      await loadNews();
+    } else {
+      toast.error(data.message || 'Не удалось изменить статус.');
+    }
+  } finally { actionNewsId.value = null; }
+};
+
+const deleteNews = (id: number, title: string) => {
+  askConfirm(
+    'Удалить новость?',
+    `«${title}» будет удалена безвозвратно.`,
+    async () => {
+      actionNewsId.value = id;
+      try {
+        const res = await apiDelete(`/api/admin/news/${id}`);
+        if (res.ok) {
+          toast.info('Новость удалена.');
+          await loadNews();
+        } else {
+          toast.error('Не удалось удалить новость.');
+        }
+      } finally { actionNewsId.value = null; }
+    }
+  );
+};
 
 onMounted(() => {
   if (isAdmin.value) loadProducts();

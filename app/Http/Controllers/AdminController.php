@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\News;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -262,5 +264,102 @@ class AdminController extends Controller
         }
 
         return response()->json(['message' => 'Отзыв удалён.']);
+    }
+
+    // ---- News ----
+
+    public function newsList(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        $news = News::with('author:id,login')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn ($n) => [
+                'id'           => $n->id,
+                'title'        => $n->title,
+                'slug'         => $n->slug,
+                'is_published' => $n->is_published,
+                'published_at' => $n->published_at?->format('d.m.Y'),
+                'author'       => $n->author?->login ?? '—',
+                'created_at'   => $n->created_at->format('d.m.Y'),
+            ]);
+
+        return response()->json($news);
+    }
+
+    public function storeNews(Request $request)
+    {
+        $admin = $this->requireAdmin($request);
+
+        $request->validate([
+            'title'        => 'required|string|max:255',
+            'body'         => 'required|string',
+            'is_published' => 'nullable|in:0,1,true,false',
+            'img_file'     => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+        ], [
+            'title.required' => 'Укажите заголовок новости.',
+            'body.required'  => 'Текст новости не может быть пустым.',
+            'img_file.image' => 'Файл должен быть изображением.',
+            'img_file.max'   => 'Максимальный размер файла — 5 МБ.',
+        ]);
+
+        $isPublished = filter_var($request->input('is_published', false), FILTER_VALIDATE_BOOLEAN);
+
+        $base = Str::slug($request->input('title'));
+        $slug = $base;
+        $counter = 1;
+        while (News::where('slug', $slug)->exists()) {
+            $slug = $base . '-' . $counter++;
+        }
+
+        $imgBase64 = null;
+        if ($request->hasFile('img_file')) {
+            $file = $request->file('img_file');
+            $mime = $file->getMimeType();
+            $imgBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
+        }
+
+        $news = News::create([
+            'title'        => $request->input('title'),
+            'slug'         => $slug,
+            'body'         => $request->input('body'),
+            'img'          => $imgBase64,
+            'user_id'      => $admin->id,
+            'is_published' => $isPublished,
+            'published_at' => $isPublished ? now() : null,
+        ]);
+
+        Log::info('[Admin] News created: id=' . $news->id . ' slug=' . $news->slug);
+
+        return response()->json(['message' => 'Новость опубликована (id ' . $news->id . ').', 'news' => $news], 201);
+    }
+
+    public function toggleNews(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+
+        $news = News::find($id);
+        if (!$news) return response()->json(['message' => 'Новость не найдена.'], 404);
+
+        $news->is_published = !$news->is_published;
+        $news->published_at = $news->is_published ? now() : null;
+        $news->save();
+
+        $status = $news->is_published ? 'опубликована' : 'снята с публикации';
+        return response()->json(['message' => "Новость {$status}.", 'is_published' => $news->is_published]);
+    }
+
+    public function destroyNews(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+
+        $news = News::find($id);
+        if (!$news) return response()->json(['message' => 'Новость не найдена.'], 404);
+
+        $news->delete();
+        Log::info('[Admin] News deleted: id=' . $id);
+
+        return response()->json(['message' => 'Новость удалена.']);
     }
 }

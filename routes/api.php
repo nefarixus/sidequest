@@ -90,5 +90,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/reviews', [AdminController::class, 'reviews']);
         Route::post('/reviews/{id}/status', [AdminController::class, 'updateReviewStatus']);
         Route::delete('/reviews/{id}', [AdminController::class, 'destroyReview']);
+
+        // News
+        Route::get('/news', [AdminController::class, 'newsList']);
+        Route::post('/news', [AdminController::class, 'storeNews']);
+        Route::post('/news/{id}/toggle', [AdminController::class, 'toggleNews']);
+        Route::delete('/news/{id}', [AdminController::class, 'destroyNews']);
     });
 });

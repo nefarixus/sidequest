@@ -701,6 +701,54 @@ main {
     max-height: 148px;
 }
 
+/* Кнопка "в избранное" поверх медиа */
+.catalog-card__fav-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 2;
+}
+
+.catalog-card__fav-btn:hover {
+    background: rgba(0, 0, 0, 0.8);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: scale(1.1);
+}
+
+.catalog-card__fav-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: #fbbf24;
+    stroke: #fbbf24;
+    stroke-width: 1.5;
+}
+
+/* Активное состояние (уже в избранном) */
+.catalog-card__fav-btn--active {
+    background: rgba(251, 191, 36, 0.2);
+    border-color: rgba(251, 191, 36, 0.6);
+}
+
+.catalog-card__fav-btn--active:hover {
+    background: rgba(251, 191, 36, 0.3);
+    border-color: rgba(251, 191, 36, 0.8);
+}
+
+.catalog-card__fav-btn--active svg {
+    fill: #fbbf24;
+    stroke: #fbbf24;
+}
+
 .catalog-card__media img {
     width: 100%;
     height: 100%;
