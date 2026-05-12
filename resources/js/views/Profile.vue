@@ -74,7 +74,7 @@
         </div>
         <div class="order-card__items">
           <div v-for="item in order.items" :key="item.product_id" class="order-card__item">
-            <img v-if="item.product_img" :src="`/images/${item.product_img}`" :alt="item.product_name" class="order-card__item-img">
+            <img v-if="item.product_img" :src="imgSrc(item.product_img)" :alt="item.product_name" class="order-card__item-img">
             <span class="order-card__item-name">{{ item.product_name }}</span>
             <span class="order-card__item-price">{{ formatPrice(item.price_at_purchase) }} ₽</span>
           </div>
@@ -91,6 +91,8 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm } from '../utils/api';
+
+const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 
@@ -142,17 +144,12 @@ const saveProfile = async () => {
   savingProfile.value = true;
   saveMessage.value = '';
   try {
-    const res = await apiPostForm('/api/user/profile', new FormData());
-    // actual POST with JSON
-    const res2 = await apiPostForm('/api/user/profile', (() => {
-      const fd = new FormData();
-      fd.append('login', editForm.value.login);
-      fd.append('bio', editForm.value.bio);
-      fd.append('_method', 'PUT');
-      return fd;
-    })());
-    const data = await res2.json();
-    if (res2.ok) {
+    const fd = new FormData();
+    fd.append('login', editForm.value.login);
+    fd.append('bio', editForm.value.bio);
+    const res = await apiPostForm('/api/user/profile', fd);
+    const data = await res.json();
+    if (res.ok) {
       saveMessage.value = 'Профиль обновлён!';
       saveOk.value = true;
       toast.success('Профиль обновлён!');
@@ -180,7 +177,7 @@ const onAvatarChange = async (e: Event) => {
     const res = await apiPostForm('/api/user/avatar', fd);
     if (res.ok) {
       const data = await res.json();
-      user.value.avatar = data.avatar_url;
+      user.value.avatar_url = data.avatar_url;
       toast.success('Аватар обновлён!');
     } else {
       const err = await res.json().catch(() => ({}));

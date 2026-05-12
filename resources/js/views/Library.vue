@@ -49,7 +49,7 @@
         :to="`/product/${game.id}`"
         class="game-card"
       >
-        <img :src="`/images/${game.img}`" :alt="game.name" class="game-img">
+        <img :src="imgSrc(game.img)" :alt="game.name" class="game-img">
         <div class="game-name">{{ game.name }}</div>
       </RouterLink>
     </div>
@@ -58,6 +58,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+
+const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 import { RouterLink } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';

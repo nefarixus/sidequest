@@ -37,13 +37,13 @@ class User extends Authenticatable
         'password' => 'hashed',
     ];
 
+    /**
+     * Avatar is stored as base64 data URL directly in DB.
+     * Returns the base64 string if set, null otherwise.
+     */
     protected function getAvatarUrlAttribute()
     {
-        if ($this->avatar) {
-            // Avatar is stored as filename, generate URL
-            return '/storage/avatars/' . $this->avatar;
-        }
-        return null;
+        return $this->avatar ?: null;
     }
 
     public function products()

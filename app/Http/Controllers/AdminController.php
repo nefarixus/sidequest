@@ -51,7 +51,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Create a new product with file upload.
+     * Create a new product — stores cover image as base64 in DB (Vercel-compatible).
      */
     public function storeProduct(Request $request)
     {
@@ -61,7 +61,7 @@ class AdminController extends Controller
             'name'        => 'required|string|max:255',
             'description' => 'nullable|string',
             'price'       => 'required|numeric|min:0',
-            'img_file'    => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'img_file'    => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ], [
             'name.required'     => 'Укажите название товара.',
             'price.required'    => 'Укажите цену.',
@@ -70,28 +70,18 @@ class AdminController extends Controller
             'img_file.required' => 'Выберите файл обложки.',
             'img_file.image'    => 'Файл должен быть изображением.',
             'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
-            'img_file.max'      => 'Максимальный размер файла — 10 МБ.',
+            'img_file.max'      => 'Максимальный размер файла — 5 МБ.',
         ]);
 
         $file = $request->file('img_file');
-        $origName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-        $safe = preg_replace('/[^a-z0-9._-]+/i', '_', $origName);
-        $safe = trim($safe, '._-') ?: 'cover';
-        $ext = strtolower($file->getClientOriginalExtension());
-        $filename = $safe . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-
-        $destDir = public_path('images');
-        if (!is_dir($destDir)) {
-            mkdir($destDir, 0777, true);
-        }
-
-        $file->move($destDir, $filename);
+        $mime = $file->getMimeType();
+        $base64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
 
         $product = Product::create([
             'name'        => $request->input('name'),
             'description' => $request->input('description') ?: null,
             'price'       => round((float) $request->input('price'), 2),
-            'img'         => $filename,
+            'img'         => $base64,
             'rating'      => 0.00,
         ]);
 
@@ -248,7 +238,6 @@ class AdminController extends Controller
         $oldStatus = $review->status;
         $review->update(['status' => $request->status]);
 
-        // Пересчитать рейтинг если статус изменился и затрагивает approved
         if ($oldStatus !== $request->status) {
             $product = Product::find($review->product_id);
             $product?->recalculateRating();

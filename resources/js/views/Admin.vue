@@ -92,7 +92,7 @@
           <tbody>
             <tr v-for="p in products" :key="p.id" :class="{ 'adm-row-deleted': p.deleted_at }">
               <td>{{ p.id }}</td>
-              <td><img :src="`/images/${p.img}`" :alt="p.name" class="adm-thumb" @error="onImgError"></td>
+              <td><img :src="imgSrc(p.img)" :alt="p.name" class="adm-thumb" @error="onImgError"></td>
               <td>{{ p.name }}</td>
               <td>{{ p.price > 0 ? formatPrice(p.price) + ' ₽' : 'Бесплатно' }}</td>
               <td>{{ p.rating > 0 ? Number(p.rating).toFixed(1) : '—' }}</td>
@@ -223,6 +223,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+
+const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm, apiDelete } from '../utils/api';
 import { useAuth } from '../stores/auth';
@@ -383,7 +385,6 @@ const changeUserRole = async (id: number, login: string, role: string) => {
   try {
     const fd = new FormData();
     fd.append('role', role);
-    fd.append('_method', 'PUT');
     const res = await apiPostForm(`/api/admin/users/${id}/role`, fd);
     const data = await res.json();
     if (!res.ok) {
@@ -444,7 +445,6 @@ const changeReviewStatus = async (id: number, status: string) => {
   try {
     const fd = new FormData();
     fd.append('status', status);
-    fd.append('_method', 'PUT');
     const res = await apiPostForm(`/api/admin/reviews/${id}/status`, fd);
     if (!res.ok) {
       const data = await res.json();

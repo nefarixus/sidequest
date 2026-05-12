@@ -14,7 +14,7 @@
 
       <div class="checkout-card">
         <div class="checkout-card__media">
-          <img :src="`/images/${product.img}`" :alt="product.name">
+          <img :src="imgSrc(product.img)" :alt="product.name">
         </div>
         <div class="checkout-card__divider"></div>
         <div class="checkout-card__body">
@@ -53,6 +53,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+
+const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { apiPost, apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';

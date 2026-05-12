@@ -11,7 +11,7 @@
 
     <article v-else-if="product" class="pd-card">
       <div class="pd-hero">
-        <img :src="`/images/${product.img}`" :alt="product.name">
+        <img :src="imgSrc(product.img)" :alt="product.name">
       </div>
       <div class="pd-divider"></div>
       <div class="pd-panel">
@@ -137,7 +137,7 @@
             :to="`/product/${sp.id}`"
             class="similar-card"
           >
-            <img :src="`/images/${sp.img}`" :alt="sp.name" class="similar-card__img">
+            <img :src="imgSrc(sp.img)" :alt="sp.name" class="similar-card__img">
             <div class="similar-card__body">
               <h3 class="similar-card__name">{{ sp.name }}</h3>
               <span class="similar-card__price">{{ sp.price > 0 ? formatPriceNum(sp.price) + ' ₽' : 'Бесплатно' }}</span>
@@ -162,6 +162,8 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
 import { useFavorites } from '../stores/favorites';
+
+const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 
 const { isFav, toggle: toggleFav, load: loadFavorites } = useFavorites();
 const route = useRoute();

@@ -83,12 +83,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Users
         Route::get('/users', [AdminController::class, 'users']);
-        Route::put('/users/{id}/role', [AdminController::class, 'updateUserRole']);
+        Route::post('/users/{id}/role', [AdminController::class, 'updateUserRole']);
         Route::delete('/users/{id}', [AdminController::class, 'destroyUser']);
 
         // Reviews
         Route::get('/reviews', [AdminController::class, 'reviews']);
-        Route::put('/reviews/{id}/status', [AdminController::class, 'updateReviewStatus']);
+        Route::post('/reviews/{id}/status', [AdminController::class, 'updateReviewStatus']);
         Route::delete('/reviews/{id}', [AdminController::class, 'destroyReview']);
     });
 });

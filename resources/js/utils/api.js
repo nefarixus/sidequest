@@ -107,6 +107,23 @@ export async function apiPostForm(url, formData) {
 }
 
 /**
+ * PUT-запрос с JSON-телом.
+ */
+export async function apiPut(url, data = {}) {
+  const token = await ensureCsrfToken();
+  return fetch(url, {
+    method: "PUT",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(token ? { "X-XSRF-TOKEN": token } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+}
+
+/**
  * DELETE-запрос.
  */
 export async function apiDelete(url) {

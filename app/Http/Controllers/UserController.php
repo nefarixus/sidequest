@@ -21,7 +21,6 @@ class UserController extends Controller
             'reviews as reviews_count',
         ]);
 
-        // Explicitly append avatar_url to ensure it's included in the response
         $user->append('avatar_url');
 
         return response()->json($user);
@@ -45,39 +44,38 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Профиль обновлён.',
-            'user' => $user->fresh(),
+            'user' => $user->fresh()->append('avatar_url'),
         ]);
     }
 
     /**
-     * Update user avatar.
+     * Update user avatar — stores as base64 in DB (Vercel-compatible).
      */
     public function updateAvatar(Request $request)
     {
         $user = $request->user();
 
         $request->validate([
-            'avatar' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'avatar' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+        ], [
+            'avatar.required' => 'Выберите изображение.',
+            'avatar.image'    => 'Файл должен быть изображением.',
+            'avatar.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
+            'avatar.max'      => 'Максимальный размер аватара — 2 МБ.',
         ]);
 
         $file = $request->file('avatar');
+        $mime = $file->getMimeType();
+        $data = base64_encode(file_get_contents($file->getRealPath()));
+        $base64 = 'data:' . $mime . ';base64,' . $data;
 
-        // Generate a unique filename (user_id_timestamp.ext)
-        $extension = $file->getClientOriginalExtension();
-        $filename = 'avatar_' . $user->id . '_' . time() . '.' . $extension;
+        $user->update(['avatar' => $base64]);
 
-        // Store the file in the public storage
-        $path = $file->storeAs('public/avatars', $filename);
-
-        // Store only the filename in the database
-        $user->update(['avatar' => $filename]);
-
-        // Generate the URL for the avatar
-        $avatarUrl = '/storage/avatars/' . $filename;
+        Log::info('[User] Avatar updated: id=' . $user->id);
 
         return response()->json([
-            'message' => 'Аватар обновлён.',
-            'avatar_url' => $avatarUrl,
+            'message'    => 'Аватар обновлён.',
+            'avatar_url' => $base64,
         ]);
     }
 
