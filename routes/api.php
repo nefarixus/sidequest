@@ -14,6 +14,7 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\SetupController;
+use App\Http\Controllers\GamificationController;
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
@@ -72,6 +73,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::get('/favorites/ids', [FavoriteController::class, 'ids']);
     Route::post('/favorites/toggle', [FavoriteController::class, 'toggle']);
+
+    // Gamification
+    Route::get('/gamification/daily-quests', [GamificationController::class, 'dailyQuests']);
+    Route::post('/gamification/daily-quests/{id}/claim', [GamificationController::class, 'claimDailyQuest']);
+    Route::get('/gamification/achievements', [GamificationController::class, 'achievements']);
+    Route::post('/gamification/achievements/{id}/claim', [GamificationController::class, 'claimAchievement']);
 
     // Admin routes
     Route::prefix('admin')->group(function () {

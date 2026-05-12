@@ -11,6 +11,8 @@ import SearchResults from '../views/SearchResults.vue';
 import Notifications from '../views/Notifications.vue';
 import CategoryPage from '../views/CategoryPage.vue';
 import NewsPage from '../views/NewsPage.vue';
+import DailyQuests from '../views/DailyQuests.vue';
+import Achievements from '../views/Achievements.vue';
 
 const routes = [
   { path: '/', component: Home },
@@ -25,6 +27,8 @@ const routes = [
   { path: '/notifications', component: Notifications },
   { path: '/category/:slug', component: CategoryPage },
   { path: '/news', component: NewsPage },
+  { path: '/daily-quests', component: DailyQuests },
+  { path: '/achievements', component: Achievements },
 ];
 
 const router = createRouter({
