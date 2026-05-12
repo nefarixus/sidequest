@@ -688,7 +688,7 @@ onMounted(() => {
   margin-bottom: 24px; border: 1px solid rgba(55,65,81,0.9);
   box-shadow: 0 28px 60px rgba(15,23,42,0.9);
 }
-.adm-form h2 { margin: 0 0 14px; font-size: 18px; font-family: var(--font-display); font-weight: 700; }
+.adm-form h2 { margin: 0 0 14px; font-size: 18px; font-family: var(--font-display); font-weight: 700; padding: 16px 50px 0; }
 .adm-form label { display: block; margin-top: 14px; color: #9ca3af; font-size: 13px; }
 .adm-form input[type="text"],
 .adm-form input[type="number"],
