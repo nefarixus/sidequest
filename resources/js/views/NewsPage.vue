@@ -75,6 +75,8 @@ const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display 
 const toggleExpand = (id: number) => {
   expandedItems.value[id] = !expandedItems.value[id];
 };
+
+onMounted(fetchNews);
 </script>
 
 <style scoped>
