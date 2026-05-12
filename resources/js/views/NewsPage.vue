@@ -51,9 +51,18 @@ const expandedItems = ref<Record<number, boolean>>({});
 const fetchNews = async () => {
   try {
     const res = await apiGet('/api/news');
-    if (res.ok) news.value = await res.json();
-  } catch {}
-  finally { loading.value = false; }
+    if (res.ok) {
+      news.value = await res.json();
+    } else {
+      console.error('Failed to fetch news:', res.status, res.statusText);
+      news.value = [];
+    }
+  } catch (error) {
+    console.error('Error fetching news:', error);
+    news.value = [];
+  } finally {
+    loading.value = false;
+  }
 };
 
 const excerpt = (s: string) => s.length > 200 ? s.slice(0, 200) + '…' : s;
