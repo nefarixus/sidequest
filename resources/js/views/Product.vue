@@ -167,13 +167,13 @@ const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? im
 
 const { isFav, toggle: toggleFav, load: loadFavorites } = useFavorites();
 const route = useRoute();
-const productId = Number(route.params.id);
+const productId = computed(() => Number(route.params.id));
 const product = ref<any>(null);
 const loading = ref(true);
 const userLibrary = ref<number[]>([]);
 const addingToLibrary = ref(false);
 // const isFavorite = ref(false);
-const isFavorite = computed(() => isFav(productId));
+const isFavorite = computed(() => isFav(productId.value));
 
 const reviews = ref<any[]>([]);
 const loadingReviews = ref(false);
@@ -194,7 +194,7 @@ const canDeleteReview = (r: any) => isAdmin.value || (isLoggedIn.value && r.user
 
 const fetchProduct = async () => {
   try {
-    const response = await apiGet(`/api/products/${productId}`);
+    const response = await apiGet(`/api/products/${productId.value}`);
     if (response.ok) {
       product.value = await response.json();
     }
@@ -230,7 +230,7 @@ const fetchUserLibrary = async () => {
 const fetchReviews = async () => {
   loadingReviews.value = true;
   try {
-    const res = await apiGet(`/api/products/${productId}/reviews`);
+    const res = await apiGet(`/api/products/${productId.value}/reviews`);
     if (res.ok) reviews.value = await res.json();
   } catch {}
   finally { loadingReviews.value = false; }
@@ -238,7 +238,7 @@ const fetchReviews = async () => {
 
 // const toggleFavorite = async () => {
 //   try {
-//     const res = await apiPost('/api/favorites/toggle', { product_id: productId });
+//     const res = await apiPost('/api/favorites/toggle', { product_id: productId.value });
 //     if (res.ok) {
 //       const data = await res.json();
 //       isFavorite.value = data.status === 'added';
@@ -252,7 +252,7 @@ const fetchReviews = async () => {
 // };
 
 const toggleFavorite = async () => {
-  const result = await toggleFav(productId);
+  const result = await toggleFav(productId.value);
   if (result === 'added') toast.success('Добавлено в избранное ♥');
   else if (result === 'removed') toast.info('Удалено из избранного');
 };
@@ -264,7 +264,7 @@ const submitReview = async () => {
 
   submittingReview.value = true;
   try {
-    const res = await apiPost(`/api/products/${productId}/reviews`, {
+    const res = await apiPost(`/api/products/${productId.value}/reviews`, {
       rating: reviewForm.value.rating,
       body: reviewForm.value.body,
     });
@@ -296,7 +296,7 @@ const deleteReview = async (id: number) => {
   } catch {}
 };
 
-const isInLibrary = computed(() => userLibrary.value.includes(productId));
+const isInLibrary = computed(() => userLibrary.value.includes(productId.value));
 
 const priceDisplay = computed(() => {
   if (!product.value) return '';
@@ -313,7 +313,7 @@ const similarProducts = ref<any[]>([]);
 
 const fetchSimilar = async () => {
   try {
-    const res = await apiGet(`/api/products/${productId}/similar`);
+    const res = await apiGet(`/api/products/${productId.value}/similar`);
     if (res.ok) similarProducts.value = await res.json();
   } catch {}
 };
@@ -325,9 +325,9 @@ const addToLibrary = async () => {
   if (!product.value || product.value.price > 0) return;
   addingToLibrary.value = true;
   try {
-    const response = await apiPost('/api/library', { product_id: productId });
+    const response = await apiPost('/api/library', { product_id: productId.value });
     if (response.ok) {
-      userLibrary.value.push(productId);
+      userLibrary.value.push(productId.value);
       toast.success(`«${product.value.name}» добавлено в библиотеку!`);
     } else {
       const errorData = await response.json();
@@ -340,16 +340,31 @@ const addToLibrary = async () => {
   }
 };
 
-watch(isLoggedIn, () => {
-  fetchUserLibrary();
-});
-
-onMounted(() => {
+const loadAll = () => {
+  product.value = null;
+  similarProducts.value = [];
+  reviews.value = [];
+  loading.value = true;
+  reviewSuccess.value = '';
+  reviewError.value = '';
   fetchProduct();
   fetchUserLibrary();
   loadFavorites();
   fetchReviews();
   fetchSimilar();
+};
+
+watch(isLoggedIn, () => {
+  fetchUserLibrary();
+});
+
+watch(() => route.params.id, () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  loadAll();
+});
+
+onMounted(() => {
+  loadAll();
 });
 </script>
 
