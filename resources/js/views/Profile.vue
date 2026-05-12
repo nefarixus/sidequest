@@ -88,6 +88,62 @@
         </div>
       </div>
     </div>
+
+    <!-- Ежедневные задания -->
+    <div class="profile-section-header" style="margin-top: 28px;">
+      <h2>Ежедневные задания</h2>
+    </div>
+    <div v-if="dailyQuests.length === 0" class="empty">Задания пока недоступны.</div>
+    <div v-else class="orders-list">
+      <div v-for="q in dailyQuests" :key="q.id" class="order-card">
+        <div class="order-card__header">
+          <span class="order-card__id">{{ q.title }}</span>
+          <span class="order-card__status" :class="q.is_claimed ? 'order-card__status--paid_points' : ''">
+            {{ q.is_claimed ? 'Получено' : (q.is_completed ? 'Выполнено' : 'В процессе') }}
+          </span>
+        </div>
+        <div class="profile-tagline" style="margin-bottom: 8px;">{{ q.description }}</div>
+        <div class="order-card__total" style="text-align:left; border-top:none; padding-top:0;">
+          Прогресс: <strong>{{ q.progress }}/{{ q.target }}</strong> · Награда: <strong>{{ formatPoints(q.reward_points) }} баллов</strong>
+        </div>
+        <button
+          v-if="q.can_claim"
+          class="profile-save-btn"
+          style="margin-top: 10px;"
+          @click="claimDailyQuest(q.id)"
+          :disabled="claimingDailyId === q.id"
+        >{{ claimingDailyId === q.id ? 'Получение...' : 'Забрать награду' }}</button>
+      </div>
+    </div>
+
+    <!-- Достижения -->
+    <div class="profile-section-header" style="margin-top: 28px;">
+      <h2>Достижения</h2>
+    </div>
+    <div v-if="achievements.length === 0" class="empty">Достижения пока недоступны.</div>
+    <div v-else class="orders-list">
+      <div v-for="a in achievements" :key="a.id" class="order-card">
+        <div class="order-card__header">
+          <span class="order-card__id">{{ a.title }}</span>
+          <span class="order-card__status" :class="a.is_claimed ? 'order-card__status--paid_points' : ''">
+            {{ a.is_claimed ? 'Получено' : (a.is_completed ? 'Выполнено' : 'В процессе') }}
+          </span>
+        </div>
+        <div class="profile-tagline" style="margin-bottom: 8px;">{{ a.description }}</div>
+        <div class="order-card__total" style="text-align:left; border-top:none; padding-top:0;">
+          Прогресс: <strong>{{ a.progress }}/{{ a.target }}</strong>
+          · Награда: <strong>{{ formatPoints(a.reward_points) }} баллов</strong>
+          <span v-if="a.reward_product_name"> + игра <strong>{{ a.reward_product_name }}</strong></span>
+        </div>
+        <button
+          v-if="a.can_claim"
+          class="profile-save-btn"
+          style="margin-top: 10px;"
+          @click="claimAchievement(a.id)"
+          :disabled="claimingAchievementId === a.id"
+        >{{ claimingAchievementId === a.id ? 'Получение...' : 'Забрать награду' }}</button>
+      </div>
+    </div>
   </main>
 </template>
 
@@ -102,6 +158,8 @@ import { useToast } from '../stores/toast';
 
 const library = ref<any[]>([]);
 const orders = ref<any[]>([]);
+const dailyQuests = ref<any[]>([]);
+const achievements = ref<any[]>([]);
 const loading = ref(true);
 const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
@@ -111,6 +169,8 @@ const editForm = ref({ login: '', bio: '' });
 const savingProfile = ref(false);
 const saveMessage = ref('');
 const saveOk = ref(false);
+const claimingDailyId = ref<number | null>(null);
+const claimingAchievementId = ref<number | null>(null);
 
 const userInitial = computed(() => {
   const name = user.value.login || userEmail.value;
@@ -142,6 +202,66 @@ const fetchOrders = async () => {
     const res = await apiGet('/api/user/orders');
     if (res.ok) orders.value = await res.json();
   } catch { orders.value = []; }
+};
+
+const fetchDailyQuests = async () => {
+  if (!isLoggedIn.value) { dailyQuests.value = []; return; }
+  try {
+    const res = await apiGet('/api/gamification/daily-quests');
+    if (res.ok) dailyQuests.value = await res.json();
+  } catch { dailyQuests.value = []; }
+};
+
+const fetchAchievements = async () => {
+  if (!isLoggedIn.value) { achievements.value = []; return; }
+  try {
+    const res = await apiGet('/api/gamification/achievements');
+    if (res.ok) achievements.value = await res.json();
+  } catch { achievements.value = []; }
+};
+
+const claimDailyQuest = async (id: number) => {
+  claimingDailyId.value = id;
+  try {
+    const res = await fetch(`/api/gamification/daily-quests/${id}/claim`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const data = await res.json();
+    if (res.ok) {
+      toast.success(data.message || 'Награда получена');
+      await Promise.all([fetchUserData(), fetchDailyQuests(), fetchLibrary(), fetchOrders()]);
+    } else {
+      toast.error(data.message || 'Не удалось получить награду');
+    }
+  } catch {
+    toast.error('Ошибка при получении награды');
+  } finally {
+    claimingDailyId.value = null;
+  }
+};
+
+const claimAchievement = async (id: number) => {
+  claimingAchievementId.value = id;
+  try {
+    const res = await fetch(`/api/gamification/achievements/${id}/claim`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const data = await res.json();
+    if (res.ok) {
+      toast.success(data.message || 'Награда получена');
+      await Promise.all([fetchUserData(), fetchAchievements(), fetchLibrary(), fetchOrders()]);
+    } else {
+      toast.error(data.message || 'Не удалось получить награду');
+    }
+  } catch {
+    toast.error('Ошибка при получении награды');
+  } finally {
+    claimingAchievementId.value = null;
+  }
 };
 
 const saveProfile = async () => {
@@ -194,12 +314,12 @@ const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 watch(isLoggedIn, (val) => {
-  if (val) { fetchLibrary(); fetchOrders(); }
-  else { library.value = []; orders.value = []; }
+  if (val) { fetchLibrary(); fetchOrders(); fetchDailyQuests(); fetchAchievements(); }
+  else { library.value = []; orders.value = []; dailyQuests.value = []; achievements.value = []; }
 });
 
 onMounted(async () => {
-  await Promise.all([fetchUserData(), fetchLibrary(), fetchOrders()]);
+  await Promise.all([fetchUserData(), fetchLibrary(), fetchOrders(), fetchDailyQuests(), fetchAchievements()]);
   loading.value = false;
 });
 </script>
