@@ -219,6 +219,10 @@ onMounted(() => {
   border-color: rgba(255, 255, 255, 0.18);
 }
 
+.catalog-card__media {
+  width: 100%;
+}
+
 .catalog-card__media img {
   width: 100%;
   height: 160px;
