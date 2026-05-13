@@ -186,42 +186,32 @@ class GamificationController extends Controller
         $today = now()->toDateString();
         $userId = $user->id;
 
-        // Оптимизированный запрос - все метрики в одном запросе
-        $results = DB::select(
-            "SELECT 
-                COUNT(*) FILTER (WHERE true) as library_count,
-                (SELECT COUNT(*) FROM orders WHERE user_id = ?) as orders_count,
-                (SELECT COUNT(*) FROM reviews WHERE user_id = ?) as reviews_count,
-                COUNT(*) FILTER (WHERE created_at::date = ?) as library_today,
-                (SELECT COUNT(*) FROM orders WHERE user_id = ? AND created_at::date = ?) as orders_today,
-                (SELECT COUNT(*) FROM reviews WHERE user_id = ? AND created_at::date = ?) as reviews_today,
-                (SELECT COUNT(*) FROM favorites WHERE user_id = ? AND created_at::date = ?) as favorites_today,
-                (SELECT COALESCE(SUM(total), 0) FROM orders WHERE user_id = ? AND created_at::date = ?) as points_spent_today
-            FROM user_products 
-            WHERE user_id = ?",
-            [$userId, $userId, $today, $userId, $today, $userId, $today, $userId, $today, $userId, $today, $userId]
-        );
-
-        $result = $results[0] ?? (object)[
-            'library_count' => 0,
-            'orders_count' => 0,
-            'reviews_count' => 0,
-            'library_today' => 0,
-            'orders_today' => 0,
-            'reviews_today' => 0,
-            'favorites_today' => 0,
-            'points_spent_today' => 0
-        ];
-
+        // Простые запросы с агрессивным кэшированием
         $metrics = [
-            'library_count' => (int) $result->library_count,
-            'orders_count' => (int) $result->orders_count,
-            'reviews_count' => (int) $result->reviews_count,
-            'library_today' => (int) $result->library_today,
-            'orders_today' => (int) $result->orders_today,
-            'reviews_today' => (int) $result->reviews_today,
-            'favorites_today' => (int) $result->favorites_today,
-            'points_spent_today' => (int) $result->points_spent_today,
+            'library_count' => Cache::remember("user_library_count_{$userId}", now()->addMinutes(5), function() use ($user) {
+                return (int) $user->products()->count();
+            }),
+            'orders_count' => Cache::remember("user_orders_count_{$userId}", now()->addMinutes(5), function() use ($userId) {
+                return (int) DB::table('orders')->where('user_id', $userId)->count();
+            }),
+            'reviews_count' => Cache::remember("user_reviews_count_{$userId}", now()->addMinutes(5), function() use ($userId) {
+                return (int) DB::table('reviews')->where('user_id', $userId)->count();
+            }),
+            'library_today' => Cache::remember("user_library_today_{$userId}", now()->addMinutes(1), function() use ($userId, $today) {
+                return (int) DB::table('user_products')->where('user_id', $userId)->whereDate('created_at', $today)->count();
+            }),
+            'orders_today' => Cache::remember("user_orders_today_{$userId}", now()->addMinutes(1), function() use ($userId, $today) {
+                return (int) DB::table('orders')->where('user_id', $userId)->whereDate('created_at', $today)->count();
+            }),
+            'reviews_today' => Cache::remember("user_reviews_today_{$userId}", now()->addMinutes(1), function() use ($userId, $today) {
+                return (int) DB::table('reviews')->where('user_id', $userId)->whereDate('created_at', $today)->count();
+            }),
+            'favorites_today' => Cache::remember("user_favorites_today_{$userId}", now()->addMinutes(1), function() use ($userId, $today) {
+                return (int) DB::table('favorites')->where('user_id', $userId)->whereDate('created_at', $today)->count();
+            }),
+            'points_spent_today' => Cache::remember("user_points_spent_today_{$userId}", now()->addMinutes(1), function() use ($userId, $today) {
+                return (int) DB::table('orders')->where('user_id', $userId)->whereDate('created_at', $today)->sum('total');
+            }),
         ];
 
         Cache::put($cacheKey, $metrics, now()->addMinutes(5));
@@ -245,56 +235,43 @@ class GamificationController extends Controller
         $today = now()->toDateString();
         $userId = $user->id;
 
-        // Оптимизированный запрос - все в одном запросе
-        $quests = DB::select(
-            "WITH selected_quests AS (
-                SELECT id, code, title, description, metric, target, reward_points
-                FROM daily_quests
-                WHERE is_active = true
-                ORDER BY id
-                LIMIT ?
-            ),
-            user_quests AS (
-                SELECT 
-                    sq.*,
-                    COALESCE(udq.claimed_at IS NOT NULL, FALSE) as is_claimed,
-                    CASE
-                        WHEN sq.metric = 'library_today' THEN ?
-                        WHEN sq.metric = 'orders_today' THEN ?
-                        WHEN sq.metric = 'reviews_today' THEN ?
-                        WHEN sq.metric = 'favorites_today' THEN ?
-                        WHEN sq.metric = 'points_spent_today' THEN ?
-                        ELSE 0
-                    END as current_progress
-                FROM selected_quests sq
-                LEFT JOIN user_daily_quests udq ON udq.daily_quest_id = sq.id 
-                    AND udq.user_id = ? 
-                    AND udq.quest_date = ?
-            )
-            SELECT 
-                id,
-                code,
-                title,
-                description,
-                target,
-                LEAST(current_progress, target) as progress,
-                reward_points,
-                current_progress >= target as is_completed,
-                is_claimed,
-                (current_progress >= target AND NOT is_claimed) as can_claim
-            FROM user_quests
-            ORDER BY id",
-            [
-                self::DAILY_ROTATION_COUNT,
-                $metrics['library_today'],
-                $metrics['orders_today'],
-                $metrics['reviews_today'],
-                $metrics['favorites_today'],
-                $metrics['points_spent_today'],
-                $userId,
-                $today
-            ]
-        );
+        // Кэшируем все активные квесты
+        $allQuests = Cache::remember("all_daily_quests", now()->addHours(24), function() {
+            return DB::table('daily_quests')
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->get();
+        });
+
+        $selectedIds = $this->selectDailyQuestIds($allQuests->pluck('id')->all(), $today);
+
+        $quests = [];
+        foreach ($allQuests->whereIn('id', $selectedIds) as $q) {
+            $progress = min((int) ($metrics[$q->metric] ?? 0), (int) $q->target);
+
+            $isClaimed = Cache::remember("user_quest_claimed_{$userId}_{$q->id}_{$today}", now()->addMinutes(5), function() use ($userId, $q, $today) {
+                return (bool) DB::table('user_daily_quests')
+                    ->where('user_id', $userId)
+                    ->where('daily_quest_id', $q->id)
+                    ->where('quest_date', $today)
+                    ->exists();
+            });
+
+            $isCompleted = $progress >= (int) $q->target;
+
+            $quests[] = [
+                'id' => $q->id,
+                'code' => $q->code,
+                'title' => $q->title,
+                'description' => $q->description,
+                'target' => (int) $q->target,
+                'progress' => $progress,
+                'reward_points' => (int) $q->reward_points,
+                'is_completed' => $isCompleted,
+                'is_claimed' => $isClaimed,
+                'can_claim' => $isCompleted && !$isClaimed,
+            ];
+        }
 
         Cache::put($cacheKey, $quests, now()->addMinutes(5));
         
@@ -370,54 +347,52 @@ class GamificationController extends Controller
         $metrics = $this->userMetrics($user);
         $userId = $user->id;
 
-        // Оптимизированный запрос - все в одном запросе
-        $achievements = DB::select(
-            "WITH user_achievements AS (
-                SELECT 
-                    a.id,
-                    a.code,
-                    a.title,
-                    a.description,
-                    a.metric,
-                    a.target,
-                    a.reward_points,
-                    a.reward_product_id,
-                    p.name as reward_product_name,
-                    COALESCE(ua.claimed_at IS NOT NULL, FALSE) as is_claimed,
-                    CASE
-                        WHEN a.metric = 'library_count' THEN ?
-                        WHEN a.metric = 'orders_count' THEN ?
-                        WHEN a.metric = 'reviews_count' THEN ?
-                        ELSE 0
-                    END as current_progress
-                FROM achievements a
-                LEFT JOIN products p ON p.id = a.reward_product_id
-                LEFT JOIN user_achievements ua ON ua.achievement_id = a.id AND ua.user_id = ?
-                WHERE a.is_active = TRUE
-                ORDER BY a.id
-            )
-            SELECT 
-                id,
-                code,
-                title,
-                description,
-                target,
-                LEAST(current_progress, target) as progress,
-                reward_points,
-                reward_product_id,
-                reward_product_name,
-                current_progress >= target as is_completed,
-                is_claimed,
-                (current_progress >= target AND NOT is_claimed) as can_claim
-            FROM user_achievements
-            ORDER BY id",
-            [
-                $metrics['library_count'],
-                $metrics['orders_count'],
-                $metrics['reviews_count'],
-                $userId
-            ]
-        );
+        // Кэшируем все достижения
+        $achievementsData = Cache::remember("all_achievements", now()->addHours(24), function() {
+            return DB::table('achievements')
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->get();
+        });
+
+        $achievements = [];
+        foreach ($achievementsData as $a) {
+            $progress = min((int) ($metrics[$a->metric] ?? 0), (int) $a->target);
+
+            $isClaimed = Cache::remember("user_achievement_claimed_{$userId}_{$a->id}", now()->addMinutes(5), function() use ($userId, $a) {
+                return (bool) DB::table('user_achievements')
+                    ->where('user_id', $userId)
+                    ->where('achievement_id', $a->id)
+                    ->exists();
+            });
+
+            $isCompleted = $progress >= (int) $a->target;
+
+            // Кэшируем название продукта
+            $rewardProductName = null;
+            if ($a->reward_product_id) {
+                $rewardProductName = Cache::remember("product_name_{$a->reward_product_id}", now()->addHours(24), function() use ($a) {
+                    return DB::table('products')
+                        ->where('id', $a->reward_product_id)
+                        ->value('name');
+                });
+            }
+
+            $achievements[] = [
+                'id' => $a->id,
+                'code' => $a->code,
+                'title' => $a->title,
+                'description' => $a->description,
+                'target' => (int) $a->target,
+                'progress' => $progress,
+                'reward_points' => (int) $a->reward_points,
+                'reward_product_id' => $a->reward_product_id ? (int) $a->reward_product_id : null,
+                'reward_product_name' => $rewardProductName,
+                'is_completed' => $isCompleted,
+                'is_claimed' => $isClaimed,
+                'can_claim' => $isCompleted && !$isClaimed,
+            ];
+        }
 
         Cache::put($cacheKey, $achievements, now()->addMinutes(5));
         
