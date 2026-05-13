@@ -9,17 +9,14 @@ class GamificationController extends Controller
 {
     private const DAILY_ROTATION_COUNT = 5;
 
+    /**
+     * Синхронизирует все задания и достижения с БД.
+     * updateOrInsert() при совпадении обновляет только переданные поля, не затрагивая created_at.
+     */
     private function ensureSeeded(): void
     {
         static $seeded = false;
         if ($seeded) return;
-
-        // Проверяем БД — сиды уже есть? Делаем один быстрый запрос
-        $hasQuests = DB::table('daily_quests')->exists();
-        if ($hasQuests) {
-            $seeded = true;
-            return;
-        }
 
         $now = now();
         $dailyQuests = [
@@ -37,7 +34,15 @@ class GamificationController extends Controller
         foreach ($dailyQuests as $quest) {
             DB::table('daily_quests')->updateOrInsert(
                 ['code' => $quest['code']],
-                array_merge(['is_active' => true, 'created_at' => $now, 'updated_at' => $now], $quest)
+                [
+                    'is_active' => true,
+                    'title' => $quest['title'],
+                    'description' => $quest['description'],
+                    'metric' => $quest['metric'],
+                    'target' => $quest['target'],
+                    'reward_points' => $quest['reward_points'],
+                    'updated_at' => $now,
+                ]
             );
         }
 
@@ -50,7 +55,16 @@ class GamificationController extends Controller
         foreach ($achievements as $achievement) {
             DB::table('achievements')->updateOrInsert(
                 ['code' => $achievement['code']],
-                array_merge(['is_active' => true, 'created_at' => $now, 'updated_at' => $now], $achievement)
+                [
+                    'is_active' => true,
+                    'title' => $achievement['title'],
+                    'description' => $achievement['description'],
+                    'metric' => $achievement['metric'],
+                    'target' => $achievement['target'],
+                    'reward_points' => $achievement['reward_points'],
+                    'reward_product_id' => $achievement['reward_product_id'],
+                    'updated_at' => $now,
+                ]
             );
         }
 
@@ -80,28 +94,23 @@ class GamificationController extends Controller
         $today = now()->toDateString();
         $userId = $user->id;
 
-        // Один запрос для library_count (через pivot)
         $libraryCount = (int) DB::table('user_products')->where('user_id', $userId)->count();
         
-        // Один запрос для orders — общее количество + сегодня + sum
         $ordersStats = DB::table('orders')
             ->where('user_id', $userId)
-            ->selectRaw('COUNT(*) as count, SUM(total) as spent_total, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
+            ->selectRaw('COUNT(*) as count, COALESCE(SUM(total), 0) as spent_total, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
             ->first();
 
-        // Один запрос для reviews
         $reviewsStats = DB::table('reviews')
             ->where('user_id', $userId)
             ->selectRaw('COUNT(*) as count, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
             ->first();
 
-        // Один запрос для favorites today
         $favoritesToday = (int) DB::table('favorites')
             ->where('user_id', $userId)
             ->whereDate('created_at', $today)
             ->count();
 
-        // library_today
         $libraryToday = (int) DB::table('user_products')
             ->where('user_id', $userId)
             ->whereDate('created_at', $today)
@@ -130,7 +139,6 @@ class GamificationController extends Controller
         $today = now()->toDateString();
         $userId = $user->id;
 
-        // Один запрос для всех активных квестов
         $allQuests = DB::table('daily_quests')
             ->where('is_active', true)
             ->orderBy('id')
@@ -138,7 +146,6 @@ class GamificationController extends Controller
 
         $selectedIds = $this->selectDailyQuestIds($allQuests->pluck('id')->all(), $today);
 
-        // Один запрос для всех уже заклеймленных квестов юзера сегодня
         $claimedQuestIds = DB::table('user_daily_quests')
             ->where('user_id', $userId)
             ->where('quest_date', $today)
@@ -222,19 +229,17 @@ class GamificationController extends Controller
         $metrics = $this->userMetrics($user);
         $userId = $user->id;
 
-        // Один запрос для всех активных достижений
+        // Все достижения (активные) — и выполненные, и нет, и заклеймленные
         $achievementsData = DB::table('achievements')
             ->where('is_active', true)
             ->orderBy('id')
             ->get();
 
-        // Один запрос для всех заклеймленных достижений юзера
         $claimedAchievementIds = DB::table('user_achievements')
             ->where('user_id', $userId)
             ->pluck('achievement_id')
             ->all();
 
-        // Загружаем названия продуктов одним запросом
         $rewardProductIds = $achievementsData
             ->pluck('reward_product_id')
             ->filter()
