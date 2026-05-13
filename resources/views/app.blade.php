@@ -1,39 +1,73 @@
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-
-        <link rel="icon" type="image/x-icon" href="/logo.ico">
-        <title>{{ config('app.name', 'Laravel') }}</title>
-
-        <!-- Preconnect to external resources -->
-        <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-        <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap">
-        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
-
-        <!-- Preload critical CSS -->
-        <link rel="preload" href="/styles/style.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-        <noscript><link rel="stylesheet" href="/styles/style.css"></noscript>
-
-        <!-- Scripts -->
-        @vite(['resources/js/app.js'])
-
         <!-- Register service worker -->
         <script>
           if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-              navigator.serviceWorker.register('/sw.js')
-                .then(registration => {
-                  console.log('ServiceWorker registration successful');
-                })
-                .catch(err => {
-                  console.log('ServiceWorker registration failed: ', err);
+              // Skip registration on non-HTTPS environments except localhost
+              if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+                console.log('ServiceWorker skipped: not HTTPS and not localhost');
+                return;
+              }
+
+              // First check if the service worker file exists and has correct MIME type
+              fetch('/service-worker.js', {
+                method: 'HEAD'
+              })
+              .then(response => {
+                console.log('Service Worker HEAD request:', {
+                  status: response.status,
+                  statusText: response.statusText,
+                  contentType: response.headers.get('content-type'),
+                  url: response.url
                 });
+                
+                const contentType = response.headers.get('content-type');
+                if (!response.ok) {
+                  throw new Error(`Service worker file not found: ${response.status} ${response.statusText}`);
+                }
+                
+                if (!contentType || !contentType.includes('javascript')) {
+                  throw new Error(`Invalid MIME type: ${contentType}`);
+                }
+                
+                console.log('Proceeding with ServiceWorker registration...');
+                return navigator.serviceWorker.register('/service-worker.js', {
+                  scope: '/'
+                });
+              })
+              .then(registration => {
+                console.log('ServiceWorker registration successful:', registration.scope);
+                
+                // Check for updates
+                registration.onupdatefound = () => {
+                  const installingWorker = registration.installing;
+                  installingWorker.onstatechange = () => {
+                    if (installingWorker.state === 'installed') {
+                      if (navigator.serviceWorker.controller) {
+                        // New update available
+                        console.log('New ServiceWorker update available');
+                        // Reload page to use the updated worker
+                        window.location.reload();
+                      } else {
+                        // First time installation
+                        console.log('ServiceWorker installed for first time');
+                      }
+                    }
+                  };
+                };
+              })
+              .catch(err => {
+                console.error('ServiceWorker registration failed:', err);
+                
+                // Try to fetch the actual content to see what's being returned
+                fetch('/service-worker.js')
+                  .then(res => res.text())
+                  .then(text => {
+                    console.error('Service Worker file content (first 500 chars):', text.substring(0, 500));
+                  })
+                  .catch(fetchErr => {
+                    console.error('Failed to fetch service worker content:', fetchErr);
+                  });
+              });
             });
           }
         </script>
-    </head>

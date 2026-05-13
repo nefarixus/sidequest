@@ -2,7 +2,9 @@
   "version": 2,
   "functions": {
     "api/index.php": {
-      "runtime": "vercel-php@0.7.2"
+      "runtime": "vercel-php@0.7.2",
+      "memory": 3008,
+      "maxDuration": 30
     }
   },
   "routes": [
@@ -34,7 +36,8 @@
       "src": "/service-worker.js",
       "dest": "/public/service-worker.js",
       "headers": {
-        "Content-Type": "application/javascript"
+        "Content-Type": "application/javascript",
+        "Cache-Control": "public, max-age=0, must-revalidate"
       }
     },
     {
