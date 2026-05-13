@@ -42,12 +42,12 @@
 
                 <!-- Preload hashed assets -->
                 @if($appJs)
-                <link rel="preload" href="/build/{{ $appJs }}?v={{ $cacheBuster }}" as="script">
-                <link rel="modulepreload" href="/build/{{ $appJs }}?v={{ $cacheBuster }}">
+                <link rel="preload" href="/build/{{ $appJs }}?v={{ $cacheBuster }}" as="script" crossorigin>
+                <link rel="modulepreload" href="/build/{{ $appJs }}?v={{ $cacheBuster }}" crossorigin>
                 @endif
                 @if($vendorJs)
-                <link rel="preload" href="/build/{{ $vendorJs }}?v={{ $cacheBuster }}" as="script">
-                <link rel="modulepreload" href="/build/{{ $vendorJs }}?v={{ $cacheBuster }}">
+                <link rel="preload" href="/build/{{ $vendorJs }}?v={{ $cacheBuster }}" as="script" crossorigin>
+                <link rel="modulepreload" href="/build/{{ $vendorJs }}?v={{ $cacheBuster }}" crossorigin>
                 @endif
                 @if($appCss)
                 <link rel="preload" href="/build/{{ $appCss }}?v={{ $cacheBuster }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
