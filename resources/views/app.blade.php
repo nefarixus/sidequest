@@ -1,4 +1,4 @@
-        <!DOCTYPE html>
+<!DOCTYPE html>
         <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
             <head>
                 <meta charset="utf-8">
@@ -26,8 +26,34 @@
                 <!-- Critical CSS -->
                 <link rel="stylesheet" href="/styles/style.css">
 
-                <!-- Scripts (with preload) -->
-                @vite(['resources/js/app.js'])
+                @php
+                    // Read manifest.json manually to inject correct hashed asset paths
+                    $manifestPath = public_path('build/manifest.json');
+                    $manifest = file_exists($manifestPath) ? json_decode(file_get_contents($manifestPath), true) : null;
+                    
+                    $appJs = $manifest ? ($manifest['resources/js/app.js']['file'] ?? '') : '';
+                    $vendorJs = '';
+                    if ($manifest && isset($manifest['_vendor.BvnCeHY0.js'])) {
+                        $vendorJs = $manifest['_vendor.BvnCeHY0.js']['file'] ?? '';
+                    }
+                    $appCss = $manifest ? ($manifest['resources/js/app.js']['css'][0] ?? '') : '';
+                    $cacheBuster = filemtime($manifestPath ?: __FILE__);
+                @endphp
+
+                <!-- Preload hashed assets -->
+                @if($appJs)
+                <link rel="preload" href="/build/{{ $appJs }}?v={{ $cacheBuster }}" as="script">
+                <link rel="modulepreload" href="/build/{{ $appJs }}?v={{ $cacheBuster }}">
+                @endif
+                @if($vendorJs)
+                <link rel="preload" href="/build/{{ $vendorJs }}?v={{ $cacheBuster }}" as="script">
+                <link rel="modulepreload" href="/build/{{ $vendorJs }}?v={{ $cacheBuster }}">
+                @endif
+                @if($appCss)
+                <link rel="preload" href="/build/{{ $appCss }}?v={{ $cacheBuster }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+                <noscript><link rel="stylesheet" href="/build/{{ $appCss }}?v={{ $cacheBuster }}"></noscript>
+                @endif
+
                 <script>
                   // Preload critical JavaScript
                   if ('fontfaceset' in document) {
@@ -51,5 +77,12 @@
             </head>
             <body>
                 <div id="app"></div>
+
+                @if($appJs)
+                <script type="module" src="/build/{{ $appJs }}?v={{ $cacheBuster }}"></script>
+                @endif
+                @if($vendorJs)
+                <script type="module" src="/build/{{ $vendorJs }}?v={{ $cacheBuster }}"></script>
+                @endif
             </body>
         </html>
