@@ -23,6 +23,28 @@
         <p v-if="product.description" class="pd-desc">{{ product.description }}</p>
         <p v-else class="pd-desc pd-desc--empty">Описание скоро появится.</p>
 
+        <!-- Категории -->
+        <div v-if="product.categories && product.categories.length > 0" class="pd-categories">
+          <span class="pd-label">Категории:</span>
+          <RouterLink
+            v-for="cat in product.categories"
+            :key="cat.id"
+            :to="`/category/${cat.slug}`"
+            class="pd-category-badge"
+          >{{ cat.name }}</RouterLink>
+        </div>
+
+        <!-- Теги -->
+        <div v-if="product.tags && product.tags.length > 0" class="pd-tags">
+          <span class="pd-label">Теги:</span>
+          <span
+            v-for="tag in product.tags"
+            :key="tag.id"
+            class="pd-tag-badge"
+            :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }"
+          >{{ tag.name }}</span>
+        </div>
+
         <div class="pd-actions">
           <RouterLink to="/" class="pd-btn pd-btn-secondary">← К каталогу</RouterLink>
 
@@ -374,6 +396,40 @@ onMounted(() => {
 }
 .similar-card__price { font-size: 12px; color: #9ca3af; }
 
+/* Categories & Tags on product page */
+.pd-categories, .pd-tags {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pd-label {
+  font-size: 13px;
+  color: #9ca3af;
+  font-weight: 500;
+}
+.pd-category-badge {
+  color: #60a5fa;
+  background: rgba(96,165,250,0.12);
+  border: 1px solid rgba(96,165,250,0.25);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.pd-category-badge:hover {
+  background: rgba(96,165,250,0.22);
+}
+.pd-tag-badge {
+  color: white;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
 .pd-rating {
   margin-left: 10px;
   background: rgba(251,191,36,0.12);

@@ -48,6 +48,17 @@
             <label for="adm-price">Цена (₽), 0 = бесплатно</label>
             <input id="adm-price" v-model="form.price" type="number" min="0" step="0.01" required>
 
+            <label for="adm-category">Категория</label>
+            <select id="adm-category" v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;">
+              <option value="">Без категории</option>
+              <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+            </select>
+
+            <label for="adm-tags">Теги (зажмите Ctrl для выбора нескольких)</label>
+            <select id="adm-tags" v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;">
+              <option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option>
+            </select>
+
             <label for="adm-img">Обложка (изображение)</label>
             <input id="adm-img" type="file" accept="image/*" required @change="onFileChange">
 
@@ -87,13 +98,14 @@
         <div v-if="loadingProducts" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table">
           <thead><tr>
-            <th>ID</th><th>Обложка</th><th>Название</th><th>Цена</th><th>Рейтинг</th><th>Статус</th><th>Действия</th>
+            <th>ID</th><th>Обложка</th><th>Название</th><th>Категория</th><th>Цена</th><th>Рейтинг</th><th>Статус</th><th>Действия</th>
           </tr></thead>
           <tbody>
             <tr v-for="p in products" :key="p.id" :class="{ 'adm-row-deleted': p.deleted_at }">
               <td>{{ p.id }}</td>
               <td><img :src="imgSrc(p.img)" :alt="p.name" class="adm-thumb" @error="onImgError"></td>
               <td>{{ p.name }}</td>
+              <td class="adm-filename">{{ p.category_names?.join(', ') || '—' }}</td>
               <td>{{ p.price > 0 ? formatPrice(p.price) + ' ₽' : 'Бесплатно' }}</td>
               <td>{{ p.rating > 0 ? Number(p.rating).toFixed(1) : '—' }}</td>
               <td>
@@ -328,11 +340,29 @@ const switchTab = (tab: string) => {
   if (tab === 'news'     && newsList.value.length === 0) loadNews();
 };
 
+// ---- Categories & Tags ----
+const categories = ref<any[]>([]);
+const tags = ref<any[]>([]);
+
+const fetchCategories = async () => {
+  try {
+    const res = await apiGet('/api/categories');
+    if (res.ok) categories.value = await res.json();
+  } catch {}
+};
+
+const fetchTags = async () => {
+  try {
+    const res = await apiGet('/api/tags');
+    if (res.ok) tags.value = await res.json();
+  } catch {}
+};
+
 // ---- Products ----
 const products = ref<any[]>([]);
 const loadingProducts = ref(true);
 const actionId = ref<number | null>(null);
-const form = ref({ name: '', description: '', price: 0 });
+const form = ref({ name: '', description: '', price: 0, category_id: '', tag_ids: [] as number[] });
 const imgFile = ref<File | null>(null);
 const previewUrl = ref('');
 const submitting = ref(false);
@@ -374,6 +404,10 @@ const submitProduct = async () => {
     fd.append('name', form.value.name);
     fd.append('description', form.value.description);
     fd.append('price', String(form.value.price));
+    if (form.value.category_id) {
+      fd.append('category_id', String(form.value.category_id));
+    }
+    form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
     fd.append('img_file', imgFile.value);
 
     const res = await apiPostForm('/api/admin/products', fd);
@@ -381,7 +415,7 @@ const submitProduct = async () => {
 
     if (res.ok) {
       toast.success(data.message || 'Товар успешно добавлен!');
-      form.value = { name: '', description: '', price: 0 };
+      form.value = { name: '', description: '', price: 0, category_id: '', tag_ids: [] };
       imgFile.value = null; previewUrl.value = '';
       const fileInput = document.getElementById('adm-img') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
@@ -636,7 +670,11 @@ const deleteNews = (id: number, title: string) => {
 };
 
 onMounted(() => {
-  if (isAdmin.value) loadProducts();
+  if (isAdmin.value) {
+    loadProducts();
+    fetchCategories();
+    fetchTags();
+  }
 });
 </script>
 

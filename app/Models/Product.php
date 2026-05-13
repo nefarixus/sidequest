@@ -41,10 +41,22 @@ class Product extends Model
         return $this->belongsToMany(Category::class, 'category_product');
     }
 
+    public function tags()
+    {
+        return $this->belongsToMany(Tag::class, 'product_tag');
+    }
+
     public function scopeByCategory($query, $categorySlug)
     {
         return $query->whereHas('categories', function ($q) use ($categorySlug) {
             $q->where('slug', $categorySlug);
+        });
+    }
+
+    public function scopeByTag($query, $tagSlug)
+    {
+        return $query->whereHas('tags', function ($q) use ($tagSlug) {
+            $q->where('slug', $tagSlug);
         });
     }
 

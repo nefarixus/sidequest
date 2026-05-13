@@ -29,6 +29,7 @@ class AdminController extends Controller
         $this->requireAdmin($request);
 
         $query = Product::withTrashed()
+            ->with('categories:id,name')
             ->select('id', 'name', 'img', 'price', 'rating', 'deleted_at', 'created_at');
 
         if ($request->filled('search')) {
@@ -49,7 +50,12 @@ class AdminController extends Controller
             default       => $query->orderByDesc('id'),
         };
 
-        return response()->json($query->get());
+        $products = $query->get()->map(function ($product) {
+            $product->category_names = $product->categories->pluck('name')->toArray();
+            unset($product->categories);
+            return $product;
+        });
+        return response()->json($products);
     }
 
     /**
@@ -63,6 +69,9 @@ class AdminController extends Controller
             'name'        => 'required|string|max:255',
             'description' => 'nullable|string',
             'price'       => 'required|numeric|min:0',
+            'category_id' => 'nullable|exists:categories,id',
+            'tag_ids'     => 'nullable|array',
+            'tag_ids.*'   => 'exists:tags,id',
             'img_file'    => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ], [
             'name.required'     => 'Укажите название товара.',
@@ -86,6 +95,16 @@ class AdminController extends Controller
             'img'         => $base64,
             'rating'      => 0.00,
         ]);
+
+        // Attach category if specified
+        if ($request->filled('category_id')) {
+            $product->categories()->sync([$request->input('category_id')]);
+        }
+
+        // Attach tags if specified
+        if ($request->filled('tag_ids')) {
+            $product->tags()->sync($request->input('tag_ids'));
+        }
 
         Log::info('[Admin] Product created: id=' . $product->id . ' name=' . $product->name);
 

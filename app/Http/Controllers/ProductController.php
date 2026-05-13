@@ -28,6 +28,11 @@ class ProductController extends Controller
             $query->byCategory($request->category);
         }
 
+        // Filter by tag
+        if ($request->filled('tag')) {
+            $query->byTag($request->tag);
+        }
+
         if ($request->filled('search')) {
             $search = mb_strtolower($request->search, 'UTF-8');
             $query->where(function ($q) use ($search) {
@@ -60,7 +65,7 @@ class ProductController extends Controller
      */
     public function show($id)
     {
-        $product = Product::with('categories:id,name,slug')->find($id);
+        $product = Product::with('categories:id,name,slug', 'tags:id,name,slug,color')->find($id);
 
         if (!$product) {
             return response()->json(['message' => 'Product not found.'], 404);
