@@ -1,12 +1,14 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.php": {
-      "runtime": "vercel-php@0.7.2",
-      "memory": 3008,
-      "maxDuration": 30
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "public"
+      }
     }
-  },
+  ],
   "routes": [
     {
       "src": "/build/(.*)",
@@ -21,19 +23,19 @@
       "dest": "/public/storage/$1"
     },
     {
-      "src": "/logo.svg",
+      "src": "/logo\\.svg",
       "dest": "/public/logo.svg"
     },
     {
-      "src": "/logo.ico",
+      "src": "/logo\\.ico",
       "dest": "/public/logo.ico"
     },
     {
-      "src": "/favicon.ico",
+      "src": "/favicon\\.ico",
       "dest": "/public/favicon.ico"
     },
     {
-      "src": "/service-worker.js",
+      "src": "/service-worker\\.js",
       "dest": "/public/service-worker.js",
       "headers": {
         "Content-Type": "application/javascript",
@@ -41,8 +43,11 @@
       }
     },
     {
+      "handle": "filesystem"
+    },
+    {
       "src": "/(.*)",
-      "dest": "/api/index.php"
+      "dest": "/public/index.php"
     }
   ]
 }
