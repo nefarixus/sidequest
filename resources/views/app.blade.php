@@ -24,35 +24,14 @@
                 <!-- Scripts -->
                 @vite(['resources/js/app.js'])
 
-                <!-- Register service worker -->
+                <!-- Service worker temporarily disabled -->
                 <script>
+                  // Service worker disabled for debugging
                   if ('serviceWorker' in navigator) {
-                    window.addEventListener('load', () => {
-                      navigator.serviceWorker.register('/service-worker.js')
-                        .then(registration => {
-                          console.log('ServiceWorker registered:', registration.scope);
-                  
-                          // Check for updates
-                          if (!navigator.serviceWorker.controller) {
-                            // No controlling SW, so this is the first visit
-                            return;
-                          }
-                  
-                          // Refresh page when new SW takes control
-                          registration.addEventListener('updatefound', () => {
-                            const newWorker = registration.installing;
-                            newWorker.addEventListener('statechange', () => {
-                              if (newWorker.state === 'installed') {
-                                if (navigator.serviceWorker.controller) {
-                                  // New update available
-                                  console.log('New ServiceWorker update available');
-                                  newWorker.postMessage({action: 'skipWaiting'});
-                                }
-                              }
-                            });
-                          });
-                        })
-                        .catch(err => console.error('ServiceWorker registration failed:', err));
+                    navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                      for(let registration of registrations) {
+                        registration.unregister();
+                      }
                     });
                   }
                 </script>
