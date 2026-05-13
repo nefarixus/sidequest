@@ -56,6 +56,7 @@ export default defineConfig(({ mode }) => {
                 },
             },
         },
+        base: mode === 'production' ? '/build/' : '/',
         build: {
             outDir: 'public/build',
             assetsDir: 'assets',
