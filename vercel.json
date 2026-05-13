@@ -10,8 +10,7 @@
       "src": "/build/(.*)",
       "dest": "/public/build/$1",
       "headers": {
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "Link": "</build/assets/app.[hash].js>; rel=preload; as=script, </build/assets/vendor.[hash].js>; rel=preload; as=script"
+        "Cache-Control": "public, max-age=31536000, immutable"
       }
     },
     {
