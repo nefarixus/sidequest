@@ -27,8 +27,33 @@
                 <!-- Register service worker -->
                 <script>
                   if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.register('/service-worker.js')
-                      .catch(err => console.error('ServiceWorker error:', err));
+                    window.addEventListener('load', () => {
+                      navigator.serviceWorker.register('/service-worker.js')
+                        .then(registration => {
+                          console.log('ServiceWorker registered:', registration.scope);
+                  
+                          // Check for updates
+                          if (!navigator.serviceWorker.controller) {
+                            // No controlling SW, so this is the first visit
+                            return;
+                          }
+                  
+                          // Refresh page when new SW takes control
+                          registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+                            newWorker.addEventListener('statechange', () => {
+                              if (newWorker.state === 'installed') {
+                                if (navigator.serviceWorker.controller) {
+                                  // New update available
+                                  console.log('New ServiceWorker update available');
+                                  newWorker.postMessage({action: 'skipWaiting'});
+                                }
+                              }
+                            });
+                          });
+                        })
+                        .catch(err => console.error('ServiceWorker registration failed:', err));
+                    });
                   }
                 </script>
             </head>

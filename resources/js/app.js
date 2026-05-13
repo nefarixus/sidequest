@@ -21,7 +21,17 @@ app.use(router);
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     app.mount('#app');
+    
+    // Check for service worker updates
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({action: 'skipWaiting'});
+    }
   });
 } else {
   app.mount('#app');
+  
+  // Check for service worker updates
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({action: 'skipWaiting'});
+  }
 }

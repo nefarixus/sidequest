@@ -1,5 +1,5 @@
 // Service Worker for caching assets
-const CACHE_NAME = 'sidequest-v1';
+const CACHE_NAME = 'sidequest-v' + new Date().getTime(); // Уникальное имя для каждой версии
 const ASSETS_TO_CACHE = [
   '/',
   '/images/logo.svg',
@@ -21,31 +21,13 @@ self.addEventListener('install', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   
-  // Cache API responses
-  if (event.request.url.includes('/api/')) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) => {
-        return cache.match(event.request).then((response) => {
-          return response || fetch(event.request).then((fetchResponse) => {
-            // Cache successful responses
-            if (fetchResponse.status === 200) {
-              cache.put(event.request, fetchResponse.clone());
-            }
-            return fetchResponse;
-          });
-        });
+  // Network-first strategy with cache fallback
+  event.respondWith(
+    fetch(event.request)
+      .catch(() => {
+        return caches.match(event.request);
       })
-    );
-  }
-  
-  // Cache static assets
-  if (ASSETS_TO_CACHE.some(url => event.request.url.includes(url))) {
-    event.respondWith(
-      caches.match(event.request).then((response) => {
-        return response || fetch(event.request);
-      })
-    );
-  }
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -62,4 +44,11 @@ self.addEventListener('activate', (event) => {
       );
     })
   );
+});
+
+// Skip waiting for service worker to activate
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') {
+    self.skipWaiting();
+  }
 });
