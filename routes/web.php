@@ -13,6 +13,16 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Admin routes for filters
+Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
+    Route::get('/filters', [App\Http\Controllers\Admin\FilterController::class, 'index'])->name('admin.filters.index');
+    Route::get('/filters/create', [App\Http\Controllers\Admin\FilterController::class, 'create'])->name('admin.filters.create');
+    Route::post('/filters', [App\Http\Controllers\Admin\FilterController::class, 'store'])->name('admin.filters.store');
+    Route::get('/filters/{id}/edit', [App\Http\Controllers\Admin\FilterController::class, 'edit'])->name('admin.filters.edit');
+    Route::put('/filters/{id}', [App\Http\Controllers\Admin\FilterController::class, 'update'])->name('admin.filters.update');
+    Route::delete('/filters/{id}', [App\Http\Controllers\Admin\FilterController::class, 'destroy'])->name('admin.filters.destroy');
+});
+
 Route::get('/{any}', function () {
     return view('app');
 })->where('any', '.*');

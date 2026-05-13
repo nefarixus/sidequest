@@ -20,9 +20,9 @@ class Product extends Model
         'rating',
     ];
 
-    protected $casts = [
+        protected $casts = [
         'price'  => 'integer',
-        'rating' => 'decimal:2',
+        'rating' => 'float',
     ];
 
     public function users()
@@ -74,7 +74,7 @@ class Product extends Model
             ->where('status', 'approved')
             ->avg('rating');
 
-        $this->rating = $avg ? round($avg, 2) : 0.00;
+        $this->rating = $avg ? (float) round($avg, 2) : 0.0;
         $this->saveQuietly();
     }
 }

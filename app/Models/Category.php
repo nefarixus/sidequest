@@ -15,6 +15,7 @@ class Category extends Model
         'description',
         'img',
         'sort_order',
+        'is_active',
     ];
 
     public function products()

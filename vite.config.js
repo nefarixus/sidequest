@@ -64,8 +64,12 @@ export default defineConfig(({ mode }) => {
                     manualChunks: {
                         vendor: ['vue', 'vue-router'],
                     },
+                    entryFileNames: 'assets/[name].[hash].js',
+                    chunkFileNames: 'assets/[name].[hash].js',
+                    assetFileNames: 'assets/[name].[hash].[ext]',
                 },
             },
+            chunkSizeWarningLimit: 1000,
         },
     };
 });
