@@ -96,118 +96,29 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm } from '../utils/api';
-
-const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
+import { useGamification } from '../stores/gamification';
+
+const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
+
+const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
+const toast = useToast();
+const { loadAll: loadGamification } = useGamification();
 
 const library = ref<any[]>([]);
 const orders = ref<any[]>([]);
-const dailyQuests = ref<any[]>([]);
-const achievements = ref<any[]>([]);
 const loading = ref(true);
-const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
-const toast = useToast();
-
 const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0 });
 const editForm = ref({ login: '', bio: '' });
 const savingProfile = ref(false);
 const saveMessage = ref('');
 const saveOk = ref(false);
-const claimingDailyId = ref<number | null>(null);
-const claimingAchievementId = ref<number | null>(null);
 
 const userInitial = computed(() => {
   const name = user.value.login || userEmail.value;
   return name ? name.slice(0, 2).toUpperCase() : '??';
 });
-
-const fetchUserData = async () => {
-  try {
-    const res = await apiGet('/api/user');
-    if (res.ok) {
-      user.value = await res.json();
-      editForm.value.login = user.value.login || '';
-      editForm.value.bio = user.value.bio || '';
-    }
-  } catch {}
-};
-
-const fetchLibrary = async () => {
-  if (!isLoggedIn.value) { library.value = []; return; }
-  try {
-    const res = await apiGet('/api/user/library');
-    if (res.ok) library.value = await res.json();
-  } catch { library.value = []; }
-};
-
-const fetchOrders = async () => {
-  if (!isLoggedIn.value) { orders.value = []; return; }
-  try {
-    const res = await apiGet('/api/user/orders');
-    if (res.ok) orders.value = await res.json();
-  } catch { orders.value = []; }
-};
-
-const fetchDailyQuests = async () => {
-  if (!isLoggedIn.value) { dailyQuests.value = []; return; }
-  try {
-    const res = await apiGet('/api/gamification/daily-quests');
-    if (res.ok) dailyQuests.value = await res.json();
-  } catch { dailyQuests.value = []; }
-};
-
-const fetchAchievements = async () => {
-  if (!isLoggedIn.value) { achievements.value = []; return; }
-  try {
-    const res = await apiGet('/api/gamification/achievements');
-    if (res.ok) achievements.value = await res.json();
-  } catch { achievements.value = []; }
-};
-
-const claimDailyQuest = async (id: number) => {
-  claimingDailyId.value = id;
-  try {
-    const res = await fetch(`/api/gamification/daily-quests/${id}/claim`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    });
-    const data = await res.json();
-    if (res.ok) {
-      toast.success(data.message || 'Награда получена');
-      await Promise.all([fetchUserData(), fetchDailyQuests(), fetchLibrary(), fetchOrders()]);
-    } else {
-      toast.error(data.message || 'Не удалось получить награду');
-    }
-  } catch {
-    toast.error('Ошибка при получении награды');
-  } finally {
-    claimingDailyId.value = null;
-  }
-};
-
-const claimAchievement = async (id: number) => {
-  claimingAchievementId.value = id;
-  try {
-    const res = await fetch(`/api/gamification/achievements/${id}/claim`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    });
-    const data = await res.json();
-    if (res.ok) {
-      toast.success(data.message || 'Награда получена');
-      await Promise.all([fetchUserData(), fetchAchievements(), fetchLibrary(), fetchOrders()]);
-    } else {
-      toast.error(data.message || 'Не удалось получить награду');
-    }
-  } catch {
-    toast.error('Ошибка при получении награды');
-  } finally {
-    claimingAchievementId.value = null;
-  }
-};
 
 const saveProfile = async () => {
   savingProfile.value = true;
@@ -259,14 +170,36 @@ const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 watch(isLoggedIn, (val) => {
-  if (val) { fetchLibrary(); fetchOrders(); fetchDailyQuests(); fetchAchievements(); }
-  else { library.value = []; orders.value = []; dailyQuests.value = []; achievements.value = []; }
+  if (val) { loadData(); }
+  else { library.value = []; orders.value = []; }
 });
 
-onMounted(async () => {
-  await Promise.all([fetchUserData(), fetchLibrary(), fetchOrders(), fetchDailyQuests(), fetchAchievements()]);
+const loadData = async () => {
+  if (!isLoggedIn.value) {
+    loading.value = false;
+    return;
+  }
+  
+  // Сначала показываем профиль (один запрос)
+  try {
+    const res = await apiGet('/api/user');
+    if (res.ok) {
+      user.value = await res.json();
+      editForm.value.login = user.value.login || '';
+      editForm.value.bio = user.value.bio || '';
+    }
+  } catch {}
   loading.value = false;
-});
+  
+  // Потом фоново подгружаем остальное (не блокируя интерфейс)
+  Promise.all([
+    apiGet('/api/user/library').then(r => r.ok && r.json().then(d => library.value = d)).catch(() => {}),
+    apiGet('/api/user/orders').then(r => r.ok && r.json().then(d => orders.value = d)).catch(() => {}),
+    loadGamification(),
+  ]);
+};
+
+onMounted(() => loadData());
 </script>
 
 <style scoped>
