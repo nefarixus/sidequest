@@ -29,7 +29,7 @@
         <div class="g-footer-col">
           <span class="g-reward">Награда: {{ formatPoints(a.reward_points) }} баллов</span>
           <span v-if="a.reward_product_name" class="g-reward">+ игра: {{ a.reward_product_name }}</span>
-          <button v-if="a.can_claim" class="g-btn" @click="claim(a.id)" :disabled="claimingId === a.id">
+          <button v-if="a.can_claim" class="g-btn" @click="handleClaim(a.id)" :disabled="claimingId === a.id">
             {{ claimingId === a.id ? 'Получение...' : 'Забрать награду' }}
           </button>
         </div>
@@ -39,46 +39,27 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
-import { useToast } from '../stores/toast';
+import { useGamification } from '../stores/gamification';
 
-const { isLoggedIn, checkAuth } = useAuth();
-const toast = useToast();
-const items = ref([]);
-const loading = ref(true);
+const { isLoggedIn } = useAuth();
+const { achievements, loading, loadAll, claimAchievement } = useGamification();
 const claimingId = ref(null);
+
+const items = computed(() => achievements.value);
 
 const formatPoints = (p) => new Intl.NumberFormat('ru-RU').format(p || 0);
 const progressPercent = (a) => Math.max(0, Math.min(100, Math.round(((a.progress || 0) / Math.max(1, a.target || 1)) * 100)));
 
-const load = async () => {
-  if (!isLoggedIn.value) { loading.value = false; items.value = []; return; }
-  loading.value = true;
-  try {
-    const res = await apiGet('/api/gamification/achievements');
-    if (res.ok) items.value = await res.json();
-  } finally { loading.value = false; }
-};
-
-const claim = async (id) => {
+const handleClaim = async (id) => {
   claimingId.value = id;
-  try {
-    const res = await apiPost(`/api/gamification/achievements/${id}/claim`);
-    const data = await res.json();
-    if (res.ok) {
-      toast.success(data.message || 'Награда получена');
-      await checkAuth();
-      await load();
-    } else toast.error(data.message || 'Не удалось получить награду');
-  } catch {
-    toast.error('Ошибка при получении награды');
-  } finally { claimingId.value = null; }
+  await claimAchievement(id);
+  claimingId.value = null;
 };
 
-onMounted(load);
+onMounted(() => loadAll());
 </script>
 
 <style scoped>

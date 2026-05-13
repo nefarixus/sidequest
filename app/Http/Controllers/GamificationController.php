@@ -283,6 +283,110 @@ class GamificationController extends Controller
         return response()->json($achievements);
     }
 
+    /**
+     * Единый эндпоинт: возвращает и квесты, и достижения за один запрос.
+     * Это сокращает количество HTTP-запросов и cold starts на Vercel вдвое.
+     */
+    public function all(Request $request)
+    {
+        $this->ensureSeeded();
+
+        $user = $request->user();
+        $metrics = $this->userMetrics($user);
+        $today = now()->toDateString();
+        $userId = $user->id;
+
+        // --- Daily Quests ---
+        $allQuests = DB::table('daily_quests')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        $selectedIds = $this->selectDailyQuestIds($allQuests->pluck('id')->all(), $today);
+
+        $claimedQuestIds = DB::table('user_daily_quests')
+            ->where('user_id', $userId)
+            ->where('quest_date', $today)
+            ->pluck('daily_quest_id')
+            ->all();
+
+        $quests = [];
+        foreach ($allQuests->whereIn('id', $selectedIds) as $q) {
+            $progress = min((int) ($metrics[$q->metric] ?? 0), (int) $q->target);
+            $isClaimed = in_array($q->id, $claimedQuestIds);
+            $isCompleted = $progress >= (int) $q->target;
+
+            $quests[] = [
+                'id' => $q->id,
+                'code' => $q->code,
+                'title' => $q->title,
+                'description' => $q->description,
+                'target' => (int) $q->target,
+                'progress' => $progress,
+                'reward_points' => (int) $q->reward_points,
+                'is_completed' => $isCompleted,
+                'is_claimed' => $isClaimed,
+                'can_claim' => $isCompleted && !$isClaimed,
+            ];
+        }
+
+        // --- Achievements ---
+        $achievementsData = DB::table('achievements')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        $claimedAchievementIds = DB::table('user_achievements')
+            ->where('user_id', $userId)
+            ->pluck('achievement_id')
+            ->all();
+
+        $rewardProductIds = $achievementsData
+            ->pluck('reward_product_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $productNames = [];
+        if (!empty($rewardProductIds)) {
+            $products = DB::table('products')
+                ->whereIn('id', $rewardProductIds)
+                ->pluck('name', 'id')
+                ->all();
+            foreach ($products as $pid => $pname) {
+                $productNames[$pid] = $pname;
+            }
+        }
+
+        $achievements = [];
+        foreach ($achievementsData as $a) {
+            $progress = min((int) ($metrics[$a->metric] ?? 0), (int) $a->target);
+            $isClaimed = in_array($a->id, $claimedAchievementIds);
+            $isCompleted = $progress >= (int) $a->target;
+
+            $achievements[] = [
+                'id' => $a->id,
+                'code' => $a->code,
+                'title' => $a->title,
+                'description' => $a->description,
+                'target' => (int) $a->target,
+                'progress' => $progress,
+                'reward_points' => (int) $a->reward_points,
+                'reward_product_id' => $a->reward_product_id ? (int) $a->reward_product_id : null,
+                'reward_product_name' => $productNames[$a->reward_product_id] ?? null,
+                'is_completed' => $isCompleted,
+                'is_claimed' => $isClaimed,
+                'can_claim' => $isCompleted && !$isClaimed,
+            ];
+        }
+
+        return response()->json([
+            'quests' => $quests,
+            'achievements' => $achievements,
+        ]);
+    }
+
     public function claimAchievement(Request $request, int $id)
     {
         $this->ensureSeeded();

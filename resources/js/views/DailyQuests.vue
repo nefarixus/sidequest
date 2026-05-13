@@ -30,7 +30,7 @@
 
         <div class="g-footer">
           <span class="g-reward">Награда: {{ formatPoints(q.reward_points) }} баллов</span>
-          <button v-if="q.can_claim" class="g-btn" @click="claim(q.id)" :disabled="claimingId === q.id">
+          <button v-if="q.can_claim" class="g-btn" @click="handleClaim(q.id)" :disabled="claimingId === q.id">
             {{ claimingId === q.id ? 'Получение...' : 'Забрать' }}
           </button>
         </div>
@@ -40,50 +40,25 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
-import { useToast } from '../stores/toast';
+import { useGamification } from '../stores/gamification';
 
-const { isLoggedIn, checkAuth } = useAuth();
-const toast = useToast();
-const quests = ref([]);
-const loading = ref(true);
+const { isLoggedIn } = useAuth();
+const { quests, loading, loadAll, claimDailyQuest } = useGamification();
 const claimingId = ref(null);
 
 const formatPoints = (p) => new Intl.NumberFormat('ru-RU').format(p || 0);
 const progressPercent = (q) => Math.max(0, Math.min(100, Math.round(((q.progress || 0) / Math.max(1, q.target || 1)) * 100)));
 
-const load = async () => {
-  if (!isLoggedIn.value) { loading.value = false; quests.value = []; return; }
-  loading.value = true;
-  try {
-    const res = await apiGet('/api/gamification/daily-quests');
-    if (res.ok) quests.value = await res.json();
-  } finally {
-    loading.value = false;
-  }
-};
-
-const claim = async (id) => {
+const handleClaim = async (id) => {
   claimingId.value = id;
-  try {
-    const res = await apiPost(`/api/gamification/daily-quests/${id}/claim`);
-    const data = await res.json();
-    if (res.ok) {
-      toast.success(data.message || 'Награда получена');
-      await checkAuth();
-      await load();
-    } else toast.error(data.message || 'Не удалось получить награду');
-  } catch {
-    toast.error('Ошибка при получении награды');
-  } finally {
-    claimingId.value = null;
-  }
+  await claimDailyQuest(id);
+  claimingId.value = null;
 };
 
-onMounted(load);
+onMounted(() => loadAll());
 </script>
 
 <style scoped>

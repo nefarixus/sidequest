@@ -80,6 +80,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/favorites/toggle', [FavoriteController::class, 'toggle']);
 
     // Gamification
+    Route::get('/gamification/all', [GamificationController::class, 'all']);
     Route::get('/gamification/daily-quests', [GamificationController::class, 'dailyQuests']);
     Route::post('/gamification/daily-quests/{id}/claim', [GamificationController::class, 'claimDailyQuest']);
     Route::get('/gamification/achievements', [GamificationController::class, 'achievements']);
