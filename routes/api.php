@@ -15,6 +15,7 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\GamificationController;
+use App\Http\Controllers\TagController;
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
