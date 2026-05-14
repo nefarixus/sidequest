@@ -10,7 +10,10 @@
   <main v-else class="profile-container">
     <!-- Шапка профиля -->
     <div class="profile-header">
-      <div class="profile-avatar">{{ userInitial }}</div>
+      <div class="profile-avatar-wrapper">
+        <img v-if="user.avatar_url" :src="user.avatar_url" alt="Avatar" class="profile-avatar-img">
+        <div v-else class="profile-avatar">{{ userInitial }}</div>
+      </div>
       <div class="profile-info">
         <h1>{{ userLogin }}</h1>
         <div class="profile-tagline">Личная библиотека VR-приложений</div>
@@ -67,6 +70,7 @@ import { useAuth } from '../stores/auth';
 const library = ref<any[]>([]);
 const totalProducts = ref(0);
 const loading = ref(true);
+const user = ref<any>({ login: '', avatar_url: null });
 
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 
@@ -115,8 +119,16 @@ watch(isLoggedIn, (loggedIn) => {
   }
 });
 
+const fetchUser = async () => {
+  if (!isLoggedIn.value) return;
+  try {
+    const res = await apiGet('/api/user');
+    if (res.ok) user.value = await res.json();
+  } catch {}
+};
+
 onMounted(async () => {
-  await Promise.all([fetchLibrary(), fetchTotalProducts()]);
+  await Promise.all([fetchUser(), fetchLibrary(), fetchTotalProducts()]);
 });
 </script>
 
@@ -139,6 +151,21 @@ onMounted(async () => {
   align-items: center;
   gap: 24px;
   margin-bottom: 28px;
+}
+
+.profile-avatar-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-avatar-img {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  object-fit: cover;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .profile-avatar {
