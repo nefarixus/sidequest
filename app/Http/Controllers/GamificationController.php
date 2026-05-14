@@ -160,9 +160,13 @@ class GamificationController extends Controller
             ->count('products.category_id');
 
         // Прочитанные новости (из таблицы user_news_reads)
-        $newsReadCount = (int) DB::table('user_news_reads')
-            ->where('user_id', $userId)
-            ->count();
+        try {
+            $newsReadCount = (int) DB::table('user_news_reads')
+                ->where('user_id', $userId)
+                ->count();
+        } catch (\Exception $e) {
+            $newsReadCount = 0;
+        }
 
         // Общий поток баллов (заработано + потрачено)
         // Заработано: из user_daily_quests, user_achievements
@@ -183,10 +187,14 @@ class GamificationController extends Controller
         $totalPointsFlow = $claimedPoints + $achievementPoints + $spentPoints;
 
         // Сессия сегодня (минуты из таблицы user_sessions)
-        $sessionMinutesToday = (int) DB::table('user_sessions')
-            ->where('user_id', $userId)
-            ->whereDate('date', $today)
-            ->sum('minutes');
+        try {
+            $sessionMinutesToday = (int) DB::table('user_sessions')
+                ->where('user_id', $userId)
+                ->whereDate('date', $today)
+                ->sum('minutes');
+        } catch (\Exception $e) {
+            $sessionMinutesToday = 0;
+        }
 
         // Streak: количество дней подряд с выполненным заданием
         $dailyStreak = $this->computeDailyStreak($userId);
@@ -199,9 +207,13 @@ class GamificationController extends Controller
         $top100Rank = $user->points_balance >= 50000 && $rank <= 100 ? $rank : 0;
 
         // Поиск с 4+ фильтрами (из таблицы user_advanced_searches)
-        $advancedFilterSearchCount = (int) DB::table('user_advanced_searches')
-            ->where('user_id', $userId)
-            ->count();
+        try {
+            $advancedFilterSearchCount = (int) DB::table('user_advanced_searches')
+                ->where('user_id', $userId)
+                ->count();
+        } catch (\Exception $e) {
+            $advancedFilterSearchCount = 0;
+        }
 
         $metrics = [
             'library_count' => $libraryCount,
