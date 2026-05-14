@@ -449,5 +449,11 @@ onUnmounted(() => {
   background: #ef4444;
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.16);
   flex-shrink: 0;
+  animation: navDotBlink 1.5s ease-in-out infinite;
+}
+
+@keyframes navDotBlink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.16); }
+  50% { opacity: 0.3; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.05); }
 }
 </style>
