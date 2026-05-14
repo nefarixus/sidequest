@@ -9,10 +9,6 @@ class GamificationController extends Controller
 {
     private const DAILY_ROTATION_COUNT = 5;
 
-    /**
-     * Синхронизирует все задания и достижения с БД.
-     * updateOrInsert() при совпадении обновляет только переданные поля, не затрагивая created_at.
-     */
     private function ensureSeeded(): void
     {
         static $seeded = false;
@@ -29,6 +25,8 @@ class GamificationController extends Controller
             ['code' => 'daily_spend_200', 'title' => 'Малая экспедиция', 'description' => 'Потратьте 200 баллов сегодня', 'metric' => 'points_spent_today', 'target' => 200, 'reward_points' => 90],
             ['code' => 'daily_spend_500', 'title' => 'Большая экспедиция', 'description' => 'Потратьте 500 баллов сегодня', 'metric' => 'points_spent_today', 'target' => 500, 'reward_points' => 180],
             ['code' => 'daily_order_1_today', 'title' => 'Активный игрок', 'description' => 'Оформите 1 получение игры сегодня', 'metric' => 'orders_today', 'target' => 1, 'reward_points' => 80],
+            ['code' => 'daily_rate_3_games', 'title' => 'Звёздный смотр', 'description' => 'Поставьте звёздный рейтинг 3 играм из библиотеки', 'metric' => 'high_rated_reviews_today', 'target' => 3, 'reward_points' => 100],
+            ['code' => 'daily_session_10min', 'title' => 'Задержавшийся', 'description' => 'Проведите на сайте ≥10 минут', 'metric' => 'session_minutes_today', 'target' => 10, 'reward_points' => 50],
         ];
 
         foreach ($dailyQuests as $quest) {
@@ -50,6 +48,14 @@ class GamificationController extends Controller
             ['code' => 'ach_library_5', 'title' => 'Начинающий коллекционер', 'description' => 'Соберите 5 игр в библиотеке', 'metric' => 'library_count', 'target' => 5, 'reward_points' => 300, 'reward_product_id' => null],
             ['code' => 'ach_reviews_3', 'title' => 'Обзорщик', 'description' => 'Оставьте 3 отзыва', 'metric' => 'reviews_count', 'target' => 3, 'reward_points' => 250, 'reward_product_id' => null],
             ['code' => 'ach_orders_3', 'title' => 'Постоянный игрок', 'description' => 'Получите 3 игры', 'metric' => 'orders_count', 'target' => 3, 'reward_points' => 400, 'reward_product_id' => null],
+            ['code' => 'ach_high_rated_reviews_50', 'title' => 'Строгий критик', 'description' => 'Напишите 50 отзывов с рейтингом ≥4★', 'metric' => 'high_rated_reviews_count', 'target' => 50, 'reward_points' => 2000, 'reward_product_id' => null],
+            ['code' => 'ach_total_points_10000', 'title' => 'Магнат', 'description' => 'Накопите и потратьте суммарно 10 000 баллов', 'metric' => 'total_points_flow', 'target' => 10000, 'reward_points' => 1500, 'reward_product_id' => null],
+            ['code' => 'ach_news_read_50', 'title' => 'Всезнайка', 'description' => 'Прочитайте 50 публикаций в разделе «Новости»', 'metric' => 'news_read_count', 'target' => 50, 'reward_points' => 500, 'reward_product_id' => null],
+            ['code' => 'ach_categories_8', 'title' => 'Исследователь', 'description' => 'Откройте приложения во всех 8+ категориях каталога', 'metric' => 'categories_visited_count', 'target' => 8, 'reward_points' => 800, 'reward_product_id' => null],
+            ['code' => 'ach_fav_indie_5', 'title' => 'Ценитель инди', 'description' => 'Добавьте в избранное 5 приложений из категории «Инди / Экспериментальные»', 'metric' => 'favorites_indie_count', 'target' => 5, 'reward_points' => 600, 'reward_product_id' => null],
+            ['code' => 'ach_daily_streak_30', 'title' => 'Железная воля', 'description' => 'Выполните хотя бы 1 ежедневное задание 30 дней подряд', 'metric' => 'daily_streak', 'target' => 30, 'reward_points' => 5000, 'reward_product_id' => null],
+            ['code' => 'ach_4filters_search', 'title' => 'Мастер фильтрации', 'description' => 'Найдите игру, используя комбинацию из 4+ фильтров одновременно', 'metric' => 'advanced_filter_search_count', 'target' => 1, 'reward_points' => 300, 'reward_product_id' => null],
+            ['code' => 'ach_top100_50000', 'title' => 'Легенда рейтинга', 'description' => 'Наберите 50 000 баллов и войдите в топ-100', 'metric' => 'top100_rank', 'target' => 100, 'reward_points' => 10000, 'reward_product_id' => null],
         ];
 
         foreach ($achievements as $achievement) {
@@ -94,8 +100,9 @@ class GamificationController extends Controller
         $today = now()->toDateString();
         $userId = $user->id;
 
+        // Базовые метрики
         $libraryCount = (int) DB::table('user_products')->where('user_id', $userId)->count();
-        
+
         $ordersStats = DB::table('orders')
             ->where('user_id', $userId)
             ->selectRaw('COUNT(*) as count, COALESCE(SUM(total), 0) as spent_total, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
@@ -105,6 +112,20 @@ class GamificationController extends Controller
             ->where('user_id', $userId)
             ->selectRaw('COUNT(*) as count, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
             ->first();
+
+        // Отзывы с высоким рейтингом (≥4)
+        $highRatedReviewsCount = (int) DB::table('reviews')
+            ->where('user_id', $userId)
+            ->where('status', 'approved')
+            ->where('rating', '>=', 4)
+            ->count();
+
+        $highRatedReviewsToday = (int) DB::table('reviews')
+            ->where('user_id', $userId)
+            ->where('status', 'approved')
+            ->where('rating', '>=', 4)
+            ->whereDate('created_at', $today)
+            ->count();
 
         $favoritesToday = (int) DB::table('favorites')
             ->where('user_id', $userId)
@@ -116,6 +137,72 @@ class GamificationController extends Controller
             ->whereDate('created_at', $today)
             ->count();
 
+        // Избранное в категории "Инди / Экспериментальные" (category_id = 9 или slug = 'indie')
+        $indieCategoryId = (int) DB::table('categories')
+            ->where('slug', 'indie')
+            ->value('id');
+
+        $favoritesIndieCount = 0;
+        if ($indieCategoryId) {
+            $favoritesIndieCount = (int) DB::table('favorites')
+                ->join('products', 'favorites.product_id', '=', 'products.id')
+                ->where('favorites.user_id', $userId)
+                ->where('products.category_id', $indieCategoryId)
+                ->count();
+        }
+
+        // Посещённые категории (по товарам в библиотеке)
+        $categoriesVisitedCount = (int) DB::table('user_products')
+            ->join('products', 'user_products.product_id', '=', 'products.id')
+            ->where('user_products.user_id', $userId)
+            ->whereNotNull('products.category_id')
+            ->distinct('products.category_id')
+            ->count('products.category_id');
+
+        // Прочитанные новости (из таблицы user_news_reads)
+        $newsReadCount = (int) DB::table('user_news_reads')
+            ->where('user_id', $userId)
+            ->count();
+
+        // Общий поток баллов (заработано + потрачено)
+        // Заработано: из user_daily_quests, user_achievements
+        $claimedPoints = (int) DB::table('user_daily_quests')
+            ->join('daily_quests', 'user_daily_quests.daily_quest_id', '=', 'daily_quests.id')
+            ->where('user_daily_quests.user_id', $userId)
+            ->sum('daily_quests.reward_points');
+
+        $achievementPoints = (int) DB::table('user_achievements')
+            ->join('achievements', 'user_achievements.achievement_id', '=', 'achievements.id')
+            ->where('user_achievements.user_id', $userId)
+            ->sum('achievements.reward_points');
+
+        $spentPoints = (int) DB::table('orders')
+            ->where('user_id', $userId)
+            ->sum('total');
+
+        $totalPointsFlow = $claimedPoints + $achievementPoints + $spentPoints;
+
+        // Сессия сегодня (минуты из таблицы user_sessions)
+        $sessionMinutesToday = (int) DB::table('user_sessions')
+            ->where('user_id', $userId)
+            ->whereDate('date', $today)
+            ->sum('minutes');
+
+        // Streak: количество дней подряд с выполненным заданием
+        $dailyStreak = $this->computeDailyStreak($userId);
+
+        // Топ-100: находим ранг пользователя по баллам
+        $rank = DB::table('users')
+            ->where('points_balance', '>', $user->points_balance)
+            ->count() + 1;
+
+        $top100Rank = $user->points_balance >= 50000 && $rank <= 100 ? $rank : 0;
+
+        // Поиск с 4+ фильтрами (из таблицы user_advanced_searches)
+        $advancedFilterSearchCount = (int) DB::table('user_advanced_searches')
+            ->where('user_id', $userId)
+            ->count();
+
         $metrics = [
             'library_count' => $libraryCount,
             'orders_count' => (int) $ordersStats->count,
@@ -125,9 +212,55 @@ class GamificationController extends Controller
             'reviews_today' => (int) $reviewsStats->today_count,
             'favorites_today' => $favoritesToday,
             'points_spent_today' => (int) ($ordersStats->spent_total ?? 0),
+            'high_rated_reviews_count' => $highRatedReviewsCount,
+            'high_rated_reviews_today' => $highRatedReviewsToday,
+            'session_minutes_today' => $sessionMinutesToday,
+            'total_points_flow' => $totalPointsFlow,
+            'news_read_count' => $newsReadCount,
+            'categories_visited_count' => $categoriesVisitedCount,
+            'favorites_indie_count' => $favoritesIndieCount,
+            'daily_streak' => $dailyStreak,
+            'advanced_filter_search_count' => $advancedFilterSearchCount,
+            'top100_rank' => $top100Rank,
         ];
 
         return $metrics;
+    }
+
+    private function computeDailyStreak(int $userId): int
+    {
+        // Берём все дни, когда пользователь выполнил хотя бы одно задание
+        $dates = DB::table('user_daily_quests')
+            ->where('user_id', $userId)
+            ->selectRaw('DISTINCT quest_date')
+            ->orderByDesc('quest_date')
+            ->pluck('quest_date')
+            ->toArray();
+
+        if (empty($dates)) return 0;
+
+        $streak = 1;
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+
+        // Стрека считается только если последнее выполнение было сегодня или вчера
+        $lastDate = $dates[0];
+        if ($lastDate !== $today && $lastDate !== $yesterday) {
+            return 0;
+        }
+
+        for ($i = 1; $i < count($dates); $i++) {
+            $prev = new \Carbon\Carbon($dates[$i - 1]);
+            $curr = new \Carbon\Carbon($dates[$i]);
+
+            if ($prev->diffInDays($curr) === 1) {
+                $streak++;
+            } else {
+                break;
+            }
+        }
+
+        return $streak;
     }
 
     public function dailyQuests(Request $request)
@@ -229,7 +362,6 @@ class GamificationController extends Controller
         $metrics = $this->userMetrics($user);
         $userId = $user->id;
 
-        // Все достижения (активные) — и выполненные, и нет, и заклеймленные
         $achievementsData = DB::table('achievements')
             ->where('is_active', true)
             ->orderBy('id')
@@ -283,10 +415,6 @@ class GamificationController extends Controller
         return response()->json($achievements);
     }
 
-    /**
-     * Единый эндпоинт: возвращает и квесты, и достижения за один запрос.
-     * Это сокращает количество HTTP-запросов и cold starts на Vercel вдвое.
-     */
     public function all(Request $request)
     {
         $this->ensureSeeded();
@@ -441,5 +569,63 @@ class GamificationController extends Controller
             'reward_points' => (int) $achievement->reward_points,
             'reward_product_id' => $achievement->reward_product_id ? (int) $achievement->reward_product_id : null,
         ]);
+    }
+
+    /**
+     * Сохранить время сессии.
+     */
+    public function pingSession(Request $request)
+    {
+        $user = $request->user();
+        $today = now()->toDateString();
+
+        // Используем INSERT ... ON CONFLICT для upsert
+        DB::table('user_sessions')->updateOrInsert(
+            ['user_id' => $user->id, 'date' => $today],
+            [
+                'minutes' => DB::raw('minutes + 1'),
+                'updated_at' => now(),
+            ]
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Отметить новость как прочитанную.
+     */
+    public function readNews(Request $request, int $newsId)
+    {
+        $user = $request->user();
+
+        DB::table('user_news_reads')->updateOrInsert(
+            ['user_id' => $user->id, 'news_id' => $newsId],
+            ['read_at' => now(), 'created_at' => now(), 'updated_at' => now()]
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Зафиксировать расширенный поиск (4+ фильтров).
+     */
+    public function logAdvancedSearch(Request $request)
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'filters_count' => 'required|integer|min:1',
+        ]);
+
+        if ($request->filters_count >= 4) {
+            DB::table('user_advanced_searches')->insert([
+                'user_id' => $user->id,
+                'filters_count' => $request->filters_count,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return response()->json(['ok' => true]);
     }
 }

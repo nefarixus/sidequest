@@ -12,13 +12,14 @@ const state = reactive({
   _loadedAt: 0,
 });
 
+let pingInterval = null;
+
 const CACHE_TTL = 60000; // 1 минута кэша
 
 async function loadAll(force = false) {
   const auth = useAuth();
   const now = Date.now();
 
-  // Если данные уже загружены и не устарели, и не force — пропускаем
   if (!force && state._loadedAt > 0 && (now - state._loadedAt) < CACHE_TTL) {
     return;
   }
@@ -32,7 +33,6 @@ async function loadAll(force = false) {
 
   state.loading = true;
   try {
-    // Единый запрос вместо двух — меньше cold starts на Vercel
     const res = await apiGet('/api/gamification/all');
     if (res.ok) {
       const data = await res.json();
@@ -83,11 +83,54 @@ async function claimAchievement(id) {
   }
 }
 
+/**
+ * Пинг сессии каждую минуту — увеличивает счётчик времени на сайте.
+ */
+function startPing() {
+  const auth = useAuth();
+  if (!auth.isLoggedIn.value) return;
+
+  // Немедленно отправляем первый пинг
+  apiPost('/api/gamification/ping-session').catch(() => {});
+
+  // Затем каждую минуту
+  pingInterval = setInterval(() => {
+    if (!auth.isLoggedIn.value) {
+      stopPing();
+      return;
+    }
+    apiPost('/api/gamification/ping-session').catch(() => {});
+  }, 60000);
+}
+
+function stopPing() {
+  if (pingInterval) {
+    clearInterval(pingInterval);
+    pingInterval = null;
+  }
+}
+
+/**
+ * Зафиксировать расширенный поиск (4+ фильтров).
+ */
+async function logAdvancedSearch(filtersCount) {
+  if (filtersCount >= 4) {
+    try {
+      await apiPost('/api/gamification/log-advanced-search', { filters_count: filtersCount });
+    } catch {
+      // silent
+    }
+  }
+}
+
 export function useGamification() {
   return {
     ...toRefs(state),
     loadAll,
     claimDailyQuest,
     claimAchievement,
+    startPing,
+    stopPing,
+    logAdvancedSearch,
   };
 }

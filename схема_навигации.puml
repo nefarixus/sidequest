@@ -1,0 +1,97 @@
+@startuml
+!define RECTANGLE class
+
+skinparam backgroundColor #121212
+skinparam rectangleBackgroundColor #1a1a1a
+skinparam rectangleBorderColor #f9fafb
+skinparam rectangleBorderThickness 2
+skinparam defaultTextColor #f9fafb
+skinparam arrowColor #fbbf24
+skinparam arrowThickness 2
+skinparam packageBackgroundColor #0f0f0f
+skinparam packageBorderColor #333
+
+title "Схема навигации маркетплейса SideQuest"
+
+rectangle "Авторизация\n/login" as LOGIN
+rectangle "Регистрация\n/register" as REGISTER
+
+rectangle "Главная страница\n/" as HOME
+
+rectangle "Каталог\n/catalog" as CATALOG
+rectangle "Категория\n/category/:slug" as CATEGORY
+rectangle "Товар\n/product/:id" as PRODUCT
+rectangle "Поиск\n/search" as SEARCH
+rectangle "Популярное\n/popular" as POPULAR
+rectangle "Новости\n/news" as NEWS
+
+rectangle "Библиотека\n/library" as LIBRARY
+rectangle "Оформление\n/checkout/:id" as CHECKOUT
+rectangle "Профиль\n/profile" as PROFILE
+rectangle "Уведомления\n/notifications" as NOTIF
+rectangle "Ежедневные задания\n/daily-quests" as QUESTS
+rectangle "Достижения\n/achievements" as ACHIEVE
+
+rectangle "Админ-панель\n/admin" as ADMIN
+
+' Потоки авторизации
+LOGIN --> HOME
+REGISTER --> HOME
+HOME -up-> LOGIN
+HOME -up-> REGISTER
+
+' Основная навигация с главной
+HOME --> CATALOG
+HOME --> CATEGORY
+HOME --> PRODUCT
+HOME --> POPULAR
+HOME --> NEWS
+HOME --> SEARCH
+
+' Пользовательские разделы
+HOME --> LIBRARY
+HOME --> PROFILE
+HOME --> NOTIF
+HOME --> QUESTS
+HOME --> ACHIEVE
+HOME --> CHECKOUT
+
+' Взаимосвязи между страницами
+CATALOG --> PRODUCT : "клик по карточке"
+CATALOG --> CATEGORY : "выбор категории"
+PRODUCT --> CHECKOUT : "оформить"
+PRODUCT --> CATALOG : "похожие товары"
+SEARCH --> PRODUCT : "клик по результату"
+NEWS --> HOME : "назад"
+POPULAR --> PRODUCT : "клик по карточке"
+
+' Администратор
+ADMIN --> CATALOG : "управление\nтоварами"
+ADMIN -up-> HOME
+
+' Боковое меню (доступно со всех страниц)
+package "Боковое меню (сайдбар)" {
+  rectangle "Логотип + Поиск" as SIDEBAR
+  rectangle "Навигация" as NAV
+  rectangle "Избранное" as FAV
+  rectangle "Профиль / Войти" as AUTH
+}
+
+SIDEBAR --> HOME
+SIDEBAR --> SEARCH
+NAV --> HOME
+NAV --> SEARCH
+NAV --> NEWS
+NAV --> CATALOG
+NAV --> POPULAR
+NAV --> LIBRARY
+NAV --> QUESTS
+NAV --> ACHIEVE
+FAV --> PRODUCT : "клик по\nизбранному"
+AUTH --> LOGIN
+AUTH --> REGISTER
+AUTH --> PROFILE
+AUTH --> NOTIF
+AUTH --> ADMIN
+
+@enduml

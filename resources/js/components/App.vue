@@ -190,6 +190,7 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import ToastContainer from './ToastContainer.vue';
 import { useFavorites } from '../stores/favorites';
+import { useGamification } from '../stores/gamification';
 import { apiGet } from '../utils/api';
 
 const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites } = useFavorites();
@@ -296,8 +297,10 @@ watch(isLoggedIn, (val) => {
     favoritesOpen.value = false;
     hasClaimableDaily.value = false;
     hasClaimableAchievements.value = false;
+    stopPing();
   } else {
     loadFavorites();
+    startPing();
   }
   refreshIndicators();
 });
@@ -319,9 +322,14 @@ const applyViewportZoom = () => {
   }
 };
 
+const { startPing, stopPing } = useGamification();
+
 onMounted(() => {
   checkAuth();
-  if (isLoggedIn.value) loadFavorites();
+  if (isLoggedIn.value) {
+    loadFavorites();
+    startPing();
+  }
   refreshIndicators();
   applyViewportZoom();
   window.addEventListener('resize', applyViewportZoom);
@@ -330,6 +338,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('resize', applyViewportZoom);
   document.documentElement.style.zoom = '1';
+  stopPing();
 });
 </script>
 

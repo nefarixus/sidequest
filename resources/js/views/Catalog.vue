@@ -73,6 +73,9 @@
 import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet } from '../utils/api';
+import { useGamification } from '../stores/gamification';
+
+const { logAdvancedSearch } = useGamification();
 
 const products = ref<any[]>([]);
 const tags = ref<any[]>([]);
@@ -99,6 +102,11 @@ const fetchProducts = async () => {
     
     if (params.length > 0) {
       url += params.join('&');
+    }
+
+    // Логируем расширенный поиск (сортировка + тег + категория = 3+ фильтра)
+    if (params.length >= 3) {
+      logAdvancedSearch(params.length);
     }
 
     const res = await apiGet(url);

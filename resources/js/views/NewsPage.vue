@@ -42,11 +42,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { apiGet } from '../utils/api';
+import { apiGet, apiPost } from '../utils/api';
+import { useAuth } from '../stores/auth';
 
 const news = ref<any[]>([]);
 const loading = ref(true);
 const expandedItems = ref<Record<number, boolean>>({});
+const { isLoggedIn } = useAuth();
 
 const fetchNews = async () => {
   try {
@@ -72,8 +74,24 @@ const formatDate = (d: string) => {
 };
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
+const markAsRead = async (id: number) => {
+  // Отмечаем на сервере через API
+  if (isLoggedIn.value) {
+    try {
+      await apiPost(`/api/gamification/news/${id}/read`);
+    } catch {
+      // silent
+    }
+  }
+};
+
 const toggleExpand = (id: number) => {
-  expandedItems.value[id] = !expandedItems.value[id];
+  const wasCollapsed = !expandedItems.value[id];
+  expandedItems.value[id] = wasCollapsed;
+  // Отмечаем как прочитанную при первом разворачивании
+  if (wasCollapsed) {
+    markAsRead(id);
+  }
 };
 
 const markNewsAsRead = () => {

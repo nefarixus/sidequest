@@ -85,6 +85,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/gamification/daily-quests/{id}/claim', [GamificationController::class, 'claimDailyQuest']);
     Route::get('/gamification/achievements', [GamificationController::class, 'achievements']);
     Route::post('/gamification/achievements/{id}/claim', [GamificationController::class, 'claimAchievement']);
+    Route::post('/gamification/ping-session', [GamificationController::class, 'pingSession']);
+    Route::post('/gamification/news/{id}/read', [GamificationController::class, 'readNews']);
+    Route::post('/gamification/log-advanced-search', [GamificationController::class, 'logAdvancedSearch']);
 
     // Admin routes
     Route::prefix('admin')->group(function () {
