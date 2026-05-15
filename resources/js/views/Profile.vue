@@ -35,10 +35,6 @@
             <span class="profile-stat-label">Баллы</span>
             <span class="profile-stat-value">{{ formatPoints(user.points_balance || 0) }}</span>
           </div>
-          <div class="profile-stat-card">
-            <span class="profile-stat-label">Заказов</span>
-            <span class="profile-stat-value">{{ orders.length }}</span>
-          </div>
         </div>
       </div>
     </div>
