@@ -307,7 +307,7 @@ const products = ref<any[]>([]);
 const loading = ref(true);
 const userLibrary = ref<number[]>([]);
 const addingToLibrary = ref<Record<number, boolean>>({});
-const { isLoggedIn, checkAuth } = useAuth();
+const { isLoggedIn } = useAuth();
 const router = useRouter();
 
 // ===================== Кеш продуктов =====================
@@ -517,7 +517,7 @@ onMounted(() => {
   // Запускаем ВСЁ параллельно — не ждём друг друга
   Promise.all([
     fetchProducts(),
-    checkAuth().then(() => fetchUserLibrary()),
+    fetchUserLibrary(),
   ]);
 });
 </script>

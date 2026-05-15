@@ -14,6 +14,26 @@ const isAdmin = computed(() => userRole.value === 'admin');
 
 let _authPromise: Promise<void> | null = null;
 
+function hydrateFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const token = getBearerToken();
+    if (!raw || !token) return;
+
+    const data = JSON.parse(raw);
+    isLoggedIn.value = true;
+    userLogin.value = data.login || '';
+    userEmail.value = data.email || '';
+    userRole.value = data.role || '';
+    userId.value = data.id ?? null;
+    pointsBalance.value = Number(data.points_balance ?? 0);
+  } catch {
+    // ignore
+  }
+}
+
+hydrateFromStorage();
+
 export const setUser = (userData: any, token?: string | null) => {
   isLoggedIn.value = true;
   userLogin.value = userData.login || '';
@@ -22,9 +42,8 @@ export const setUser = (userData: any, token?: string | null) => {
   userId.value = userData.id ?? null;
   pointsBalance.value = Number(userData.points_balance ?? 0);
 
-  if (token) {
-    setBearerToken(token);
-  }
+  const t = token ?? getBearerToken();
+  if (t) setBearerToken(t);
 
   localStorage.setItem(
     STORAGE_KEY,
@@ -49,28 +68,34 @@ const _clearUser = () => {
   clearBearerToken();
 };
 
-const _hasAuthCache = (): boolean => {
-  try {
-    return Boolean(localStorage.getItem(STORAGE_KEY)) && Boolean(getBearerToken());
-  } catch {
-    return false;
-  }
-};
-
 export const checkAuth = (): Promise<void> => {
-  if (!_hasAuthCache()) {
+  const token = getBearerToken();
+  if (!token) {
     _clearUser();
     return Promise.resolve();
   }
 
   if (_authPromise) return _authPromise;
 
-  _authPromise = apiGet('/api/user')
-    .then((response) => {
-      if (response.ok) return response.json().then((u) => setUser(u));
+  const verify = async (attempt = 0): Promise<void> => {
+    const response = await apiGet('/api/user');
+    if (response.ok) {
+      await response.json().then((u) => setUser(u, token));
+      return;
+    }
+    if (response.status === 401 && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 350));
+      return verify(attempt + 1);
+    }
+    if (response.status === 401) {
       _clearUser();
+    }
+  };
+
+  _authPromise = verify()
+    .catch(() => {
+      // сеть — не выкидываем, остаёмся на кэше
     })
-    .catch(() => _clearUser())
     .finally(() => {
       _authPromise = null;
     });
@@ -78,21 +103,19 @@ export const checkAuth = (): Promise<void> => {
   return _authPromise;
 };
 
+/** Не разлогинивает при 401 — иначе «тихий» вылет при смене страницы */
 export const refreshPointsBalance = async (): Promise<void> => {
-  if (!isLoggedIn.value || !getBearerToken()) return;
+  if (!getBearerToken()) return;
   try {
     const response = await apiGet('/api/user');
-    if (response.ok) {
-      const user = await response.json();
-      pointsBalance.value = Number(user.points_balance ?? 0);
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
-        data.points_balance = pointsBalance.value;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      }
-    } else if (response.status === 401) {
-      _clearUser();
+    if (!response.ok) return;
+
+    const user = await response.json();
+    pointsBalance.value = Number(user.points_balance ?? 0);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      setUser({ ...data, points_balance: pointsBalance.value }, getBearerToken());
     }
   } catch {
     // silent

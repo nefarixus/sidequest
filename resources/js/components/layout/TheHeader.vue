@@ -70,21 +70,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAuth } from '../../stores/auth';
 
 const router = useRouter();
-const { isLoggedIn, userLogin, isAdmin, checkAuth, logout } = useAuth();
+const { isLoggedIn, userLogin, isAdmin, logout } = useAuth();
 
 const handleLogout = async () => {
   await logout();
   router.push('/login');
 };
 
-onMounted(() => {
-  checkAuth();
-});
 </script>
 
 <style scoped>
