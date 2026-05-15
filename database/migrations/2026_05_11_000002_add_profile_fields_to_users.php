@@ -9,8 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('avatar')->nullable()->after('vk_id');
-            $table->text('bio')->nullable()->after('avatar');
+            if (! Schema::hasColumn('users', 'avatar')) {
+                $table->string('avatar')->nullable()->after('vk_id');
+            }
+            if (! Schema::hasColumn('users', 'bio')) {
+                $table->text('bio')->nullable()->after('avatar');
+            }
         });
     }
 

@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('filters')) {
+            return;
+        }
+
         // Создаем таблицу для фильтров
         Schema::create('filters', function (Blueprint $table) {
             $table->id();

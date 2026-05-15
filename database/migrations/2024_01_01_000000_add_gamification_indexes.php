@@ -8,55 +8,55 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('user_products', function (Blueprint $table) {
-            $table->index(['user_id', 'created_at']);
-        });
+        if (Schema::hasTable('user_products')) {
+            Schema::table('user_products', function (Blueprint $table) {
+                $table->index(['user_id', 'created_at']);
+            });
+        }
 
-        Schema::table('orders', function (Blueprint $table) {
-            $table->index(['user_id', 'created_at']);
-        });
+        if (Schema::hasTable('orders')) {
+            Schema::table('orders', function (Blueprint $table) {
+                $table->index(['user_id', 'created_at']);
+            });
+        }
 
-        Schema::table('reviews', function (Blueprint $table) {
-            $table->index(['user_id', 'created_at']);
-        });
+        if (Schema::hasTable('reviews')) {
+            Schema::table('reviews', function (Blueprint $table) {
+                $table->index(['user_id', 'created_at']);
+            });
+        }
 
-        Schema::table('favorites', function (Blueprint $table) {
-            $table->index(['user_id', 'created_at']);
-        });
-
-        Schema::table('user_daily_quests', function (Blueprint $table) {
-            $table->index(['user_id', 'daily_quest_id', 'quest_date']);
-        });
-
-        Schema::table('user_achievements', function (Blueprint $table) {
-            $table->index(['user_id', 'achievement_id']);
-        });
+        if (Schema::hasTable('favorites')) {
+            Schema::table('favorites', function (Blueprint $table) {
+                $table->index(['user_id', 'created_at']);
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('user_products', function (Blueprint $table) {
-            $table->dropIndex(['user_id', 'created_at']);
-        });
+        if (Schema::hasTable('user_products')) {
+            Schema::table('user_products', function (Blueprint $table) {
+                $table->dropIndex(['user_id', 'created_at']);
+            });
+        }
 
-        Schema::table('orders', function (Blueprint $table) {
-            $table->dropIndex(['user_id', 'created_at']);
-        });
+        if (Schema::hasTable('orders')) {
+            Schema::table('orders', function (Blueprint $table) {
+                $table->dropIndex(['user_id', 'created_at']);
+            });
+        }
 
-        Schema::table('reviews', function (Blueprint $table) {
-            $table->dropIndex(['user_id', 'created_at']);
-        });
+        if (Schema::hasTable('reviews')) {
+            Schema::table('reviews', function (Blueprint $table) {
+                $table->dropIndex(['user_id', 'created_at']);
+            });
+        }
 
-        Schema::table('favorites', function (Blueprint $table) {
-            $table->dropIndex(['user_id', 'created_at']);
-        });
-
-        Schema::table('user_daily_quests', function (Blueprint $table) {
-            $table->dropIndex(['user_id', 'daily_quest_id', 'quest_date']);
-        });
-
-        Schema::table('user_achievements', function (Blueprint $table) {
-            $table->dropIndex(['user_id', 'achievement_id']);
-        });
+        if (Schema::hasTable('favorites')) {
+            Schema::table('favorites', function (Blueprint $table) {
+                $table->dropIndex(['user_id', 'created_at']);
+            });
+        }
     }
 };

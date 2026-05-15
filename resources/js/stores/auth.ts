@@ -57,25 +57,45 @@ const _loadFromStorage = (): boolean => {
 };
 
 export const checkAuth = (): Promise<void> => {
-  if (_authPromise) return _authPromise;
-
   _loadFromStorage();
 
-  const hadStoredSession = isLoggedIn.value;
-
-  if (!hadStoredSession) {
-    _authPromise = Promise.resolve();
-    return _authPromise;
+  if (!isLoggedIn.value) {
+    return Promise.resolve();
   }
+
+  if (_authPromise) return _authPromise;
 
   _authPromise = apiGet('/api/user')
     .then(response => {
       if (response.ok) return response.json().then(setUser);
-      else _clearUser();
+      _clearUser();
     })
-    .catch(() => _clearUser());
+    .catch(() => _clearUser())
+    .finally(() => {
+      _authPromise = null;
+    });
 
-  return Promise.resolve();
+  return _authPromise;
+};
+
+/** Обновить баланс баллов с сервера (после покупки, награды и т.д.) */
+export const refreshPointsBalance = async (): Promise<void> => {
+  if (!isLoggedIn.value) return;
+  try {
+    const response = await apiGet('/api/user');
+    if (response.ok) {
+      const user = await response.json();
+      pointsBalance.value = Number(user.points_balance ?? 0);
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        data.points_balance = pointsBalance.value;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      }
+    }
+  } catch {
+    // silent
+  }
 };
 
 export const logout = async () => {
@@ -87,5 +107,17 @@ export const logout = async () => {
 };
 
 export function useAuth() {
-  return { isLoggedIn, userLogin, userEmail, userRole, userId, pointsBalance, isAdmin, checkAuth, logout, setUser };
+  return {
+    isLoggedIn,
+    userLogin,
+    userEmail,
+    userRole,
+    userId,
+    pointsBalance,
+    isAdmin,
+    checkAuth,
+    refreshPointsBalance,
+    logout,
+    setUser,
+  };
 }

@@ -55,7 +55,7 @@ async function claimDailyQuest(id) {
     if (res.ok) {
       toast.success(data.message || 'Награда получена');
       const auth = useAuth();
-      await auth.checkAuth();
+      await auth.refreshPointsBalance();
       await loadAll(true);
     } else {
       toast.error(data.message || 'Не удалось получить награду');
@@ -73,7 +73,7 @@ async function claimAchievement(id) {
     if (res.ok) {
       toast.success(data.message || 'Награда получена');
       const auth = useAuth();
-      await auth.checkAuth();
+      await auth.refreshPointsBalance();
       await loadAll(true);
     } else {
       toast.error(data.message || 'Не удалось получить награду');

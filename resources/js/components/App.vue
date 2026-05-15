@@ -209,7 +209,7 @@ const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites 
 const router = useRouter();
 const searchQuery = ref('');
 
-const { isLoggedIn, userLogin, isAdmin, pointsBalance, checkAuth, logout } = useAuth();
+const { isLoggedIn, userLogin, isAdmin, pointsBalance, checkAuth, refreshPointsBalance, logout } = useAuth();
 const toast = useToast();
 const route = useRoute();
 
@@ -362,6 +362,7 @@ watch(isLoggedIn, (val) => {
 
 watch(() => route.path, () => {
   refreshIndicators();
+  if (isLoggedIn.value) refreshPointsBalance();
 });
 
 const DESIGN_WIDTH = 1920;

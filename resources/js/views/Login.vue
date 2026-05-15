@@ -39,7 +39,7 @@
             <a href="#" class="social-btn">
               <img src="/images/flowbite_google-solid.png" alt="Google">
             </a>
-            <a href="/api/auth/vk" class="social-btn social-btn-vk" title="Войти через ВКонтакте">
+            <a :href="vkAuthUrl" class="social-btn social-btn-vk" title="Войти через ВКонтакте">
               <span class="vk-icon">VK</span>
             </a>
           </div>
@@ -60,6 +60,9 @@ import { useRouter, useRoute, RouterLink } from 'vue-router';
 import { apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
+import { apiUrl } from '../utils/apiBase';
+
+const vkAuthUrl = apiUrl('/api/auth/vk');
 
 const router = useRouter();
 const route = useRoute();
@@ -71,7 +74,7 @@ const registered = ref(false);
 const vkSuccess = ref(false);
 const vkLogin = ref('');
 
-const { setUser } = useAuth();
+const { setUser, checkAuth } = useAuth();
 const toast = useToast();
 
 onMounted(() => {
@@ -81,9 +84,10 @@ onMounted(() => {
     vkLogin.value = String(route.query.login || '');
     const role = String(route.query.role || 'user');
     vkSuccess.value = true;
-    setUser({ login: vkLogin.value, role });
-    toast.success(`Добро пожаловать, ${vkLogin.value}!`);
-    setTimeout(() => router.replace('/'), 1800);
+    checkAuth().then(() => {
+      toast.success(`Добро пожаловать, ${vkLogin.value}!`);
+      setTimeout(() => router.replace('/'), 1800);
+    });
   }
 
   if (route.query.error === 'vk_failed') {

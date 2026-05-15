@@ -1,3 +1,5 @@
+import { apiUrl } from './apiBase';
+
 /**
  * Resolve product/news cover reference to a browser-loadable URL.
  * Supports static files (/images/foo.jpg), API blobs (blob:42), and legacy data URIs.
@@ -12,7 +14,7 @@ export function imgSrc(img) {
     return img;
   }
   if (img.startsWith('blob:')) {
-    return `/api/images/${img.slice(5)}`;
+    return apiUrl(`/api/images/${img.slice(5)}`);
   }
   return `/images/${img}`;
 }

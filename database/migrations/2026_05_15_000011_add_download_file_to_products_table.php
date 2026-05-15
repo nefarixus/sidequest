@@ -9,8 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->string('download_file', 64)->nullable()->after('img');
-            $table->string('download_name', 255)->nullable()->after('download_file');
+            if (! Schema::hasColumn('products', 'download_file')) {
+                $table->string('download_file', 64)->nullable()->after('img');
+            }
+            if (! Schema::hasColumn('products', 'download_name')) {
+                $table->string('download_name', 255)->nullable()->after('download_file');
+            }
         });
     }
 

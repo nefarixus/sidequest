@@ -27,17 +27,23 @@
                 <link rel="stylesheet" href="/styles/style.css">
 
                 @php
-                    // Read manifest.json manually to inject correct hashed asset paths
                     $manifestPath = public_path('build/manifest.json');
-                    $manifest = file_exists($manifestPath) ? json_decode(file_get_contents($manifestPath), true) : null;
-                    
-                    $appJs = $manifest ? ($manifest['resources/js/app.js']['file'] ?? '') : '';
+                    $manifest = (is_file($manifestPath))
+                        ? json_decode((string) file_get_contents($manifestPath), true)
+                        : null;
+
+                    $appJs = $manifest['resources/js/app.js']['file'] ?? '';
+                    $appCss = $manifest['resources/js/app.js']['css'][0] ?? '';
                     $vendorJs = '';
-                    if ($manifest && isset($manifest['_vendor.BvnCeHY0.js'])) {
-                        $vendorJs = $manifest['_vendor.BvnCeHY0.js']['file'] ?? '';
+                    if (is_array($manifest)) {
+                        foreach ($manifest as $key => $entry) {
+                            if (is_string($key) && str_starts_with($key, '_vendor.') && ! empty($entry['file'])) {
+                                $vendorJs = $entry['file'];
+                                break;
+                            }
+                        }
                     }
-                    $appCss = $manifest ? ($manifest['resources/js/app.js']['css'][0] ?? '') : '';
-                    $cacheBuster = filemtime($manifestPath ?: __FILE__);
+                    $cacheBuster = is_file($manifestPath) ? filemtime($manifestPath) : time();
                 @endphp
 
                 <!-- Preload hashed assets -->

@@ -38,6 +38,12 @@ if ($storagePath) {
     $app = new Illuminate\Foundation\Application(
         getenv('APP_BASE_PATH') ?: ($_ENV['APP_BASE_PATH'] ?? dirname(__DIR__))
     );
+
+    // Beget: document root is public_html/, not Laravel's public/
+    $publicHtml = $app->basePath('public_html');
+    if (is_dir($publicHtml)) {
+        $app->usePublicPath($publicHtml);
+    }
 }
 
 /*

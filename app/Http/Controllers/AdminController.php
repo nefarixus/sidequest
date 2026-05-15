@@ -69,7 +69,7 @@ class AdminController extends Controller
         $request->validate([
             'name'        => 'required|string|max:255',
             'description' => 'nullable|string',
-            'price'       => 'required|numeric|min:0',
+            'price'       => 'required|integer|min:0',
             'category_id' => 'nullable|exists:categories,id',
             'tag_ids'     => 'nullable|array',
             'tag_ids.*'   => 'exists:tags,id',
@@ -77,9 +77,9 @@ class AdminController extends Controller
             'download_file'  => 'nullable|file|mimes:exe,zip,rar,7z|max:512000',
         ], [
             'name.required'     => 'Укажите название товара.',
-            'price.required'    => 'Укажите цену.',
-            'price.numeric'     => 'Цена должна быть числом.',
-            'price.min'         => 'Цена не может быть отрицательной.',
+            'price.required'    => 'Укажите стоимость в баллах.',
+            'price.integer'     => 'Стоимость должна быть целым числом баллов.',
+            'price.min'         => 'Стоимость не может быть отрицательной.',
             'img_file.required' => 'Выберите файл обложки.',
             'img_file.image'    => 'Файл должен быть изображением.',
             'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
@@ -99,7 +99,7 @@ class AdminController extends Controller
         $product = Product::create([
             'name'          => $request->input('name'),
             'description'   => $request->input('description') ?: null,
-            'price'         => round((float) $request->input('price'), 2),
+            'price'         => max(0, (int) $request->input('price')),
             'img'           => ImageStorage::storeFromUpload($request->file('img_file')),
             'download_file' => $downloadRef,
             'download_name' => $downloadName,

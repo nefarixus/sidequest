@@ -45,8 +45,8 @@
             <label for="adm-desc">Описание</label>
             <textarea id="adm-desc" v-model="form.description" placeholder="Необязательно"></textarea>
 
-            <label for="adm-price">Цена (₽), 0 = бесплатно</label>
-            <input id="adm-price" v-model="form.price" type="number" min="0" step="0.01" required>
+            <label for="adm-price">Стоимость (баллы), 0 = бесплатно</label>
+            <input id="adm-price" v-model.number="form.price" type="number" min="0" step="1" required>
 
             <label for="adm-category">Категория</label>
             <select id="adm-category" v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;">
@@ -101,7 +101,7 @@
         <div v-if="loadingProducts" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table">
           <thead><tr>
-            <th>ID</th><th>Обложка</th><th>Название</th><th>Категория</th><th>Цена</th><th>Рейтинг</th><th>Статус</th><th>Действия</th>
+            <th>ID</th><th>Обложка</th><th>Название</th><th>Категория</th><th>Баллы</th><th>Рейтинг</th><th>Статус</th><th>Действия</th>
           </tr></thead>
           <tbody>
             <tr v-for="p in products" :key="p.id" :class="{ 'adm-row-deleted': p.deleted_at }">
@@ -109,7 +109,7 @@
               <td><img :src="imgSrc(p.img)" :alt="p.name" class="adm-thumb" @error="onImgError"></td>
               <td>{{ p.name }}</td>
               <td class="adm-filename">{{ p.category_names?.join(', ') || '—' }}</td>
-              <td>{{ p.price > 0 ? formatPrice(p.price) + ' ₽' : 'Бесплатно' }}</td>
+              <td>{{ p.price > 0 ? formatPoints(p.price) + ' баллов' : 'Бесплатно' }}</td>
               <td>{{ p.rating > 0 ? Number(p.rating).toFixed(1) : '—' }}</td>
               <td>
                 <span v-if="p.deleted_at" class="adm-badge adm-badge-deleted">Удалён</span>
@@ -476,8 +476,8 @@ const productFilter = ref({ search: '', status: '', sort: 'id_desc' });
 const activeProducts = computed(() => products.value.filter(p => !p.deleted_at));
 const deletedProducts = computed(() => products.value.filter(p => p.deleted_at));
 
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price);
+const formatPoints = (price: number) =>
+  new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(price || 0);
 
 const onFileChange = (e: Event) => {
   const input = e.target as HTMLInputElement;

@@ -65,7 +65,22 @@ return [
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DATABASE_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
+            // Beget и др. shared-хостинги часто без IPv6: db.*.supabase.co резолвится в IPv6 → Network is unreachable.
+            // DB_RESOLVE_IPV4=true или Session pooler (см. deploy/beget/SUPABASE-С-BEGET.md).
+            'host' => (static function (): string {
+                $host = env('DB_HOST', '127.0.0.1');
+                if (filter_var($host, FILTER_VALIDATE_IP)) {
+                    return $host;
+                }
+                if (filter_var(env('DB_RESOLVE_IPV4', false), FILTER_VALIDATE_BOOLEAN)) {
+                    $ipv4 = gethostbyname($host);
+                    if ($ipv4 !== $host) {
+                        return $ipv4;
+                    }
+                }
+
+                return $host;
+            })(),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'forge'),
             'username' => env('DB_USERNAME', 'forge'),
@@ -74,7 +89,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => 'prefer',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
         'sqlsrv' => [

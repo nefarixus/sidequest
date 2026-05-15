@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('daily_quests')) {
+            return;
+        }
+
         Schema::create('daily_quests', function (Blueprint $table) {
             $table->id();
             $table->string('code')->unique();
@@ -50,6 +54,14 @@ return new class extends Migration
             $table->timestamp('claimed_at')->nullable();
             $table->timestamps();
             $table->unique(['user_id', 'achievement_id']);
+        });
+
+        Schema::table('user_daily_quests', function (Blueprint $table) {
+            $table->index(['user_id', 'daily_quest_id', 'quest_date']);
+        });
+
+        Schema::table('user_achievements', function (Blueprint $table) {
+            $table->index(['user_id', 'achievement_id']);
         });
     }
 

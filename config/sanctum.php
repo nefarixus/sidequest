@@ -15,7 +15,17 @@ return [
     |
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', 'localhost,localhost:5173,127.0.0.1,127.0.0.1:5173,127.0.0.1:8000,localhost:8000')),
+    'stateful' => array_values(array_filter(array_map(static function (string $domain): ?string {
+        $domain = trim($domain);
+        if ($domain === '') {
+            return null;
+        }
+        // Только hostname: без https:// (иначе artisan: "Invalid URI: Host is malformed")
+        $domain = preg_replace('#^https?://#i', '', $domain);
+        $domain = rtrim($domain, '/');
+
+        return $domain !== '' ? $domain : null;
+    }, explode(',', env('SANCTUM_STATEFUL_DOMAINS', 'localhost,localhost:5173,127.0.0.1,127.0.0.1:5173,127.0.0.1:8000,localhost:8000'))))),
 
     /*
     |--------------------------------------------------------------------------

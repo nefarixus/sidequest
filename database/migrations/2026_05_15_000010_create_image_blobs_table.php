@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('image_blobs')) {
+            return;
+        }
+
         Schema::create('image_blobs', function (Blueprint $table) {
             $table->id();
             $table->string('mime_type', 64);

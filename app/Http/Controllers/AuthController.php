@@ -40,7 +40,8 @@ class AuthController extends Controller
                 'login' => $user->login,
                 'email' => $user->email,
                 'role' => $user->role,
-            ]
+                'points_balance' => (int) $user->points_balance,
+            ],
         ]);
     }
 
@@ -71,7 +72,8 @@ class AuthController extends Controller
                 'login' => $user->login,
                 'email' => $user->email,
                 'role' => $user->role,
-            ]
+                'points_balance' => (int) $user->fresh()->points_balance,
+            ],
         ], 201);
     }
 }

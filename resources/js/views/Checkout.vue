@@ -70,7 +70,7 @@ const paid = ref(false);
 const paidMessage = ref('');
 const error = ref('');
 
-const { isLoggedIn, checkAuth } = useAuth();
+const { isLoggedIn, refreshPointsBalance } = useAuth();
 const toast = useToast();
 
 const fetchProduct = async () => {
@@ -101,7 +101,7 @@ const completePayment = async () => {
       paid.value = true;
       paidMessage.value = data.message || 'Игра успешно получена за баллы.';
       toast.success('Игра получена за баллы!');
-      await checkAuth();
+      await refreshPointsBalance();
       setTimeout(() => router.push('/library'), 2000);
     } else {
       error.value = data.message || 'Ошибка при обработке платежа.';
