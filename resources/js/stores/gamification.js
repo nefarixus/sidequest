@@ -2,6 +2,7 @@ import { reactive, toRefs } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
 import { isCircuitOpen } from '../utils/apiCircuit';
 import { invalidateGetCache } from '../utils/apiQueue';
+import { getBearerToken } from '../utils/authToken';
 import { useAuth } from './auth';
 import { useToast } from './toast';
 
@@ -42,6 +43,10 @@ async function loadAll(force = false) {
     state.quests = [];
     state.achievements = [];
     state._loadedAt = now;
+    return { ok: false };
+  }
+
+  if (!getBearerToken()) {
     return { ok: false };
   }
 

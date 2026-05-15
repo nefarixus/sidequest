@@ -365,7 +365,7 @@ const loadAll = () => {
   reviewError.value = '';
   fetchProduct();
   fetchUserLibrary();
-  loadFavorites();
+  if (isLoggedIn.value) loadFavorites();
   fetchReviews();
   fetchSimilar();
 };

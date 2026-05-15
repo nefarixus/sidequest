@@ -292,6 +292,7 @@ const onSearchInput = () => {
 };
 
 const handleLogout = async () => {
+  clearLoggedInTimers();
   resetFavorites();
   favoritesOpen.value = false;
   await logout();
@@ -300,6 +301,7 @@ const handleLogout = async () => {
 };
 
 const toggleFavorites = () => {
+  if (!isLoggedIn.value) return;
   favoritesOpen.value = !favoritesOpen.value;
   if (favoritesOpen.value && favorites.value.length === 0) {
     loadFavorites();
@@ -311,6 +313,23 @@ const onFavImgError = (e: Event) => {
 };
 
 let refreshIndicatorsTimer: ReturnType<typeof setTimeout> | null = null;
+let favoritesLoadTimer: ReturnType<typeof setTimeout> | null = null;
+let gamificationLoadTimer: ReturnType<typeof setTimeout> | null = null;
+
+const clearLoggedInTimers = () => {
+  if (favoritesLoadTimer) {
+    clearTimeout(favoritesLoadTimer);
+    favoritesLoadTimer = null;
+  }
+  if (gamificationLoadTimer) {
+    clearTimeout(gamificationLoadTimer);
+    gamificationLoadTimer = null;
+  }
+  if (refreshIndicatorsTimer) {
+    clearTimeout(refreshIndicatorsTimer);
+    refreshIndicatorsTimer = null;
+  }
+};
 
 const { loadAll: loadGamification } = useGamification();
 
@@ -343,14 +362,21 @@ const scheduleRefreshIndicators = () => {
 
 watch(isLoggedIn, (val) => {
   if (!val) {
+    clearLoggedInTimers();
     resetFavorites();
     favoritesOpen.value = false;
     hasClaimableDaily.value = false;
     hasClaimableAchievements.value = false;
     stopPing();
   } else {
-    setTimeout(() => loadFavorites(), 3500);
-    setTimeout(() => scheduleRefreshIndicators(), 5500);
+    favoritesLoadTimer = setTimeout(() => {
+      favoritesLoadTimer = null;
+      if (isLoggedIn.value) loadFavorites();
+    }, 3500);
+    gamificationLoadTimer = setTimeout(() => {
+      gamificationLoadTimer = null;
+      if (isLoggedIn.value) scheduleRefreshIndicators();
+    }, 5500);
   }
 });
 
@@ -372,6 +398,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  clearLoggedInTimers();
   stopPing();
 });
 </script>
