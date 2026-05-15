@@ -33,7 +33,7 @@ $publicWithoutSession = [
 // CSRF (для Vercel SPA; /sanctum/csrf-cookie на Beget может давать 500 из-за web catch-all)
 Route::get('/csrf-cookie', [CsrfCookieController::class, 'show']);
 
-// Auth
+// Auth (CSRF отключён в VerifyCsrfToken для login/register)
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register', [AuthController::class, 'register']);
 

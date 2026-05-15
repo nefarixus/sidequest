@@ -113,7 +113,22 @@ async function fetchWithCsrfRetry(url, init, retried = false) {
   return response;
 }
 
+const AUTH_PATH = /^\/api\/(login|register)$/;
+
 export async function apiPost(url, data = {}) {
+  const path = url.replace(/\?.*$/, '');
+  if (AUTH_PATH.test(path)) {
+    return doFetch(apiUrl(url), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+  }
+
   return fetchWithCsrfRetry(url, {
     method: 'POST',
     headers: {

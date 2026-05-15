@@ -106,6 +106,12 @@ const login = async () => {
       password: password.value,
     });
 
+    if (response.status === 500) {
+      error.value =
+        'Ошибка сервера (500). Удалите cookies для сайта, залейте на Beget EncryptCookies.php и VerifyCsrfToken.php, redeploy Vercel.';
+      return;
+    }
+
     if (response.status === 502) {
       error.value =
         'API на Beget недоступен через Vercel (502). Откройте http://rxeltyi.beget.tech — если там работает, прокси с Vercel на Beget, скорее всего, блокируется.';
