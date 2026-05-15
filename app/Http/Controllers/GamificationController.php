@@ -137,7 +137,7 @@ class GamificationController extends Controller
             ->whereDate('created_at', $today)
             ->count();
 
-        // Избранное в категории "Инди / Экспериментальные" (category_id = 9 или slug = 'indie')
+        // Избранное в категории "Инди / Экспериментальные" (slug = 'indie')
         $indieCategoryId = (int) DB::table('categories')
             ->where('slug', 'indie')
             ->value('id');
@@ -145,19 +145,18 @@ class GamificationController extends Controller
         $favoritesIndieCount = 0;
         if ($indieCategoryId) {
             $favoritesIndieCount = (int) DB::table('favorites')
-                ->join('products', 'favorites.product_id', '=', 'products.id')
+                ->join('category_product', 'favorites.product_id', '=', 'category_product.product_id')
                 ->where('favorites.user_id', $userId)
-                ->where('products.category_id', $indieCategoryId)
+                ->where('category_product.category_id', $indieCategoryId)
                 ->count();
         }
 
-        // Посещённые категории (по товарам в библиотеке)
+        // Посещённые категории (по товарам в библиотеке, через category_product)
         $categoriesVisitedCount = (int) DB::table('user_products')
-            ->join('products', 'user_products.product_id', '=', 'products.id')
+            ->join('category_product', 'user_products.product_id', '=', 'category_product.product_id')
             ->where('user_products.user_id', $userId)
-            ->whereNotNull('products.category_id')
-            ->distinct('products.category_id')
-            ->count('products.category_id');
+            ->distinct('category_product.category_id')
+            ->count('category_product.category_id');
 
         // Прочитанные новости (из таблицы user_news_reads)
         try {
