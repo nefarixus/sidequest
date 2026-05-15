@@ -18,6 +18,10 @@ use App\Http\Controllers\GamificationController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\AdminGamificationController;
+use App\Http\Controllers\CsrfCookieController;
+
+// CSRF (для Vercel SPA; /sanctum/csrf-cookie на Beget может давать 500 из-за web catch-all)
+Route::get('/csrf-cookie', [CsrfCookieController::class, 'show']);
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
