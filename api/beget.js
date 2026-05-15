@@ -34,21 +34,6 @@ function upstreamUrl(target, path, query) {
   return url.toString();
 }
 
-/** Только сессия и CSRF — лишние куки дают 419 (старая сессия + новый XSRF) */
-const SESSION_COOKIE_PREFIXES = ['sidequest_session', 'laravel_session', 'XSRF-TOKEN'];
-
-function filterCookieHeader(cookieHeader) {
-  if (!cookieHeader || typeof cookieHeader !== 'string') return cookieHeader;
-  const parts = cookieHeader.split(';').map((p) => p.trim()).filter(Boolean);
-  const kept = parts.filter((part) => {
-    const name = part.split('=')[0]?.trim() || '';
-    return SESSION_COOKIE_PREFIXES.some(
-      (prefix) => name === prefix || name.startsWith(`${prefix}_`)
-    );
-  });
-  return kept.join('; ');
-}
-
 function forwardRequestHeaders(req) {
   const out = {
     'x-forwarded-proto': 'https',
@@ -65,24 +50,10 @@ function forwardRequestHeaders(req) {
     if (HOP_BY_HOP.has(lower)) continue;
     if (lower.startsWith('x-vercel')) continue;
     if (lower === 'x-forwarded-host') continue;
-    if (lower === 'cookie') {
-      const filtered = filterCookieHeader(
-        Array.isArray(value) ? value.join('; ') : value
-      );
-      if (filtered) out.cookie = filtered;
-      continue;
-    }
     if (typeof value === 'string') out[key] = value;
     else if (Array.isArray(value) && value.length) out[key] = value.join(', ');
   }
   return out;
-}
-
-function isSessionSetCookie(line) {
-  const name = (line.split('=')[0] || '').trim();
-  return SESSION_COOKIE_PREFIXES.some(
-    (prefix) => name === prefix || name.startsWith(`${prefix}_`)
-  );
 }
 
 function forwardResponseHeaders(upstream, res) {
@@ -95,13 +66,12 @@ function forwardResponseHeaders(upstream, res) {
     typeof upstream.headers.getSetCookie === 'function'
       ? upstream.headers.getSetCookie()
       : [];
-  const sessionCookies = cookies.filter(isSessionSetCookie);
-  if (sessionCookies.length > 0) {
-    res.setHeader('set-cookie', sessionCookies);
+  if (cookies.length > 0) {
+    res.setHeader('set-cookie', cookies);
     return;
   }
   const single = upstream.headers.get('set-cookie');
-  if (single && isSessionSetCookie(single)) res.setHeader('set-cookie', single);
+  if (single) res.setHeader('set-cookie', single);
 }
 
 export default async function handler(req, res) {

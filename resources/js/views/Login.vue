@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute, RouterLink } from 'vue-router';
-import { apiPost, prefetchCsrf } from '../utils/api';
+import { apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { apiUrl } from '../utils/apiBase';
@@ -100,7 +100,7 @@ const login = async () => {
   loading.value = true;
 
   try {
-    await prefetchCsrf();
+    // login/register без CSRF на сервере (VerifyCsrfToken except)
     const response = await apiPost('/api/login', {
       login: email.value,
       password: password.value,

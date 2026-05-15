@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Controllers\CsrfCookieController;
 
 /*
 |--------------------------------------------------------------------------
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "web" middleware group. Make something great!
 |
 */
+
+// До catch-all: иначе на Beget /sanctum/csrf-cookie → view('app') → 500
+Route::get('/sanctum/csrf-cookie', [CsrfCookieController::class, 'show']);
 
 // Admin routes for filters
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
@@ -25,4 +29,4 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
 
 Route::get('/{any}', function () {
     return view('app');
-})->where('any', '.*');
+})->where('any', '^(?!sanctum(?:/|$)).*');
