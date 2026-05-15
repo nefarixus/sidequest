@@ -101,6 +101,10 @@ async function fetchWithCsrfRetry(url, init, retried = false) {
   });
 
   if (response.status === 419 && !retried) {
+    // Новый CSRF без сброса session усугубляет 419 на login/register
+    if (/\/api\/(login|register)$/.test(url.replace(/\?.*$/, ''))) {
+      return response;
+    }
     csrfTokenPromise = null;
     await fetchCsrfToken();
     return fetchWithCsrfRetry(url, init, true);

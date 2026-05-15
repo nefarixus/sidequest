@@ -121,6 +121,12 @@ const login = async () => {
       return;
     }
 
+    if (response.status === 419) {
+      error.value =
+        'Ошибка сессии (419). Очистите cookies для sidequest-xi-seven.vercel.app, на Beget: SESSION_DRIVER=cookie и залейте app/Http/Middleware/VerifyCsrfToken.php, затем php artisan config:clear.';
+      return;
+    }
+
     if (response.ok) {
       setUser(data.user);
       toast.success(`Добро пожаловать, ${data.user!.login}!`);
