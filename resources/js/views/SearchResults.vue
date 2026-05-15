@@ -142,9 +142,7 @@ const onImgError = (e: Event) => {
 
 <style scoped>
 .search-page {
-  max-width: 1100px;
   margin: 40px auto 60px;
-  padding: 0 16px;
   color: #f9fafb;
 }
 .search-page-header { margin-bottom: 8px; }

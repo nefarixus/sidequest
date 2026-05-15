@@ -58,6 +58,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute, RouterLink } from 'vue-router';
 import { apiPost } from '../utils/api';
+import { resetCircuit } from '../utils/apiCircuit';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { apiUrl } from '../utils/apiBase';
@@ -78,6 +79,8 @@ const { setUser, checkAuth } = useAuth();
 const toast = useToast();
 
 onMounted(() => {
+  resetCircuit();
+
   if (route.query.registered === '1') registered.value = true;
 
   if (route.query.vk_success === '1') {
@@ -112,9 +115,9 @@ const login = async () => {
       return;
     }
 
-    if (response.status === 502) {
+    if (response.status === 502 || response.status === 503) {
       error.value =
-        'API на Beget недоступен через Vercel (502). Откройте http://rxeltyi.beget.tech — если там работает, прокси с Vercel на Beget, скорее всего, блокируется.';
+        'Сервер временно недоступен. Подождите 10–20 секунд и нажмите «Войти» ещё раз. Если не помогает — проверьте http://rxeltyi.beget.tech/api/health';
       return;
     }
 

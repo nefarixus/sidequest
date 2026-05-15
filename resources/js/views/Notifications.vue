@@ -86,9 +86,7 @@ onMounted(() => {
 
 <style scoped>
 .notif-page {
-  max-width: 780px;
   margin: 48px auto 60px;
-  padding: 0 16px;
   color: #f9fafb;
 }
 .notif-header {

@@ -150,9 +150,7 @@ onMounted(() => {
 
 <style scoped>
 .catalog-page {
-  max-width: 1300px;
   margin: 40px auto 60px;
-  padding: 0 16px;
   color: #f9fafb;
 }
 

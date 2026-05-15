@@ -139,9 +139,7 @@ onMounted(() => {
 
 <style scoped>
 .lib-page {
-  max-width: 1180px;
   margin: 48px auto 80px;
-  padding: 0 20px 24px;
   color: #f9fafb;
 }
 

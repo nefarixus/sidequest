@@ -946,7 +946,6 @@ onMounted(() => {
 
 <style scoped>
 .adm-wrap {
-  max-width: 1080px;
   margin: 44px auto 60px;
   padding: 24px 8px 32px;
   color: #fff;

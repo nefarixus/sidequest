@@ -1,9 +1,16 @@
 import { apiUrl } from './apiBase';
-import { isCircuitOpen, recordUpstreamFailure, recordUpstreamSuccess } from './apiCircuit';
+import {
+  isCircuitOpen,
+  recordUpstreamFailure,
+  recordUpstreamSuccess,
+  resetCircuit,
+} from './apiCircuit';
 import { dedupeGet, enqueueApi, invalidateGetCache } from './apiQueue';
 import { getBearerToken } from './authToken';
 
 let csrfTokenPromise = null;
+
+const AUTH_PATH = /^\/api\/(login|register)$/;
 
 function buildHeaders(extra = {}) {
   const headers = { Accept: 'application/json', ...extra };
@@ -130,7 +137,8 @@ async function ensureCsrfToken() {
 }
 
 async function fetchWithCsrfRetry(url, init, retried = false) {
-  if (isCircuitOpen() && !AUTH_PATH.test(url.replace(/\?.*$/, ''))) {
+  const path = url.replace(/\?.*$/, '');
+  if (isCircuitOpen() && !AUTH_PATH.test(path)) {
     return new Response(JSON.stringify({ message: 'API временно недоступен' }), {
       status: 503,
       headers: { 'Content-Type': 'application/json' },
@@ -166,16 +174,47 @@ async function fetchWithCsrfRetry(url, init, retried = false) {
   return response;
 }
 
-const AUTH_PATH = /^\/api\/(login|register)$/;
+async function authPost(url, data, attempt = 0) {
+  resetCircuit();
+  let response;
+  try {
+    response = await enqueueApi(() =>
+      fetch(apiUrl(url), {
+        method: 'POST',
+        headers: buildHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(data),
+      })
+    );
+  } catch {
+    if (attempt < 2) {
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      return authPost(url, data, attempt + 1);
+    }
+    recordUpstreamFailure();
+    throw new Error('network');
+  }
+
+  if (response.ok) {
+    recordUpstreamSuccess();
+    return response;
+  }
+
+  if ((response.status === 502 || response.status === 503) && attempt < 2) {
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    return authPost(url, data, attempt + 1);
+  }
+
+  if (response.status === 502 || response.status === 503) {
+    recordUpstreamFailure();
+  }
+
+  return response;
+}
 
 export async function apiPost(url, data = {}) {
   const path = url.replace(/\?.*$/, '');
   if (AUTH_PATH.test(path)) {
-    return doFetch(apiUrl(url), {
-      method: 'POST',
-      headers: buildHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(data),
-    });
+    return authPost(url, data);
   }
 
   return fetchWithCsrfRetry(url, {

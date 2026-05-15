@@ -81,9 +81,7 @@ onMounted(fetchCategory);
 
 <style scoped>
 .cat-page {
-  max-width: 1100px;
   margin: 40px auto 60px;
-  padding: 0 16px;
   color: #f9fafb;
 }
 .cat-header { margin-bottom: 28px; }

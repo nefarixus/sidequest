@@ -37,3 +37,12 @@ export function circuitCooldownRemainingMs() {
     return 0;
   }
 }
+
+/** Перед логином / ручной повтор — сброс паузы */
+export function resetCircuit() {
+  try {
+    sessionStorage.removeItem(CB_KEY);
+  } catch {
+    // ignore
+  }
+}

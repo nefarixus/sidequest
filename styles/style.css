@@ -25,9 +25,15 @@ html {
 
 body {
     background-color: var(--bg);
-    display: flex;
+    display: block;
     min-height: 100vh;
+    width: 100%;
     overflow-x: hidden;
+}
+
+#app {
+    width: 100%;
+    min-height: 100vh;
 }
 
 /* scroll settings */
@@ -428,50 +434,37 @@ aside a {
   box-sizing: border-box;
 }
 
-.container {
-    margin-left: 320px;
-    min-height: 100vh;
-    width: calc(100% - 320px);
-    min-width: 0;
-    max-width: none;
-    box-sizing: border-box;
-}
-
-/* Full-width container — same as .container (legacy class) */
+.container,
 .container-full {
     margin-left: 320px;
-    width: calc(100% - 320px);
+    width: calc(100vw - 320px);
     min-width: 0;
     max-width: none;
     min-height: 100vh;
     box-sizing: border-box;
 }
 
-/* Внутренние страницы на всю ширину области контента (без узкой колонки по центру) */
-.news-page,
-.catalog-page,
-.search-page,
-.pop-page,
-.lib-page,
-.g-page,
-.notif-page,
-.cat-page,
-.adm-wrap,
-.profile-container {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding-left: clamp(24px, 3.5vw, 56px) !important;
-    padding-right: clamp(24px, 3.5vw, 56px) !important;
+/* Страницы на всю ширину области справа от сайдбара */
+.container .news-page,
+.container .catalog-page,
+.container .search-page,
+.container .pop-page,
+.container .lib-page,
+.container .lib-page--center,
+.container .lib-guest,
+.container .g-page,
+.container .notif-page,
+.container .cat-page,
+.container .adm-wrap,
+.container .profile-container,
+.container > main {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: clamp(20px, 3vw, 48px);
+    padding-right: clamp(20px, 3vw, 48px);
     box-sizing: border-box;
-}
-
-.profile-container,
-.adm-wrap {
-    max-width: min(1360px, 100%) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
 }
 
 main {

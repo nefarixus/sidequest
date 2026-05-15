@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
-import { isCircuitOpen } from '../utils/apiCircuit';
+import { isCircuitOpen, resetCircuit } from '../utils/apiCircuit';
 import { invalidateGetCache } from '../utils/apiQueue';
 import { clearPersistedCache } from '../utils/apiPersistCache';
 import { clearBearerToken, getBearerToken, setBearerToken } from '../utils/authToken';
@@ -142,6 +142,7 @@ export const logout = async () => {
   _clearUser();
   _authPromise = null;
   _lastSoftVerify = 0;
+  resetCircuit();
 };
 
 export function useAuth() {

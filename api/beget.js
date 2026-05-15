@@ -129,6 +129,7 @@ export default async function handler(req, res) {
         body,
         redirect: 'manual',
         signal: controller.signal,
+        keepalive: req.method === 'GET' || req.method === 'HEAD',
       });
     } catch (err) {
       if (attempt < 2) {

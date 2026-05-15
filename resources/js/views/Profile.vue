@@ -195,7 +195,6 @@ onMounted(() => loadData());
 
 <style scoped>
 .profile-container {
-  max-width: 1120px;
   margin: 56px auto 72px;
   padding: 32px 32px 40px;
   border-radius: 32px;
