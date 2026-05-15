@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -21,13 +20,13 @@ class AuthController extends Controller
             $login = $data['login'];
             $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'login';
 
-            if (!Auth::attempt([$field => $login, 'password' => $data['password']], true)) {
+            $user = User::where($field, $login)->first();
+
+            if (!$user || !Hash::check($data['password'], $user->password)) {
                 return response()->json([
                     'message' => 'Неверный логин или пароль',
                 ], 422);
             }
-
-            $user = Auth::user();
 
             return response()->json($this->tokenAuthResponse($user, 'OK'));
         } catch (\Throwable $e) {
@@ -57,8 +56,6 @@ class AuthController extends Controller
             'role' => 'user',
         ]);
         \Log::info('User registered: ID ' . $user->id . ', Login: ' . $user->login);
-
-        Auth::login($user);
 
         return response()->json(
             $this->tokenAuthResponse($user->fresh(), 'Registered'),

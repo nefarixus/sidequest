@@ -1,6 +1,6 @@
 const CB_KEY = 'api_circuit_open_until';
 /** После 502 — пауза, чтобы не спамить Beget и консоль */
-const COOLDOWN_MS = 120000;
+const COOLDOWN_MS = 90000;
 
 export function isCircuitOpen() {
   try {

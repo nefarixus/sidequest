@@ -455,15 +455,35 @@ aside a {
 .container .g-page,
 .container .notif-page,
 .container .cat-page,
-.container .adm-wrap,
-.container .profile-container,
-.container > main {
+.container .profile-page,
+.container .adm-page,
+.container > main:not(.profile-container):not(.adm-wrap):not(.adm-page):not(.profile-page) {
     width: 100%;
     max-width: none;
     margin-left: 0;
     margin-right: 0;
     padding-left: clamp(20px, 3vw, 48px);
     padding-right: clamp(20px, 3vw, 48px);
+    box-sizing: border-box;
+}
+
+/* Профиль и админка: отступы снаружи, карточка по центру (как библиотека) */
+.container .profile-page,
+.container .adm-page {
+    margin: 48px auto 80px;
+    padding-left: clamp(20px, 3vw, 48px);
+    padding-right: clamp(20px, 3vw, 48px);
+    box-sizing: border-box;
+}
+
+.container .profile-container,
+.container .adm-wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0;
+    padding-right: 0;
     box-sizing: border-box;
 }
 

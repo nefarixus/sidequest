@@ -1,5 +1,6 @@
 <template>
-  <main class="adm-wrap">
+  <main class="adm-page">
+    <div class="adm-wrap">
     <!-- Confirm dialog -->
     <Modal
       v-model="confirmModal.show"
@@ -396,6 +397,7 @@
         </table>
       </div>
     </template>
+    </div>
   </main>
 </template>
 
@@ -946,8 +948,8 @@ onMounted(() => {
 
 <style scoped>
 .adm-wrap {
-  margin: 44px auto 60px;
-  padding: 24px 8px 32px;
+  margin: 0 auto;
+  padding: 0 0 32px;
   color: #fff;
 }
 .adm-forbidden {

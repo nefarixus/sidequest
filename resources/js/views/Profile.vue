@@ -1,13 +1,16 @@
 <template>
-  <div v-if="loading" class="profile-container" style="padding: 60px 0; text-align:center; color:#9ca3af;">
-    Загрузка...
-  </div>
+  <main class="profile-page">
+    <div v-if="loading" class="profile-container profile-container--plain">
+      <p class="profile-state-msg">Загрузка...</p>
+    </div>
 
-  <div v-else-if="!isLoggedIn" class="profile-container" style="padding: 60px 0; text-align:center;">
-    <p>Пожалуйста, <RouterLink to="/login" class="nav-text">войдите</RouterLink>, чтобы просмотреть профиль.</p>
-  </div>
+    <div v-else-if="!isLoggedIn" class="profile-container profile-container--plain">
+      <p class="profile-state-msg">
+        Пожалуйста, <RouterLink to="/login" class="nav-text">войдите</RouterLink>, чтобы просмотреть профиль.
+      </p>
+    </div>
 
-  <main v-else class="profile-container">
+    <div v-else class="profile-container">
     <!-- Шапка профиля -->
     <div class="profile-header">
       <div class="profile-avatar-wrapper">
@@ -85,6 +88,7 @@
       </div>
     </div>
 
+    </div>
   </main>
 </template>
 
@@ -195,13 +199,24 @@ onMounted(() => loadData());
 
 <style scoped>
 .profile-container {
-  margin: 56px auto 72px;
+  margin: 0 auto;
   padding: 32px 32px 40px;
   border-radius: 32px;
   background: #0f0f0f;
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 40px 80px rgba(0, 0, 0, 0.75);
   color: #f9fafb;
+}
+.profile-container--plain {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 60px 32px;
+}
+.profile-state-msg {
+  margin: 0;
+  text-align: center;
+  color: #9ca3af;
 }
 .profile-header { display: flex; align-items: center; gap: 24px; margin-bottom: 28px; }
 .profile-avatar-wrapper { position: relative; flex-shrink: 0; }

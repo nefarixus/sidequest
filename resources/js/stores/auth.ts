@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue';
-import { apiGet, apiPost } from '../utils/api';
+import { apiGet } from '../utils/api';
+import { apiUrl } from '../utils/apiBase';
 import { isCircuitOpen, resetCircuit } from '../utils/apiCircuit';
 import { invalidateGetCache } from '../utils/apiQueue';
 import { clearPersistedCache } from '../utils/apiPersistCache';
@@ -132,17 +133,29 @@ export const refreshPointsBalance = async (): Promise<void> => {
 };
 
 export const logout = async () => {
-  try {
-    if (!isCircuitOpen()) {
-      await apiPost('/api/logout');
-    }
-  } catch {
-    // silent
-  }
+  const token = getBearerToken();
   _clearUser();
   _authPromise = null;
   _lastSoftVerify = 0;
   resetCircuit();
+
+  if (!token) return;
+
+  // Сразу чистим UI; отзыв токена — в фоне, без очереди и без auth:sanctum
+  try {
+    fetch(apiUrl('/api/logout'), {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // silent
+  }
 };
 
 export function useAuth() {

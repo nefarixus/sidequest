@@ -7,8 +7,8 @@ use App\Models\Product;
 use App\Models\Notification;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
 {
@@ -153,23 +153,17 @@ class UserController extends Controller
     }
 
     /**
-     * Log out the authenticated user.
+     * Stateless logout: revoke Bearer token only (no session — avoids 500 on Beget).
      */
     public function logout(Request $request)
     {
-        $user = $request->user();
-
-        if ($user && $request->bearerToken()) {
-            $user->currentAccessToken()?->delete();
-
-            return response()->json(['message' => 'Logged out successfully.']);
-        }
-
-        Auth::guard('web')->logout();
-
-        if ($request->hasSession()) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+        try {
+            $plain = $request->bearerToken();
+            if ($plain) {
+                PersonalAccessToken::findToken($plain)?->delete();
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Logout token revoke failed: '.$e->getMessage());
         }
 
         return response()->json(['message' => 'Logged out successfully.']);

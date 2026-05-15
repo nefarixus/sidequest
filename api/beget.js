@@ -119,9 +119,12 @@ export default async function handler(req, res) {
     }
   }
 
+  const isReadOnly = req.method === 'GET' || req.method === 'HEAD';
+  const maxAttempts = isReadOnly ? 2 : 0;
+
   const fetchUpstream = async (attempt = 0) => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 28000);
+    const timer = setTimeout(() => controller.abort(), isReadOnly ? 25000 : 20000);
     try {
       return await fetch(url, {
         method: req.method,
@@ -129,11 +132,11 @@ export default async function handler(req, res) {
         body,
         redirect: 'manual',
         signal: controller.signal,
-        keepalive: req.method === 'GET' || req.method === 'HEAD',
+        keepalive: isReadOnly,
       });
     } catch (err) {
-      if (attempt < 2) {
-        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
         return fetchUpstream(attempt + 1);
       }
       throw err;

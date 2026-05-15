@@ -37,9 +37,10 @@ Route::get('/health', [HealthController::class, 'show'])->withoutMiddleware($pub
 // CSRF (для Vercel SPA; /sanctum/csrf-cookie на Beget может давать 500 из-за web catch-all)
 Route::get('/csrf-cookie', [CsrfCookieController::class, 'show']);
 
-// Auth (CSRF отключён в VerifyCsrfToken для login/register)
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register', [AuthController::class, 'register']);
+// Auth — без file-session (только Bearer), меньше 502 на Beget
+Route::post('/login', [AuthController::class, 'login'])->withoutMiddleware($publicWithoutSession);
+Route::post('/register', [AuthController::class, 'register'])->withoutMiddleware($publicWithoutSession);
+Route::post('/logout', [UserController::class, 'logout'])->withoutMiddleware($publicWithoutSession);
 
 // VK OAuth
 Route::get('/auth/vk', [SocialAuthController::class, 'redirectToVk']);
@@ -71,13 +72,12 @@ Route::get('/products/{id}', [ProductController::class, 'show'])->withoutMiddlew
 Route::get('/products/{id}/reviews', [ReviewController::class, 'index'])->withoutMiddleware($publicWithoutSession);
 Route::get('/products/{id}/similar', [ProductController::class, 'similar'])->withoutMiddleware($publicWithoutSession);
 
-// Authenticated routes
-Route::middleware('auth:sanctum')->group(function () {
+// Authenticated routes (Bearer Sanctum, без Laravel file-session)
+Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->group(function () {
     Route::get('/user', [UserController::class, 'show']);
     Route::get('/user/avatar', [UserController::class, 'avatar']);
     Route::post('/user/profile', [UserController::class, 'updateProfile']);
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
-    Route::post('/logout', [UserController::class, 'logout']);
 
     // Orders
     Route::get('/user/orders', [UserController::class, 'orders']);
