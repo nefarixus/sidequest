@@ -18,6 +18,12 @@ function getCsrfTokenFromMeta() {
   return meta ? meta.getAttribute('content') : null;
 }
 
+/** Вызвать перед login/register — свежий CSRF в той же сессии */
+export async function prefetchCsrf() {
+  csrfTokenPromise = null;
+  return fetchCsrfToken();
+}
+
 async function fetchCsrfToken() {
   try {
     const response = await fetch(apiUrl('/sanctum/csrf-cookie'), {

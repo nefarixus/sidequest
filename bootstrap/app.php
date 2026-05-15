@@ -26,9 +26,10 @@ require_once __DIR__.'/../vendor/autoload.php';
 |
 */
 
-$storagePath = getenv('APP_STORAGE_PATH') ?: ($_ENV['APP_STORAGE_PATH'] ?? null);
+$isVercel = getenv('VERCEL') !== false || getenv('VERCEL_ENV') !== false;
+$storagePath = $isVercel ? (getenv('APP_STORAGE_PATH') ?: ($_ENV['APP_STORAGE_PATH'] ?? null)) : null;
 
-// On Vercel use a custom Application that redirects bootstrap/cache to /tmp
+// Только на Vercel: /tmp storage. На Beget НЕ ставьте APP_STORAGE_PATH — иначе сессии/CSRF ломаются (419).
 if ($storagePath) {
     $app = new App\VercelApplication(
         getenv('APP_BASE_PATH') ?: ($_ENV['APP_BASE_PATH'] ?? dirname(__DIR__))

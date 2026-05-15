@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -19,6 +20,14 @@ class AppServiceProvider extends ServiceProvider
         if ($appUrl) {
             URL::forceRootUrl($appUrl);
             if (str_starts_with($appUrl, 'https://')) {
+                URL::forceScheme('https');
+            }
+        }
+
+        // Beget за прокси Vercel: HTTPS для session/CSRF cookies
+        if ($this->app->runningInConsole() === false) {
+            $request = $this->app->make(Request::class);
+            if ($request->header('X-Forwarded-Proto') === 'https') {
                 URL::forceScheme('https');
             }
         }
