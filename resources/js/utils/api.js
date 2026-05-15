@@ -26,7 +26,7 @@ async function fetchCsrfToken() {
     });
 
     if (response.ok) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 150));
 
       let token = getCsrfToken();
       if (token) return token;
@@ -71,56 +71,60 @@ export async function apiGet(url) {
   });
 }
 
-export async function apiPost(url, data = {}) {
+async function fetchWithCsrfRetry(url, init, retried = false) {
   const token = await ensureCsrfToken();
-  return fetch(apiUrl(url), {
-    method: 'POST',
+  const response = await fetch(apiUrl(url), {
+    ...init,
     credentials: 'include',
+    headers: {
+      ...(init.headers || {}),
+      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+    },
+  });
+
+  if (response.status === 419 && !retried) {
+    csrfTokenPromise = null;
+    await fetchCsrfToken();
+    return fetchWithCsrfRetry(url, init, true);
+  }
+
+  return response;
+}
+
+export async function apiPost(url, data = {}) {
+  return fetchWithCsrfRetry(url, {
+    method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
     },
     body: JSON.stringify(data),
   });
 }
 
 export async function apiPostForm(url, formData) {
-  const token = await ensureCsrfToken();
-  return fetch(apiUrl(url), {
+  return fetchWithCsrfRetry(url, {
     method: 'POST',
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
-    },
+    headers: { Accept: 'application/json' },
     body: formData,
   });
 }
 
 export async function apiPut(url, data = {}) {
-  const token = await ensureCsrfToken();
-  return fetch(apiUrl(url), {
+  return fetchWithCsrfRetry(url, {
     method: 'PUT',
-    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
     },
     body: JSON.stringify(data),
   });
 }
 
 export async function apiDelete(url) {
-  const token = await ensureCsrfToken();
-  return fetch(apiUrl(url), {
+  return fetchWithCsrfRetry(url, {
     method: 'DELETE',
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
-    },
+    headers: { Accept: 'application/json' },
   });
 }
 
