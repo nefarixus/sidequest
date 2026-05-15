@@ -13,19 +13,19 @@ class VerifyCsrfToken extends Middleware
     protected $except = [
         'api/login',
         'api/register',
+        'api/gamification/*',
+        'api/logout',
     ];
 
     /** @var array<int, string> */
     private const AUTH_PATHS = ['api/login', 'api/register'];
 
     /**
-     * Сигнатура как у родителя ($request без типа) — иначе FatalError на Beget.
-     *
      * @param  \Illuminate\Http\Request  $request
      */
     public function handle($request, Closure $next)
     {
-        if ($this->isAuthEntry($request)) {
+        if ($this->shouldSkipCsrf($request)) {
             return $next($request);
         }
 
@@ -37,7 +37,7 @@ class VerifyCsrfToken extends Middleware
      */
     protected function inExceptArray($request)
     {
-        if ($this->isAuthEntry($request)) {
+        if ($this->shouldSkipCsrf($request)) {
             return true;
         }
 
@@ -47,10 +47,22 @@ class VerifyCsrfToken extends Middleware
     /**
      * @param  \Illuminate\Http\Request  $request
      */
-    private function isAuthEntry($request): bool
+    private function shouldSkipCsrf($request): bool
     {
+        if ($request->bearerToken()) {
+            return true;
+        }
+
         $path = trim($request->path(), '/');
 
-        return in_array($path, self::AUTH_PATHS, true);
+        if (in_array($path, self::AUTH_PATHS, true)) {
+            return true;
+        }
+
+        if (str_starts_with($path, 'api/gamification/')) {
+            return true;
+        }
+
+        return false;
     }
 }

@@ -61,6 +61,10 @@ function forwardRequestHeaders(req) {
     if (HOP_BY_HOP.has(lower)) continue;
     if (lower.startsWith('x-vercel')) continue;
     if (lower === 'x-forwarded-host') continue;
+    if (lower === 'authorization') {
+      if (typeof value === 'string') out.authorization = value;
+      continue;
+    }
     if (lower === 'cookie') {
       const filtered = filterCookieHeader(
         Array.isArray(value) ? value.join('; ') : value
