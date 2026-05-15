@@ -445,7 +445,7 @@ class GamificationController extends Controller
     public function all(Request $request)
     {
         $userId = $request->user()->id;
-        $payload = Cache::remember("gamification:all:{$userId}", 45, function () use ($request) {
+        $payload = Cache::remember("gamification:all:{$userId}", 120, function () use ($request) {
             return $this->buildAllPayload($request);
         });
 

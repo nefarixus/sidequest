@@ -14,8 +14,11 @@ const state = reactive({
 });
 
 let pingInterval = null;
+let pingInFlight = false;
 
-const CACHE_TTL = 60000;
+/** 5 мин — реже нагружаем Beget через Vercel proxy */
+const PING_MS = 5 * 60 * 1000;
+const CACHE_TTL = 5 * 60 * 1000;
 
 function applyPayload(data) {
   state.quests = data.quests || [];
@@ -99,25 +102,47 @@ async function claimAchievement(id) {
   }
 }
 
+async function sendPing() {
+  if (pingInFlight || document.visibilityState === 'hidden') return;
+  const auth = useAuth();
+  if (!auth.isLoggedIn.value) return;
+
+  pingInFlight = true;
+  try {
+    await apiPost('/api/gamification/ping-session');
+  } catch {
+    // silent
+  } finally {
+    pingInFlight = false;
+  }
+}
+
 function startPing() {
   const auth = useAuth();
   if (!auth.isLoggedIn.value) return;
 
-  apiPost('/api/gamification/ping-session').catch(() => {});
+  stopPing();
+  sendPing();
 
-  pingInterval = setInterval(() => {
-    if (!auth.isLoggedIn.value) {
-      stopPing();
-      return;
+  pingInterval = setInterval(sendPing, PING_MS);
+
+  const onVisible = () => {
+    if (document.visibilityState === 'visible' && auth.isLoggedIn.value) {
+      sendPing();
     }
-    apiPost('/api/gamification/ping-session').catch(() => {});
-  }, 60000);
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  startPing._onVisible = onVisible;
 }
 
 function stopPing() {
   if (pingInterval) {
     clearInterval(pingInterval);
     pingInterval = null;
+  }
+  if (startPing._onVisible) {
+    document.removeEventListener('visibilitychange', startPing._onVisible);
+    startPing._onVisible = null;
   }
 }
 

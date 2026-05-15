@@ -131,8 +131,8 @@ export default async function handler(req, res) {
         signal: controller.signal,
       });
     } catch (err) {
-      if (attempt < 1) {
-        await new Promise((r) => setTimeout(r, 500));
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
         return fetchUpstream(attempt + 1);
       }
       throw err;

@@ -1,74 +1,73 @@
 <template>
-  <div v-if="loading" class="profile-container" style="padding: 60px 0; text-align:center; color:#9ca3af;">
-    Загрузка...
+  <div v-if="loading" class="lib-page lib-page--center">
+    <div class="lib-loader">
+      <span class="lib-loader__ring" />
+      <span>Загрузка библиотеки…</span>
+    </div>
   </div>
 
-  <div v-else-if="!isLoggedIn" class="profile-container" style="padding: 60px 0; text-align:center;">
-    <p>Пожалуйста, <RouterLink to="/login" class="nav-text">войдите</RouterLink>, чтобы просмотреть профиль.</p>
+  <div v-else-if="!isLoggedIn" class="lib-page lib-page--center">
+    <div class="lib-guest">
+      <p>Войдите, чтобы открыть свою коллекцию VR-приложений.</p>
+      <RouterLink to="/login" class="lib-btn lib-btn--primary">Войти</RouterLink>
+    </div>
   </div>
 
-  <main v-else class="profile-container">
-    <!-- Шапка профиля -->
-    <div class="profile-header">
-      <div class="profile-avatar-wrapper">
-        <div class="profile-avatar">{{ userInitial }}</div>
+  <main v-else class="lib-page">
+    <header class="lib-hero">
+      <div class="lib-hero__glow" aria-hidden="true" />
+      <div class="lib-hero__content">
+        <p class="lib-hero__eyebrow">Коллекция</p>
+        <h1 class="lib-hero__title">Моя библиотека</h1>
+        <p v-if="library.length" class="lib-hero__meta">
+          {{ library.length }}
+          {{ gamesLabel }}
+        </p>
       </div>
-      <div class="profile-info">
-        <h1>{{ userLogin }}</h1>
-        <div class="profile-tagline">Личная библиотека VR-приложений</div>
-        <div class="profile-stats">
-          <div class="profile-stat-card">
-            <span class="profile-stat-label">В библиотеке</span>
-            <span class="profile-stat-value">{{ library.length }}</span>
-          </div>
-          <div class="profile-stat-card">
-            <span class="profile-stat-label">Каталог закрыт на</span>
-            <span class="profile-stat-value">{{ coveragePercent }}%</span>
-          </div>
-        </div>
+    </header>
+
+    <section v-if="library.length === 0" class="lib-empty">
+      <div class="lib-empty__icon" aria-hidden="true">◇</div>
+      <h2>Пока пусто</h2>
+      <p>Добавляйте приложения за баллы на главной или в каталоге — они появятся здесь.</p>
+      <div class="lib-empty__actions">
+        <RouterLink to="/" class="lib-btn lib-btn--primary">На главную</RouterLink>
+        <RouterLink to="/catalog" class="lib-btn lib-btn--ghost">Каталог</RouterLink>
       </div>
-    </div>
+    </section>
 
-    <!-- Заголовок секции библиотеки -->
-    <div class="profile-section-header">
-      <h2>Моя библиотека</h2>
-      <div class="profile-section-meta">
-        {{ library.length }} из {{ totalProducts }} доступных приложений
-      </div>
-    </div>
-
-    <!-- Пустое состояние -->
-    <template v-if="library.length === 0">
-      <p class="empty">Вы ещё не добавили ни одного приложения.</p>
-      <p class="empty-sub">Откройте <RouterLink to="/" class="nav-text">главную страницу</RouterLink> и получите понравившиеся проекты за баллы.</p>
-    </template>
-
-    <!-- Сетка игр -->
-    <div v-else class="game-grid">
-      <div v-for="game in library" :key="game.id" class="game-card">
-        <RouterLink :to="`/product/${game.id}`" class="game-card__link">
-          <img :src="imgSrc(game.img)" :alt="game.name" class="game-img">
-          <div class="game-name">{{ game.name }}</div>
+    <section v-else class="lib-grid" aria-label="Игры в библиотеке">
+      <article v-for="game in library" :key="game.id" class="lib-card">
+        <RouterLink :to="`/product/${game.id}`" class="lib-card__media">
+          <img :src="imgSrc(game.img)" :alt="game.name" loading="lazy">
+          <span class="lib-card__shade" />
         </RouterLink>
-        <button
-          v-if="game.has_download"
-          type="button"
-          class="game-download-btn"
-          :disabled="downloadingId === game.id"
-          @click="onDownload(game)"
-        >
-          {{ downloadingId === game.id ? '...' : 'Скачать .exe' }}
-        </button>
-      </div>
-    </div>
+        <div class="lib-card__body">
+          <RouterLink :to="`/product/${game.id}`" class="lib-card__title">
+            {{ game.name }}
+          </RouterLink>
+          <button
+            v-if="game.has_download"
+            type="button"
+            class="lib-card__dl"
+            :disabled="downloadingId === game.id"
+            @click="onDownload(game)"
+          >
+            {{ downloadingId === game.id ? 'Загрузка…' : 'Скачать' }}
+          </button>
+          <RouterLink v-else :to="`/product/${game.id}`" class="lib-card__link">
+            Открыть
+          </RouterLink>
+        </div>
+      </article>
+    </section>
   </main>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-
-import { imgSrc } from '../utils/images';
 import { RouterLink } from 'vue-router';
+import { imgSrc } from '../utils/images';
 import { apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -77,29 +76,18 @@ import { downloadProductInstaller } from '../utils/download';
 const toast = useToast();
 const library = ref<any[]>([]);
 const downloadingId = ref<number | null>(null);
-const totalProducts = ref(0);
 const loading = ref(true);
-const { isLoggedIn, userLogin, userEmail } = useAuth();
+const { isLoggedIn } = useAuth();
 
-const userInitial = computed(() => {
-  const name = userLogin.value || userEmail.value;
-  return name ? name.slice(0, 2).toUpperCase() : '??';
+const gamesLabel = computed(() => {
+  const n = library.value.length;
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 14) return 'игр';
+  if (mod10 === 1) return 'игра';
+  if (mod10 >= 2 && mod10 <= 4) return 'игры';
+  return 'игр';
 });
-
-const coveragePercent = computed(() => {
-  if (!totalProducts.value) return 0;
-  return Math.round((library.value.length / totalProducts.value) * 100);
-});
-
-const fetchTotalProducts = async () => {
-  try {
-    const res = await apiGet('/api/products/count');
-    if (res.ok) {
-      const data = await res.json();
-      totalProducts.value = data.total ?? 0;
-    }
-  } catch {}
-};
 
 const fetchLibrary = async () => {
   if (!isLoggedIn.value) {
@@ -140,206 +128,318 @@ const onDownload = async (game: { id: number; name: string; download_name?: stri
   }
 };
 
-onMounted(async () => {
+onMounted(() => {
   if (!isLoggedIn.value) {
     loading.value = false;
     return;
   }
-  await Promise.all([fetchLibrary(), fetchTotalProducts()]);
+  fetchLibrary();
 });
 </script>
 
 <style scoped>
-.profile-container {
-  max-width: 1120px;
-  margin: 56px auto 72px;
-  padding: 32px 32px 40px;
-  border-radius: 32px;
-  background: #0f0f0f;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow:
-    0 40px 80px rgba(0, 0, 0, 0.75),
-    0 0 0 1px rgba(0, 0, 0, 0.55);
+.lib-page {
+  max-width: 1180px;
+  margin: 48px auto 80px;
+  padding: 0 20px 24px;
   color: #f9fafb;
 }
 
-.profile-header {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-.profile-avatar-wrapper {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.profile-avatar-img {
-  width: 80px;
-  height: 80px;
-  border-radius: 24px;
-  object-fit: cover;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-.profile-avatar {
-  width: 80px;
-  height: 80px;
-  border-radius: 24px;
-  background: #2a2a2a;
+.lib-page--center {
+  min-height: 320px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
-  font-weight: 800;
-  font-family: var(--font-display, system-ui, sans-serif);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
-  flex-shrink: 0;
 }
 
-.profile-info h1 {
-  margin: 0;
-  font-size: 26px;
-  font-family: var(--font-display, system-ui, sans-serif);
-  letter-spacing: 0.03em;
-}
-
-.profile-tagline {
-  margin-top: 6px;
-  font-size: 13px;
-  color: #9ca3af;
-}
-
-.profile-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.profile-stat-card {
-  min-width: 150px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-  color: #e5e7eb;
-}
-
-.profile-stat-label {
-  opacity: 0.75;
-}
-
-.profile-stat-value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #e5e7eb;
-}
-
-.profile-section-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 32px;
-  margin-bottom: 12px;
-}
-
-.profile-section-header h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  font-family: var(--font-display, system-ui, sans-serif);
-}
-
-.profile-section-meta {
-  font-size: 13px;
-  color: #9ca3af;
-}
-
-.empty {
-  text-align: center;
-  color: #9ca3af;
-  font-size: 16px;
-  margin: 40px 0 8px;
-}
-
-.empty-sub {
-  text-align: center;
-  color: #6b7280;
-  font-size: 13px;
-}
-
-.game-grid {
-  margin-top: 8px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 18px;
-}
-
-.game-card {
-  background: #141414;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+.lib-loader {
   display: flex;
   flex-direction: column;
-}
-
-.game-card__link {
-  text-decoration: none;
-  display: block;
-  color: inherit;
-}
-
-.game-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.75);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.game-img {
-  width: 100%;
-  height: 126px;
-  object-fit: cover;
-  display: block;
-}
-
-.game-name {
-  padding: 10px 12px 12px;
-  text-align: center;
+  align-items: center;
+  gap: 14px;
+  color: #9ca3af;
   font-size: 14px;
-  font-weight: 500;
-  color: #e5e7eb;
 }
 
-.game-download-btn {
-  margin: 0 10px 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(196, 181, 253, 0.35);
-  background: rgba(124, 58, 237, 0.2);
-  color: #e9d5ff;
-  font-size: 12px;
-  cursor: pointer;
-  font-family: var(--font-ui);
+.lib-loader__ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(167, 139, 250, 0.25);
+  border-top-color: #a78bfa;
+  animation: lib-spin 0.8s linear infinite;
 }
-.game-download-btn:disabled {
-  opacity: 0.6;
+
+@keyframes lib-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lib-guest {
+  text-align: center;
+  padding: 48px 24px;
+  border-radius: 24px;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  max-width: 420px;
+}
+
+.lib-guest p {
+  margin: 0 0 20px;
+  color: #9ca3af;
+}
+
+.lib-hero {
+  position: relative;
+  margin-bottom: 36px;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(30, 27, 75, 0.55) 0%, rgba(15, 15, 15, 0.9) 55%);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  overflow: hidden;
+}
+
+.lib-hero__glow {
+  position: absolute;
+  top: -40%;
+  right: -10%;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.35) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.lib-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+.lib-hero__eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+}
+
+.lib-hero__title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 36px);
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lib-hero__meta {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: #9ca3af;
+}
+
+.lib-empty {
+  text-align: center;
+  padding: 56px 28px;
+  border-radius: 24px;
+  background: #0f0f0f;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.lib-empty__icon {
+  display: inline-flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  font-size: 24px;
+  color: #a78bfa;
+  border-radius: 16px;
+  background: rgba(124, 58, 237, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.25);
+}
+
+.lib-empty h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-family: var(--font-display, system-ui, sans-serif);
+}
+
+.lib-empty p {
+  margin: 0 auto 24px;
+  max-width: 360px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #9ca3af;
+}
+
+.lib-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.lib-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.lib-btn--primary {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  color: #fff;
+  border: none;
+}
+
+.lib-btn--primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.lib-btn--ghost {
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+}
+
+.lib-btn--ghost:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.lib-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.lib-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(167, 139, 250, 0.35);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(167, 139, 250, 0.12);
+}
+
+.lib-card__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.lib-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.lib-card:hover .lib-card__media img {
+  transform: scale(1.04);
+}
+
+.lib-card__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.lib-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 16px;
+}
+
+.lib-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #f3f4f6;
+  text-decoration: none;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lib-card__title:hover {
+  color: #c4b5fd;
+}
+
+.lib-card__dl,
+.lib-card__link {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.lib-card__dl {
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  background: rgba(124, 58, 237, 0.22);
+  color: #ede9fe;
+}
+
+.lib-card__dl:hover:not(:disabled) {
+  background: rgba(124, 58, 237, 0.38);
+}
+
+.lib-card__dl:disabled {
+  opacity: 0.65;
   cursor: wait;
+}
+
+.lib-card__link {
+  color: #9ca3af;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lib-card__link:hover {
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+@media (max-width: 640px) {
+  .lib-page {
+    margin-top: 32px;
+    padding: 0 14px 32px;
+  }
+
+  .lib-hero {
+    padding: 22px 20px;
+  }
+
+  .lib-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+  }
 }
 </style>

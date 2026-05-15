@@ -418,9 +418,8 @@ aside a {
 
 .page-wrapper {
   width: 100%;
-  min-width: 1280px;
+  min-width: 0;
   overflow-x: hidden;
-  overflow-y: hidden;
   position: relative;
 }
 
@@ -433,15 +432,46 @@ aside a {
     margin-left: 320px;
     min-height: 100vh;
     width: calc(100% - 320px);
-    min-width: 1280px;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
 }
 
-/* Full-width container for pages that should fill remaining space */
+/* Full-width container — same as .container (legacy class) */
 .container-full {
-    margin-left: 320px; /* Keep aside visible */
-    width: calc(100% - 320px); /* Fill remaining space */
-    min-width: auto; /* Allow narrower widths */
+    margin-left: 320px;
+    width: calc(100% - 320px);
+    min-width: 0;
+    max-width: none;
     min-height: 100vh;
+    box-sizing: border-box;
+}
+
+/* Внутренние страницы на всю ширину области контента (без узкой колонки по центру) */
+.news-page,
+.catalog-page,
+.search-page,
+.pop-page,
+.lib-page,
+.g-page,
+.notif-page,
+.cat-page,
+.adm-wrap,
+.profile-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: clamp(24px, 3.5vw, 56px) !important;
+    padding-right: clamp(24px, 3.5vw, 56px) !important;
+    box-sizing: border-box;
+}
+
+.profile-container,
+.adm-wrap {
+    max-width: min(1360px, 100%) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
 }
 
 main {

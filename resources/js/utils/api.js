@@ -73,12 +73,20 @@ async function ensureCsrfToken() {
 }
 
 async function fetchWithRetry(url, init, attempt = 0) {
-  const response = await fetch(url, init);
-  if (response.status === 502 && attempt < 4) {
-    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
-    return fetchWithRetry(url, init, attempt + 1);
+  try {
+    const response = await fetch(url, init);
+    if ((response.status === 502 || response.status === 503) && attempt < 5) {
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      return fetchWithRetry(url, init, attempt + 1);
+    }
+    return response;
+  } catch (err) {
+    if (attempt < 3) {
+      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      return fetchWithRetry(url, init, attempt + 1);
+    }
+    throw err;
   }
-  return response;
 }
 
 function doFetch(url, init) {
@@ -86,22 +94,26 @@ function doFetch(url, init) {
 }
 
 const GET_CACHE_TTL = {
-  '/api/news/latest': 120000,
-  '/api/products': 60000,
-  '/api/products/count': 120000,
-  '/api/categories': 300000,
-  '/api/tags': 300000,
-  '/api/gamification/all': 45000,
-  '/api/user': 15000,
-  '/api/favorites': 20000,
-  '/api/user/library': 20000,
+  '/api/news/latest': 300000,
+  '/api/news': 180000,
+  '/api/products': 120000,
+  '/api/products/count': 300000,
+  '/api/categories': 600000,
+  '/api/tags': 600000,
+  '/api/gamification/all': 120000,
+  '/api/user': 60000,
+  '/api/favorites': 120000,
+  '/api/favorites/ids': 120000,
+  '/api/user/library': 120000,
+  '/api/notifications': 60000,
 };
 
 function getCacheTtl(url) {
   const path = url.replace(/\?.*$/, '');
   if (GET_CACHE_TTL[path]) return GET_CACHE_TTL[path];
-  if (path.startsWith('/api/gamification/')) return 45000;
-  return 20000;
+  if (path.startsWith('/api/gamification/')) return 120000;
+  if (path.startsWith('/api/admin/')) return 90000;
+  return 45000;
 }
 
 export async function apiGet(url, { noCache = false } = {}) {

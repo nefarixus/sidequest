@@ -154,7 +154,7 @@
       </div>
     </aside>
     <div class="page-wrapper">
-      <div :class="['container', { 'container-full': isFullWidthRoute }]" id="main-container">
+      <div class="container container-full" id="main-container">
         <router-view />
         <footer class="site-footer">
           <div class="site-footer__left">
@@ -194,7 +194,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -270,14 +270,6 @@ const onNewsPopupDismissed = () => {
   } catch {}
   hasUnreadNews.value = false;
 };
-
-// Routes that should use full-width layout (without sidebar margin)
-const fullWidthRoutes = ['/login', '/register', '/admin', '/profile'];
-const isFullWidthRoute = computed(() => {
-  return fullWidthRoutes.some(routePath =>
-    route.path === routePath || route.path.startsWith(routePath + '/')
-  );
-});
 
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -358,8 +350,8 @@ watch(isLoggedIn, (val) => {
   } else {
     loadFavorites();
     startPing();
+    scheduleRefreshIndicators();
   }
-  scheduleRefreshIndicators();
 });
 
 watch(() => route.path, () => {
@@ -368,19 +360,6 @@ watch(() => route.path, () => {
     hasClaimableAchievements.value = achievementsHaveClaimable();
   }
 });
-
-const DESIGN_WIDTH = 1920;
-const MOBILE_BREAKPOINT = 1200;
-
-const applyViewportZoom = () => {
-  const vw = window.innerWidth;
-  if (vw >= MOBILE_BREAKPOINT) {
-    const scale = Math.min(1, vw / DESIGN_WIDTH);
-    document.documentElement.style.zoom = scale.toString();
-  } else {
-    document.documentElement.style.zoom = '1';
-  }
-};
 
 const { startPing, stopPing } = useGamification();
 
@@ -392,13 +371,9 @@ onMounted(async () => {
     await refreshIndicators();
   }
   await refreshNewsBadge();
-  applyViewportZoom();
-  window.addEventListener('resize', applyViewportZoom);
 });
 
 onUnmounted(() => {
-  window.removeEventListener('resize', applyViewportZoom);
-  document.documentElement.style.zoom = '1';
   stopPing();
 });
 </script>
