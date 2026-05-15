@@ -96,7 +96,7 @@
               class="fav-item"
             >
               <img
-                :src="`/images/${fav.img}`"
+                :src="imgSrc(fav.img)"
                 :alt="fav.name"
                 class="fav-item__img"
                 @error="onFavImgError"
@@ -192,6 +192,7 @@ import ToastContainer from './ToastContainer.vue';
 import { useFavorites } from '../stores/favorites';
 import { useGamification } from '../stores/gamification';
 import { apiGet } from '../utils/api';
+import { imgSrc } from '../utils/images';
 
 const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites } = useFavorites();
 const router = useRouter();

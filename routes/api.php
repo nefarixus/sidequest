@@ -16,6 +16,7 @@ use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\GamificationController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\ImageController;
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
@@ -35,6 +36,9 @@ Route::get('/categories/{slug}', [CategoryController::class, 'show']);
 // Tags (public)
 Route::get('/tags', [TagController::class, 'index']);
 Route::get('/tags/{slug}', [TagController::class, 'show']);
+
+// Stored images (public, short URLs for blob: references)
+Route::get('/images/{id}', [ImageController::class, 'show'])->whereNumber('id');
 
 // News (public)
 Route::get('/news', [NewsController::class, 'index']);

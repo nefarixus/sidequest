@@ -54,7 +54,7 @@
         class="search-card"
       >
         <div class="search-card__media">
-          <img :src="`/images/${product.img}`" :alt="product.name" @error="onImgError">
+          <img :src="imgSrc(product.img)" :alt="product.name" @error="onImgError">
         </div>
         <div class="search-card__body">
           <h3 class="search-card__title">{{ product.name }}</h3>
@@ -70,6 +70,7 @@
 import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { apiGet } from '../utils/api';
+import { imgSrc } from '../utils/images';
 
 const route = useRoute();
 const query = ref('');

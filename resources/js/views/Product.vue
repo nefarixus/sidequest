@@ -174,7 +174,7 @@ import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
 import { useFavorites } from '../stores/favorites';
 
-const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
+import { imgSrc } from '../utils/images';
 
 const { isFav, toggle: toggleFav, load: loadFavorites } = useFavorites();
 const route = useRoute();

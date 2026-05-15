@@ -48,7 +48,7 @@
         class="catalog-card"
       >
         <div class="catalog-card__media">
-          <img :src="`/images/${p.img}`" :alt="p.name" @error="onImgError">
+          <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError">
         </div>
         <div class="catalog-card__body">
           <h3 class="catalog-card__title">{{ p.name }}</h3>
@@ -73,6 +73,7 @@
 import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet } from '../utils/api';
+import { imgSrc } from '../utils/images';
 import { useGamification } from '../stores/gamification';
 
 const { logAdvancedSearch } = useGamification();

@@ -96,7 +96,7 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { useGamification } from '../stores/gamification';
 
-const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
+import { imgSrc } from '../utils/images';
 
 const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();

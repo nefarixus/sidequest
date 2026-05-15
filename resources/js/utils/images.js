@@ -1,0 +1,18 @@
+/**
+ * Resolve product/news cover reference to a browser-loadable URL.
+ * Supports static files (/images/foo.jpg), API blobs (blob:42), and legacy data URIs.
+ */
+export function imgSrc(img) {
+  if (!img) return '';
+  if (
+    img.startsWith('data:') ||
+    img.startsWith('http://') ||
+    img.startsWith('https://')
+  ) {
+    return img;
+  }
+  if (img.startsWith('blob:')) {
+    return `/api/images/${img.slice(5)}`;
+  }
+  return `/images/${img}`;
+}

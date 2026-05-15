@@ -62,7 +62,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 
-const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
+import { imgSrc } from '../utils/images';
 import { RouterLink } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';

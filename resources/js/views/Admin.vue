@@ -302,9 +302,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 
-const imgSrc = (img: string | null | undefined) => img?.startsWith('data:') ? img : `/images/${img}`;
 import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm, apiDelete } from '../utils/api';
+import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';

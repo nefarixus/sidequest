@@ -14,7 +14,7 @@
       <div v-else class="news-list">
         <article v-for="item in news" :key="item.id" class="news-card">
           <div v-if="item.img" class="news-card__media">
-            <img :src="`/images/${item.img}`" :alt="item.title" @error="onImgError">
+            <img :src="imgSrc(item.img)" :alt="item.title" @error="onImgError">
           </div>
           <div class="news-card__body">
             <h2 class="news-card__title">{{ item.title }}</h2>
@@ -43,6 +43,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 
 const news = ref<any[]>([]);

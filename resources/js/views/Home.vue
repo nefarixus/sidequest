@@ -85,7 +85,7 @@
                     </button>
                     <RouterLink :to="`/product/${product.id}`" class="catalog-card__link">
                       <div class="catalog-card__media">
-                        <img :src="`/images/${product.img}`" :alt="product.name">
+                        <img :src="imgSrc(product.img)" :alt="product.name">
                       </div>
                       <div class="catalog-card__divider"></div>
                       <div class="catalog-card__body">
@@ -296,6 +296,7 @@
 import { ref, onMounted, nextTick, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { apiPost, apiGet } from '../utils/api';
+import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useFavorites } from '../stores/favorites';
 

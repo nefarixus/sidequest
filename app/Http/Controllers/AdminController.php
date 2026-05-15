@@ -6,6 +6,7 @@ use App\Models\News;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Review;
+use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -59,7 +60,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Create a new product — stores cover image as base64 in DB (Vercel-compatible).
+     * Create a new product — stores cover image as blob:id reference (Vercel-compatible).
      */
     public function storeProduct(Request $request)
     {
@@ -84,15 +85,11 @@ class AdminController extends Controller
             'img_file.max'      => 'Максимальный размер файла — 5 МБ.',
         ]);
 
-        $file = $request->file('img_file');
-        $mime = $file->getMimeType();
-        $base64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
-
         $product = Product::create([
             'name'        => $request->input('name'),
             'description' => $request->input('description') ?: null,
             'price'       => round((float) $request->input('price'), 2),
-            'img'         => $base64,
+            'img'         => ImageStorage::storeFromUpload($request->file('img_file')),
             'rating'      => 0.00,
         ]);
 
@@ -332,18 +329,16 @@ class AdminController extends Controller
             $slug = $base . '-' . $counter++;
         }
 
-        $imgBase64 = null;
+        $imgRef = null;
         if ($request->hasFile('img_file')) {
-            $file = $request->file('img_file');
-            $mime = $file->getMimeType();
-            $imgBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
+            $imgRef = ImageStorage::storeFromUpload($request->file('img_file'));
         }
 
         $news = News::create([
             'title'        => $request->input('title'),
             'slug'         => $slug,
             'body'         => $request->input('body'),
-            'img'          => $imgBase64,
+            'img'          => $imgRef,
             'user_id'      => $admin->id,
             'is_published' => $isPublished,
             'published_at' => $isPublished ? now() : null,
