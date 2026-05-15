@@ -63,9 +63,20 @@
             Войти, чтобы добавить или купить
           </RouterLink>
 
-          <button v-else-if="isInLibrary" type="button" class="pd-btn pd-btn-secondary" disabled>
-            Уже в библиотеке
-          </button>
+          <template v-else-if="isInLibrary">
+            <button
+              v-if="product.has_download"
+              type="button"
+              class="pd-btn pd-btn-primary"
+              :disabled="downloading"
+              @click="onDownload"
+            >
+              {{ downloading ? 'Скачивание...' : 'Скачать игру (.exe)' }}
+            </button>
+            <button type="button" class="pd-btn pd-btn-secondary" disabled>
+              Уже в библиотеке
+            </button>
+          </template>
 
           <RouterLink v-else :to="`/checkout/${product.id}`" class="pd-btn pd-btn-primary">
             Получить за баллы
@@ -175,6 +186,7 @@ import Modal from '../components/Modal.vue';
 import { useFavorites } from '../stores/favorites';
 
 import { imgSrc } from '../utils/images';
+import { downloadProductInstaller } from '../utils/download';
 
 const { isFav, toggle: toggleFav, load: loadFavorites } = useFavorites();
 const route = useRoute();
@@ -200,6 +212,24 @@ const showModal = (type: 'error' | 'success' | 'warning', title: string, message
 
 const { isLoggedIn, userId, isAdmin } = useAuth();
 const toast = useToast();
+const downloading = ref(false);
+
+const onDownload = async () => {
+  if (!product.value?.id) return;
+  downloading.value = true;
+  try {
+    await downloadProductInstaller(
+      product.value.id,
+      product.value.download_name || `${product.value.name}.exe`,
+    );
+    toast.success('Загрузка началась.');
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : 'Ошибка скачивания';
+    toast.error(msg);
+  } finally {
+    downloading.value = false;
+  }
+};
 
 const canDeleteReview = (r: any) => isAdmin.value || (isLoggedIn.value && r.user_id === userId?.value);
 

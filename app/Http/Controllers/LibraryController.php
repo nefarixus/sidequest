@@ -24,8 +24,13 @@ class LibraryController extends Controller
             Log::info('[Library] Fetching library for user ID: ' . $user->id . ' login: ' . $user->login);
 
             $library = $user->products()
-                ->select('products.id', 'products.name', 'products.img', 'products.price', 'products.rating')
-                ->get();
+                ->select('products.id', 'products.name', 'products.img', 'products.price', 'products.rating', 'products.download_file', 'products.download_name')
+                ->get()
+                ->map(function ($product) {
+                    $product->setAttribute('has_download', !empty($product->download_file));
+                    $product->makeHidden('download_file');
+                    return $product;
+                });
 
             Log::info('[Library] Found ' . $library->count() . ' items for user ' . $user->id);
 

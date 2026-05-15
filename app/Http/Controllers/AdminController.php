@@ -73,7 +73,8 @@ class AdminController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'tag_ids'     => 'nullable|array',
             'tag_ids.*'   => 'exists:tags,id',
-            'img_file'    => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'img_file'       => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'download_file'  => 'nullable|file|mimes:exe,zip,rar,7z|max:512000',
         ], [
             'name.required'     => 'Укажите название товара.',
             'price.required'    => 'Укажите цену.',
@@ -83,14 +84,26 @@ class AdminController extends Controller
             'img_file.image'    => 'Файл должен быть изображением.',
             'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
             'img_file.max'      => 'Максимальный размер файла — 5 МБ.',
+            'download_file.mimes' => 'Установщик: exe, zip, rar или 7z.',
+            'download_file.max'   => 'Максимальный размер установщика — 500 МБ.',
         ]);
 
+        $downloadRef = null;
+        $downloadName = null;
+        if ($request->hasFile('download_file')) {
+            $dl = $request->file('download_file');
+            $downloadRef = ImageStorage::storeBinary($dl);
+            $downloadName = $dl->getClientOriginalName();
+        }
+
         $product = Product::create([
-            'name'        => $request->input('name'),
-            'description' => $request->input('description') ?: null,
-            'price'       => round((float) $request->input('price'), 2),
-            'img'         => ImageStorage::storeFromUpload($request->file('img_file')),
-            'rating'      => 0.00,
+            'name'          => $request->input('name'),
+            'description'   => $request->input('description') ?: null,
+            'price'         => round((float) $request->input('price'), 2),
+            'img'           => ImageStorage::storeFromUpload($request->file('img_file')),
+            'download_file' => $downloadRef,
+            'download_name' => $downloadName,
+            'rating'        => 0.00,
         ]);
 
         // Attach category if specified

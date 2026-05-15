@@ -137,3 +137,25 @@ export async function apiDelete(url) {
     },
   });
 }
+
+/**
+ * Authenticated file download (returns raw Response for blob handling).
+ */
+export async function apiDownload(url) {
+  const token = await ensureCsrfToken();
+  return fetch(url, {
+    credentials: "include",
+    headers: {
+      Accept: "application/octet-stream, application/json",
+      ...(token ? { "X-XSRF-TOKEN": token } : {}),
+    },
+  });
+}
+
+export function parseFilenameFromDisposition(header) {
+  if (!header) return null;
+  const utf = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf) return decodeURIComponent(utf[1]);
+  const plain = header.match(/filename="?([^";]+)"?/i);
+  return plain ? plain[1] : null;
+}

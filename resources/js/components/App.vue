@@ -1,6 +1,11 @@
 <template>
   <div id="app">
     <ToastContainer />
+    <NewsPopupModal
+      v-model="newsPopupOpen"
+      :news="latestNews"
+      @dismissed="onNewsPopupDismissed"
+    />
     <aside>
       <div class="aside-scroll">
         <RouterLink to="/" class="logo">
@@ -75,6 +80,11 @@
             <RouterLink to="/achievements" class="nav-text nav-text--with-dot">Достижения <span v-if="hasClaimableAchievements" class="nav-dot"></span></RouterLink>
           </div>
         </nav>
+
+        <div v-if="isLoggedIn" class="aside-points">
+          <span class="aside-points__label">Ваши баллы</span>
+          <strong class="aside-points__value">{{ pointsBalance.toLocaleString('ru-RU') }}</strong>
+        </div>
 
         <!-- Избранное с желтой звездой -->
         <div v-if="isLoggedIn" class="favorites-section">
@@ -189,6 +199,7 @@ import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import ToastContainer from './ToastContainer.vue';
+import NewsPopupModal from './NewsPopupModal.vue';
 import { useFavorites } from '../stores/favorites';
 import { useGamification } from '../stores/gamification';
 import { apiGet } from '../utils/api';
@@ -198,7 +209,7 @@ const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites 
 const router = useRouter();
 const searchQuery = ref('');
 
-const { isLoggedIn, userLogin, isAdmin, checkAuth, logout } = useAuth();
+const { isLoggedIn, userLogin, isAdmin, pointsBalance, checkAuth, logout } = useAuth();
 const toast = useToast();
 const route = useRoute();
 
@@ -206,6 +217,49 @@ const favoritesOpen = ref(false);
 const hasClaimableDaily = ref(false);
 const hasClaimableAchievements = ref(false);
 const hasUnreadNews = ref(false);
+const newsPopupOpen = ref(false);
+const latestNews = ref<{ id: number; title: string; body: string; img?: string | null; published_at?: string } | null>(null);
+
+const NEWS_POPUP_KEY = 'news_popup_dismissed_id';
+
+const maybeShowNewsPopup = async () => {
+  if (route.path === '/news') return;
+
+  try {
+    const res = await apiGet('/api/news/latest');
+    if (!res.ok) return;
+
+    const item = await res.json();
+    if (!item?.id || !item?.published_at) return;
+
+    latestNews.value = item;
+
+    const dismissedId = localStorage.getItem(NEWS_POPUP_KEY);
+    const seen = localStorage.getItem('news_last_seen_at');
+    const publishedTs = new Date(item.published_at).getTime();
+    const seenTs = seen ? new Date(seen).getTime() : 0;
+
+    const isNew = publishedTs > seenTs;
+    const notDismissed = String(item.id) !== dismissedId;
+
+    if (isNew && notDismissed) {
+      hasUnreadNews.value = true;
+      newsPopupOpen.value = true;
+    }
+  } catch {
+    // silent
+  }
+};
+
+const onNewsPopupDismissed = () => {
+  if (latestNews.value?.id) {
+    localStorage.setItem(NEWS_POPUP_KEY, String(latestNews.value.id));
+  }
+  try {
+    localStorage.setItem('news_last_seen_at', new Date().toISOString());
+  } catch {}
+  hasUnreadNews.value = false;
+};
 
 // Routes that should use full-width layout (without sidebar margin)
 const fullWidthRoutes = ['/login', '/register', '/admin', '/profile'];
@@ -325,13 +379,14 @@ const applyViewportZoom = () => {
 
 const { startPing, stopPing } = useGamification();
 
-onMounted(() => {
-  checkAuth();
+onMounted(async () => {
+  await checkAuth();
   if (isLoggedIn.value) {
     loadFavorites();
     startPing();
   }
   refreshIndicators();
+  await maybeShowNewsPopup();
   applyViewportZoom();
   window.addEventListener('resize', applyViewportZoom);
 });
@@ -344,6 +399,27 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.aside-points {
+  margin: 14px 4px 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(59, 130, 246, 0.12));
+  border: 1px solid rgba(196, 181, 253, 0.25);
+}
+.aside-points__label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+.aside-points__value {
+  font-size: 22px;
+  font-family: var(--font-display);
+  color: #f9fafb;
+  font-weight: 700;
+}
 .favorites-section {
   margin: 12px 0 4px;
   border-top: 1px solid rgba(255,255,255,0.08);

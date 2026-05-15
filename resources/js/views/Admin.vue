@@ -62,6 +62,9 @@
             <label for="adm-img">Обложка (изображение)</label>
             <input id="adm-img" type="file" accept="image/*" required @change="onFileChange">
 
+            <label for="adm-download">Установщик игры (.exe, .zip — необязательно)</label>
+            <input id="adm-download" type="file" accept=".exe,.zip,.rar,.7z" @change="onDownloadFileChange">
+
             <div v-if="previewUrl" class="adm-preview">
               <img :src="previewUrl" alt="Превью обложки">
             </div>
@@ -241,6 +244,103 @@
         </table>
       </div>
 
+      <!-- ======================== TAB: QUESTS ======================== -->
+      <div v-if="activeTab === 'quests'">
+        <p class="adm-subtitle">Ежедневные задания. Активные задания участвуют в ротации (5 в день).</p>
+        <div class="adm-form">
+          <h2>{{ editingQuestId ? 'Редактировать задание' : 'Новое задание' }}</h2>
+          <form @submit.prevent="submitQuest">
+            <label>Код (латиница)</label>
+            <input v-model="questForm.code" type="text" required placeholder="daily_get_1_game">
+            <label>Название</label>
+            <input v-model="questForm.title" type="text" required>
+            <label>Описание</label>
+            <input v-model="questForm.description" type="text" required>
+            <label>Метрика</label>
+            <select v-model="questForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required>
+              <option v-for="m in gamificationMetrics" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <label>Цель</label>
+            <input v-model.number="questForm.target" type="number" min="1" required>
+            <label>Награда (баллы)</label>
+            <input v-model.number="questForm.reward_points" type="number" min="0" required>
+            <label class="adm-checkbox-label" style="flex-direction:row;align-items:center;gap:10px;margin-top:12px;cursor:pointer">
+              <input v-model="questForm.is_active" type="checkbox" style="width:16px;height:16px;">
+              <span>Активно</span>
+            </label>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="submit" :disabled="questSubmitting">{{ questSubmitting ? '...' : (editingQuestId ? 'Сохранить' : 'Создать') }}</button>
+              <button v-if="editingQuestId" type="button" class="adm-btn adm-btn-restore" @click="resetQuestForm">Отмена</button>
+            </div>
+          </form>
+        </div>
+        <div v-if="loadingQuests" class="adm-loading">Загрузка...</div>
+        <table v-else class="adm-table">
+          <thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th>Активно</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="q in dailyQuests" :key="q.id">
+              <td>{{ q.id }}</td><td class="adm-filename">{{ q.code }}</td><td>{{ q.title }}</td>
+              <td>{{ q.metric }}</td><td>{{ q.target }}</td><td>{{ q.reward_points }}</td>
+              <td>{{ q.is_active ? 'да' : 'нет' }}</td>
+              <td style="display:flex;gap:6px;">
+                <button class="adm-btn adm-btn-restore" @click="editQuest(q)">Изм.</button>
+                <button class="adm-btn adm-btn-danger" @click="deleteQuest(q.id)">Удал.</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ======================== TAB: ACHIEVEMENTS ======================== -->
+      <div v-if="activeTab === 'achievements'">
+        <p class="adm-subtitle">Достижения с разовой наградой.</p>
+        <div class="adm-form">
+          <h2>{{ editingAchievementId ? 'Редактировать достижение' : 'Новое достижение' }}</h2>
+          <form @submit.prevent="submitAchievement">
+            <label>Код</label>
+            <input v-model="achievementForm.code" type="text" required>
+            <label>Название</label>
+            <input v-model="achievementForm.title" type="text" required>
+            <label>Описание</label>
+            <input v-model="achievementForm.description" type="text" required>
+            <label>Метрика</label>
+            <select v-model="achievementForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required>
+              <option v-for="m in gamificationMetrics" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <label>Цель</label>
+            <input v-model.number="achievementForm.target" type="number" min="1" required>
+            <label>Награда (баллы)</label>
+            <input v-model.number="achievementForm.reward_points" type="number" min="0" required>
+            <label>Бонусная игра (ID, необязательно)</label>
+            <input v-model.number="achievementForm.reward_product_id" type="number" min="0" placeholder="0 = без игры">
+            <label class="adm-checkbox-label" style="flex-direction:row;align-items:center;gap:10px;margin-top:12px;cursor:pointer">
+              <input v-model="achievementForm.is_active" type="checkbox" style="width:16px;height:16px;">
+              <span>Активно</span>
+            </label>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="submit" :disabled="achievementSubmitting">{{ achievementSubmitting ? '...' : (editingAchievementId ? 'Сохранить' : 'Создать') }}</button>
+              <button v-if="editingAchievementId" type="button" class="adm-btn adm-btn-restore" @click="resetAchievementForm">Отмена</button>
+            </div>
+          </form>
+        </div>
+        <div v-if="loadingAchievements" class="adm-loading">Загрузка...</div>
+        <table v-else class="adm-table">
+          <thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th>Игра</th><th>Активно</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="a in achievementsAdmin" :key="a.id">
+              <td>{{ a.id }}</td><td class="adm-filename">{{ a.code }}</td><td>{{ a.title }}</td>
+              <td>{{ a.metric }}</td><td>{{ a.target }}</td><td>{{ a.reward_points }}</td>
+              <td>{{ a.reward_product_name || '—' }}</td>
+              <td>{{ a.is_active ? 'да' : 'нет' }}</td>
+              <td style="display:flex;gap:6px;">
+                <button class="adm-btn adm-btn-restore" @click="editAchievement(a)">Изм.</button>
+                <button class="adm-btn adm-btn-danger" @click="deleteAchievement(a.id)">Удал.</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <!-- ======================== TAB: REVIEWS ======================== -->
       <div v-if="activeTab === 'reviews'">
         <p class="adm-subtitle">Модерация отзывов: просмотр, смена статуса и удаление.</p>
@@ -303,7 +403,7 @@
 import { ref, computed, onMounted } from 'vue';
 
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPostForm, apiDelete } from '../utils/api';
+import { apiGet, apiPost, apiPostForm, apiDelete, apiPut } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -327,6 +427,8 @@ const askConfirm = (title: string, message: string, fn: () => void) => {
 const tabs = [
   { key: 'products', label: 'Товары' },
   { key: 'users',    label: 'Пользователи' },
+  { key: 'quests',   label: 'Задания' },
+  { key: 'achievements', label: 'Достижения' },
   { key: 'reviews',  label: 'Отзывы' },
   { key: 'news',     label: 'Новости' },
 ];
@@ -338,6 +440,8 @@ const switchTab = (tab: string) => {
   if (tab === 'users'    && users.value.length === 0)    loadUsers();
   if (tab === 'reviews'  && reviews.value.length === 0)  loadReviews();
   if (tab === 'news'     && newsList.value.length === 0) loadNews();
+  if (tab === 'quests'   && dailyQuests.value.length === 0) loadDailyQuests();
+  if (tab === 'achievements' && achievementsAdmin.value.length === 0) loadAchievementsAdmin();
 };
 
 // ---- Categories & Tags ----
@@ -364,6 +468,7 @@ const loadingProducts = ref(true);
 const actionId = ref<number | null>(null);
 const form = ref({ name: '', description: '', price: 0, category_id: '', tag_ids: [] as number[] });
 const imgFile = ref<File | null>(null);
+const downloadFile = ref<File | null>(null);
 const previewUrl = ref('');
 const submitting = ref(false);
 const productFilter = ref({ search: '', status: '', sort: 'id_desc' });
@@ -378,6 +483,10 @@ const onFileChange = (e: Event) => {
   const input = e.target as HTMLInputElement;
   imgFile.value = input.files?.[0] ?? null;
   previewUrl.value = imgFile.value ? URL.createObjectURL(imgFile.value) : '';
+};
+const onDownloadFileChange = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  downloadFile.value = input.files?.[0] ?? null;
 };
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
@@ -409,6 +518,7 @@ const submitProduct = async () => {
     }
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
     fd.append('img_file', imgFile.value);
+    if (downloadFile.value) fd.append('download_file', downloadFile.value);
 
     const res = await apiPostForm('/api/admin/products', fd);
     const data = await res.json();
@@ -416,9 +526,13 @@ const submitProduct = async () => {
     if (res.ok) {
       toast.success(data.message || 'Товар успешно добавлен!');
       form.value = { name: '', description: '', price: 0, category_id: '', tag_ids: [] };
-      imgFile.value = null; previewUrl.value = '';
+      imgFile.value = null;
+      downloadFile.value = null;
+      previewUrl.value = '';
       const fileInput = document.getElementById('adm-img') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
+      const dlInput = document.getElementById('adm-download') as HTMLInputElement;
+      if (dlInput) dlInput.value = '';
       await loadProducts();
     } else {
       if (data.errors) {
@@ -462,6 +576,157 @@ const restoreProduct = async (id: number, name: string) => {
       toast.error('Не удалось восстановить товар.');
     }
   } finally { actionId.value = null; }
+};
+
+// ---- Gamification admin ----
+const gamificationMetrics = ref<string[]>([]);
+const dailyQuests = ref<any[]>([]);
+const achievementsAdmin = ref<any[]>([]);
+const loadingQuests = ref(false);
+const loadingAchievements = ref(false);
+const questSubmitting = ref(false);
+const achievementSubmitting = ref(false);
+const editingQuestId = ref<number | null>(null);
+const editingAchievementId = ref<number | null>(null);
+
+const defaultQuestForm = () => ({
+  code: '',
+  title: '',
+  description: '',
+  metric: 'library_today',
+  target: 1,
+  reward_points: 50,
+  is_active: true,
+});
+const questForm = ref(defaultQuestForm());
+
+const defaultAchievementForm = () => ({
+  code: '',
+  title: '',
+  description: '',
+  metric: 'library_count',
+  target: 1,
+  reward_points: 100,
+  reward_product_id: null as number | null,
+  is_active: true,
+});
+const achievementForm = ref(defaultAchievementForm());
+
+const loadGamificationMetrics = async () => {
+  try {
+    const res = await apiGet('/api/admin/gamification/metrics');
+    if (res.ok) gamificationMetrics.value = await res.json();
+  } catch {}
+};
+
+const loadDailyQuests = async () => {
+  loadingQuests.value = true;
+  try {
+    const res = await apiGet('/api/admin/daily-quests');
+    if (res.ok) dailyQuests.value = await res.json();
+  } finally { loadingQuests.value = false; }
+};
+
+const loadAchievementsAdmin = async () => {
+  loadingAchievements.value = true;
+  try {
+    const res = await apiGet('/api/admin/achievements');
+    if (res.ok) achievementsAdmin.value = await res.json();
+  } finally { loadingAchievements.value = false; }
+};
+
+const resetQuestForm = () => {
+  editingQuestId.value = null;
+  questForm.value = defaultQuestForm();
+};
+
+const editQuest = (q: any) => {
+  editingQuestId.value = q.id;
+  questForm.value = {
+    code: q.code,
+    title: q.title,
+    description: q.description,
+    metric: q.metric,
+    target: q.target,
+    reward_points: q.reward_points,
+    is_active: !!q.is_active,
+  };
+};
+
+const submitQuest = async () => {
+  questSubmitting.value = true;
+  try {
+    const payload = { ...questForm.value };
+    const jsonRes = editingQuestId.value
+      ? await apiPut(`/api/admin/daily-quests/${editingQuestId.value}`, payload)
+      : await apiPost('/api/admin/daily-quests', payload);
+    const data = await jsonRes.json();
+    if (jsonRes.ok) {
+      toast.success(data.message || 'Сохранено');
+      resetQuestForm();
+      await loadDailyQuests();
+    } else {
+      toast.error(data.message || 'Ошибка');
+    }
+  } catch { toast.error('Ошибка сохранения задания'); }
+  finally { questSubmitting.value = false; }
+};
+
+const deleteQuest = (id: number) => {
+  askConfirm('Удалить задание?', 'Задание будет удалено без восстановления.', async () => {
+    const res = await apiDelete(`/api/admin/daily-quests/${id}`);
+    if (res.ok) { toast.info('Задание удалено'); await loadDailyQuests(); }
+    else toast.error('Не удалось удалить');
+  });
+};
+
+const resetAchievementForm = () => {
+  editingAchievementId.value = null;
+  achievementForm.value = defaultAchievementForm();
+};
+
+const editAchievement = (a: any) => {
+  editingAchievementId.value = a.id;
+  achievementForm.value = {
+    code: a.code,
+    title: a.title,
+    description: a.description,
+    metric: a.metric,
+    target: a.target,
+    reward_points: a.reward_points,
+    reward_product_id: a.reward_product_id || null,
+    is_active: !!a.is_active,
+  };
+};
+
+const submitAchievement = async () => {
+  achievementSubmitting.value = true;
+  try {
+    const payload = {
+      ...achievementForm.value,
+      reward_product_id: achievementForm.value.reward_product_id || null,
+    };
+    const jsonRes = editingAchievementId.value
+      ? await apiPut(`/api/admin/achievements/${editingAchievementId.value}`, payload)
+      : await apiPost('/api/admin/achievements', payload);
+    const data = await jsonRes.json();
+    if (jsonRes.ok) {
+      toast.success(data.message || 'Сохранено');
+      resetAchievementForm();
+      await loadAchievementsAdmin();
+    } else {
+      toast.error(data.message || 'Ошибка');
+    }
+  } catch { toast.error('Ошибка сохранения достижения'); }
+  finally { achievementSubmitting.value = false; }
+};
+
+const deleteAchievement = (id: number) => {
+  askConfirm('Удалить достижение?', 'Достижение будет удалено без восстановления.', async () => {
+    const res = await apiDelete(`/api/admin/achievements/${id}`);
+    if (res.ok) { toast.info('Достижение удалено'); await loadAchievementsAdmin(); }
+    else toast.error('Не удалось удалить');
+  });
 };
 
 // ---- Users ----
@@ -674,6 +939,7 @@ onMounted(() => {
     loadProducts();
     fetchCategories();
     fetchTags();
+    loadGamificationMetrics();
   }
 });
 </script>

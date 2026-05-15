@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -90,5 +91,49 @@ class ProductController extends Controller
             ->get();
 
         return response()->json($similar);
+    }
+
+    /**
+     * Download game installer — only for users who own the product in library.
+     */
+    public function download(Request $request, int $id)
+    {
+        $user = $request->user();
+        if (!$user) {
+            return response()->json(['message' => 'Войдите в аккаунт.'], 401);
+        }
+
+        $product = Product::find($id);
+        if (!$product) {
+            return response()->json(['message' => 'Игра не найдена.'], 404);
+        }
+
+        if (!$product->download_file) {
+            return response()->json(['message' => 'Установщик для этой игры ещё не загружен.'], 404);
+        }
+
+        $owns = $user->products()->where('products.id', $id)->exists();
+        if (!$owns) {
+            return response()->json(['message' => 'Сначала получите игру в библиотеку.'], 403);
+        }
+
+        $blob = ImageStorage::resolveBlob($product->download_file);
+        if (!$blob) {
+            return response()->json(['message' => 'Файл установщика недоступен.'], 404);
+        }
+
+        $binary = base64_decode($blob->data, true);
+        if ($binary === false) {
+            return response()->json(['message' => 'Ошибка чтения файла.'], 500);
+        }
+
+        $filename = $product->download_name ?: ($product->name . '.exe');
+        $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.exe';
+
+        return response($binary, 200, [
+            'Content-Type'        => $blob->mime_type ?: 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control'       => 'private, no-cache',
+        ]);
     }
 }

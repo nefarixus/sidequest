@@ -40,4 +40,31 @@ class ImageStorage
 
         return 'blob:' . $blob->id;
     }
+
+    /**
+     * Store arbitrary binary (installer, archive) and return blob:id reference.
+     */
+    public static function storeBinary(UploadedFile $file, string $defaultMime = 'application/octet-stream'): string
+    {
+        $blob = ImageBlob::create([
+            'mime_type' => $file->getMimeType() ?: $defaultMime,
+            'data'      => base64_encode(file_get_contents($file->getRealPath())),
+        ]);
+
+        return 'blob:' . $blob->id;
+    }
+
+    public static function resolveBlob(string $reference): ?ImageBlob
+    {
+        if (!str_starts_with($reference, 'blob:')) {
+            return null;
+        }
+
+        $id = (int) substr($reference, 5);
+        if ($id <= 0) {
+            return null;
+        }
+
+        return ImageBlob::find($id);
+    }
 }

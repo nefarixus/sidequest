@@ -46,15 +46,21 @@
 
     <!-- Сетка игр -->
     <div v-else class="game-grid">
-      <RouterLink
-        v-for="game in library"
-        :key="game.id"
-        :to="`/product/${game.id}`"
-        class="game-card"
-      >
-        <img :src="imgSrc(game.img)" :alt="game.name" class="game-img">
-        <div class="game-name">{{ game.name }}</div>
-      </RouterLink>
+      <div v-for="game in library" :key="game.id" class="game-card">
+        <RouterLink :to="`/product/${game.id}`" class="game-card__link">
+          <img :src="imgSrc(game.img)" :alt="game.name" class="game-img">
+          <div class="game-name">{{ game.name }}</div>
+        </RouterLink>
+        <button
+          v-if="game.has_download"
+          type="button"
+          class="game-download-btn"
+          :disabled="downloadingId === game.id"
+          @click="onDownload(game)"
+        >
+          {{ downloadingId === game.id ? '...' : 'Скачать .exe' }}
+        </button>
+      </div>
     </div>
   </main>
 </template>
@@ -66,8 +72,12 @@ import { imgSrc } from '../utils/images';
 import { RouterLink } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';
+import { useToast } from '../stores/toast';
+import { downloadProductInstaller } from '../utils/download';
 
+const toast = useToast();
 const library = ref<any[]>([]);
+const downloadingId = ref<number | null>(null);
 const totalProducts = ref(0);
 const loading = ref(true);
 const user = ref<any>({ login: '', avatar_url: null });
@@ -125,6 +135,19 @@ const fetchUser = async () => {
     const res = await apiGet('/api/user');
     if (res.ok) user.value = await res.json();
   } catch {}
+};
+
+const onDownload = async (game: { id: number; name: string; download_name?: string }) => {
+  downloadingId.value = game.id;
+  try {
+    await downloadProductInstaller(game.id, game.download_name || `${game.name}.exe`);
+    toast.success('Загрузка началась.');
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : 'Ошибка скачивания';
+    toast.error(msg);
+  } finally {
+    downloadingId.value = null;
+  }
 };
 
 onMounted(async () => {
@@ -279,8 +302,14 @@ onMounted(async () => {
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-card__link {
   text-decoration: none;
   display: block;
+  color: inherit;
 }
 
 .game-card:hover {
@@ -302,5 +331,21 @@ onMounted(async () => {
   font-size: 14px;
   font-weight: 500;
   color: #e5e7eb;
+}
+
+.game-download-btn {
+  margin: 0 10px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(124, 58, 237, 0.2);
+  color: #e9d5ff;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+.game-download-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 </style>

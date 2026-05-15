@@ -17,6 +17,7 @@ use App\Http\Controllers\SetupController;
 use App\Http\Controllers\GamificationController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ImageController;
+use App\Http\Controllers\AdminGamificationController;
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
@@ -41,6 +42,7 @@ Route::get('/tags/{slug}', [TagController::class, 'show']);
 Route::get('/images/{id}', [ImageController::class, 'show'])->whereNumber('id');
 
 // News (public)
+Route::get('/news/latest', [NewsController::class, 'latest']);
 Route::get('/news', [NewsController::class, 'index']);
 Route::get('/news/{slug}', [NewsController::class, 'show']);
 
@@ -70,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Library
     Route::get('/user/library', [LibraryController::class, 'index']);
     Route::post('/library', [LibraryController::class, 'store']);
+    Route::get('/products/{id}/download', [ProductController::class, 'download'])->whereNumber('id');
 
     // Checkout
     Route::post('/checkout', [CheckoutController::class, 'checkout']);
@@ -116,5 +119,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/news', [AdminController::class, 'storeNews']);
         Route::post('/news/{id}/toggle', [AdminController::class, 'toggleNews']);
         Route::delete('/news/{id}', [AdminController::class, 'destroyNews']);
+
+        // Gamification (quests & achievements)
+        Route::get('/gamification/metrics', [AdminGamificationController::class, 'metrics']);
+        Route::get('/daily-quests', [AdminGamificationController::class, 'dailyQuests']);
+        Route::post('/daily-quests', [AdminGamificationController::class, 'storeDailyQuest']);
+        Route::put('/daily-quests/{id}', [AdminGamificationController::class, 'updateDailyQuest']);
+        Route::delete('/daily-quests/{id}', [AdminGamificationController::class, 'destroyDailyQuest']);
+        Route::get('/achievements', [AdminGamificationController::class, 'achievements']);
+        Route::post('/achievements', [AdminGamificationController::class, 'storeAchievement']);
+        Route::put('/achievements/{id}', [AdminGamificationController::class, 'updateAchievement']);
+        Route::delete('/achievements/{id}', [AdminGamificationController::class, 'destroyAchievement']);
     });
 });

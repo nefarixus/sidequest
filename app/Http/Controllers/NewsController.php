@@ -7,6 +7,21 @@ use Illuminate\Http\Request;
 
 class NewsController extends Controller
 {
+    public function latest()
+    {
+        $news = News::published()
+            ->with('author:id,login')
+            ->select('id', 'title', 'slug', 'body', 'img', 'published_at')
+            ->orderByDesc('published_at')
+            ->first();
+
+        if (!$news) {
+            return response()->json(null);
+        }
+
+        return response()->json($news);
+    }
+
     public function index()
     {
         $news = News::published()

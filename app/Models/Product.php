@@ -15,10 +15,25 @@ class Product extends Model
     protected $fillable = [
         'name',
         'img',
+        'download_file',
+        'download_name',
         'description',
         'price',
         'rating',
     ];
+
+    protected $hidden = [
+        'download_file',
+    ];
+
+    protected $appends = [
+        'has_download',
+    ];
+
+    public function getHasDownloadAttribute(): bool
+    {
+        return !empty($this->attributes['download_file'] ?? null);
+    }
 
         protected $casts = [
         'price'  => 'integer',
