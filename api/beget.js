@@ -34,24 +34,13 @@ function upstreamUrl(target, path, query) {
   return url.toString();
 }
 
-const ALLOWED_COOKIE_NAMES = new Set([
-  'XSRF-TOKEN',
-  'sidequest_session',
-  'laravel_session',
-]);
-
-function shouldForwardCookie(name) {
-  if (ALLOWED_COOKIE_NAMES.has(name)) return true;
-  if (name.startsWith('remember_web_')) return false;
-  return false;
-}
-
 function filterCookieHeader(cookieHeader) {
   if (!cookieHeader || typeof cookieHeader !== 'string') return '';
   const parts = cookieHeader.split(';').map((p) => p.trim()).filter(Boolean);
   const kept = parts.filter((part) => {
     const name = part.split('=')[0]?.trim() || '';
-    return shouldForwardCookie(name);
+    // remember_web с другого домена ломает сессию; остальные куки Laravel нужны
+    return !name.startsWith('remember_web_');
   });
   return kept.join('; ');
 }

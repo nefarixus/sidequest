@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute, RouterLink } from 'vue-router';
-import { apiPost } from '../utils/api';
+import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { apiUrl } from '../utils/apiBase';
@@ -135,6 +135,12 @@ const login = async () => {
 
     if (response.ok) {
       setUser(data.user);
+      const verify = await apiGet('/api/user');
+      if (!verify.ok) {
+        error.value =
+          'Вход выполнен, но сессия не сохранилась. Очистите cookies и проверьте SESSION_DRIVER=cookie на Beget.';
+        return;
+      }
       toast.success(`Добро пожаловать, ${data.user!.login}!`);
       const redirectTo = (route.query.redirect as string) || '/';
       router.push(redirectTo);

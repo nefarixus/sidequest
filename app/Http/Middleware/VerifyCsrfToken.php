@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as Middleware;
-use Illuminate\Http\Request;
 
 class VerifyCsrfToken extends Middleware
 {
@@ -16,10 +15,15 @@ class VerifyCsrfToken extends Middleware
         'api/register',
     ];
 
-    /** Пути без CSRF (прокси Vercel→Beget: сессия/csrf часто расходятся) */
+    /** @var array<int, string> */
     private const AUTH_PATHS = ['api/login', 'api/register'];
 
-    public function handle(Request $request, Closure $next)
+    /**
+     * Сигнатура как у родителя ($request без типа) — иначе FatalError на Beget.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     */
+    public function handle($request, Closure $next)
     {
         if ($this->isAuthEntry($request)) {
             return $next($request);
@@ -28,7 +32,10 @@ class VerifyCsrfToken extends Middleware
         return parent::handle($request, $next);
     }
 
-    protected function inExceptArray($request): bool
+    /**
+     * @param  \Illuminate\Http\Request  $request
+     */
+    protected function inExceptArray($request)
     {
         if ($this->isAuthEntry($request)) {
             return true;
@@ -37,7 +44,10 @@ class VerifyCsrfToken extends Middleware
         return parent::inExceptArray($request);
     }
 
-    private function isAuthEntry(Request $request): bool
+    /**
+     * @param  \Illuminate\Http\Request  $request
+     */
+    private function isAuthEntry($request): bool
     {
         $path = trim($request->path(), '/');
 
