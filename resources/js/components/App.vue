@@ -313,6 +313,8 @@ const onFavImgError = (e: Event) => {
   (e.target as HTMLImageElement).style.opacity = '0.3';
 };
 
+let refreshIndicatorsTimer: ReturnType<typeof setTimeout> | null = null;
+
 const refreshIndicators = async () => {
   if (!isLoggedIn.value) {
     hasClaimableDaily.value = false;
@@ -348,6 +350,14 @@ const refreshIndicators = async () => {
   if (latest) applyLatestNews(latest);
 };
 
+const scheduleRefreshIndicators = () => {
+  if (refreshIndicatorsTimer) clearTimeout(refreshIndicatorsTimer);
+  refreshIndicatorsTimer = setTimeout(() => {
+    refreshIndicatorsTimer = null;
+    refreshIndicators();
+  }, 150);
+};
+
 watch(isLoggedIn, (val) => {
   if (!val) {
     resetFavorites();
@@ -359,11 +369,11 @@ watch(isLoggedIn, (val) => {
     loadFavorites();
     startPing();
   }
-  refreshIndicators();
+  scheduleRefreshIndicators();
 });
 
 watch(() => route.path, () => {
-  refreshIndicators();
+  scheduleRefreshIndicators();
   if (isLoggedIn.value) refreshPointsBalance();
 });
 

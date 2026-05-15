@@ -6,11 +6,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://rxeltyi.beget.tech/api/:path*"
+      "destination": "/api/beget?target=api&path=:path*"
     },
     {
       "source": "/sanctum/:path*",
-      "destination": "http://rxeltyi.beget.tech/sanctum/:path*"
+      "destination": "/api/beget?target=sanctum&path=:path*"
     },
     {
       "source": "/(.*)",

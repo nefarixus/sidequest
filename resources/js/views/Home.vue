@@ -451,7 +451,8 @@ const fetchProducts = async () => {
     }
   }
 
-  // Загружаем свежие данные в фоне (обновит список незаметно)
+  // Загружаем свежие данные в фоне (небольшая пауза — меньше 502 на Beget)
+  await new Promise((r) => setTimeout(r, 200));
   try {
     const response = await apiGet('/api/products');
     if (response.ok) {

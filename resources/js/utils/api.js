@@ -1,4 +1,5 @@
 import { apiUrl } from './apiBase';
+import { dedupeGet, enqueueApi } from './apiQueue';
 
 let csrfTokenPromise = null;
 
@@ -26,10 +27,12 @@ export async function prefetchCsrf() {
 
 async function fetchCsrfToken() {
   try {
-    const response = await fetch(apiUrl('/sanctum/csrf-cookie'), {
-      method: 'GET',
-      credentials: 'include',
-    });
+    const response = await enqueueApi(() =>
+      fetchWithRetry(apiUrl('/sanctum/csrf-cookie'), {
+        method: 'GET',
+        credentials: 'include',
+      })
+    );
 
     if (response.ok) {
       await new Promise((resolve) => setTimeout(resolve, 150));
@@ -62,27 +65,33 @@ async function ensureCsrfToken() {
   return csrfTokenPromise;
 }
 
-/** Повтор при 502 — Beget под нагрузкой отвечает ошибкой прокси Vercel */
+/** Повтор при 502 — Beget / прокси Vercel иногда отваливаются на доли секунды */
 async function fetchWithRetry(url, init, attempt = 0) {
   const response = await fetch(url, init);
-  if (response.status === 502 && attempt < 2) {
-    await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+  if (response.status === 502 && attempt < 4) {
+    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
     return fetchWithRetry(url, init, attempt + 1);
   }
   return response;
 }
 
-/** GET не требует CSRF; лишние вызовы sanctum/csrf-cookie перегружали Beget → 502 */
+function doFetch(url, init) {
+  return enqueueApi(() => fetchWithRetry(url, init));
+}
+
+/** GET не требует CSRF */
 export async function apiGet(url) {
-  return fetchWithRetry(apiUrl(url), {
-    credentials: 'include',
-    headers: { Accept: 'application/json' },
-  });
+  return dedupeGet(`GET:${url}`, () =>
+    doFetch(apiUrl(url), {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+  );
 }
 
 async function fetchWithCsrfRetry(url, init, retried = false) {
   const token = await ensureCsrfToken();
-  const response = await fetchWithRetry(apiUrl(url), {
+  const response = await doFetch(apiUrl(url), {
     ...init,
     credentials: 'include',
     headers: {
@@ -139,7 +148,7 @@ export async function apiDelete(url) {
 
 export async function apiDownload(url) {
   const token = await ensureCsrfToken();
-  return fetchWithRetry(apiUrl(url), {
+  return doFetch(apiUrl(url), {
     credentials: 'include',
     headers: {
       Accept: 'application/octet-stream, application/json',
