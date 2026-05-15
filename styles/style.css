@@ -594,25 +594,22 @@ main {
     border-radius: 10px;
 }
 
-.slider {
+/* Hero: трек на N слайдов, каждый ровно ширины .main-header (без flex-shrink «щели») */
+.slider.hero-slider {
     display: flex;
+    flex-wrap: nowrap;
+    width: calc(100% * var(--hero-count, 3));
     height: 450px;
-    width: 100%;
-    transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1);
-    will-change: transform;
+    transition: transform 0.42s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-.hero-slider .slide {
-    animation: hero-slide-kenburns 12s ease-in-out infinite alternate;
-}
-
-@keyframes hero-slide-kenburns {
-    from { transform: scale(1.04); }
-    to { transform: scale(1); }
+.slider.hero-slider .slide {
+    flex: 0 0 calc(100% / var(--hero-count, 3));
+    width: calc(100% / var(--hero-count, 3));
+    box-sizing: border-box;
 }
 
 .slide {
-    min-width: 100%;
     height: 100%;
     background-size: cover;
     background-position: center;
@@ -635,7 +632,7 @@ main {
 }
 
 .hero-slider .banner-card {
-    animation: hero-card-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hero-card-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes hero-card-rise {
@@ -684,9 +681,8 @@ main {
         inset 0 0 15px rgba(255, 0, 255, 0.9);
 }
 
-/* Hero: панель индикаторов слайдов */
+/* Hero: индикаторы слайдов */
 .hero-dots {
-    --hero-dot-duration: 6.5s;
     position: relative;
     z-index: 4;
     display: flex;
@@ -717,9 +713,9 @@ main {
     cursor: pointer;
     overflow: hidden;
     transition:
-        width 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-        background 0.3s ease,
-        transform 0.25s ease;
+        width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        background 0.25s ease,
+        transform 0.2s ease;
 }
 
 .hero-dot::after {
@@ -728,10 +724,13 @@ main {
     inset: 0;
     border-radius: inherit;
     background: linear-gradient(90deg, #ff3df0, #d946ef, #a855f7);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 0 16px rgba(236, 72, 255, 0.75);
+    opacity: 0;
+    transform: scaleX(0.3);
+    transform-origin: center;
+    transition:
+        opacity 0.25s ease,
+        transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 14px rgba(236, 72, 255, 0.55);
 }
 
 .hero-dot--active {
@@ -740,22 +739,13 @@ main {
 }
 
 .hero-dot--active::after {
+    opacity: 1;
     transform: scaleX(1);
 }
 
-.hero-dot--active.hero-dot--playing::after {
-    transform: scaleX(0);
-    animation: hero-dot-fill var(--hero-dot-duration) linear forwards;
-}
-
-@keyframes hero-dot-fill {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-}
-
 .hero-dot:hover:not(.hero-dot--active) {
-    background: rgba(255, 255, 255, 0.42);
-    transform: scaleY(1.15);
+    background: rgba(255, 255, 255, 0.38);
+    transform: scaleY(1.12);
 }
 
 .hero-dot:focus-visible {
@@ -2237,7 +2227,7 @@ a.checkout-link:hover {
         max-width: min(960px, 100%);
     }
 
-    .slider {
+    .slider.hero-slider {
         height: min(450px, 42vh);
     }
 
