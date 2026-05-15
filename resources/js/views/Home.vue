@@ -293,7 +293,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, watch } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { apiPost, apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
@@ -372,16 +372,35 @@ const moveHeroSlide = (dir: number) => showHeroSlide(heroSlideIndex.value + dir)
 const goToHeroSlide = (i: number)   => showHeroSlide(i);
 
 // ===================== Slider 2: Catalog =====================
-const SLIDES_PER_VIEW_2 = 6;
+const slidesPerView2 = ref(6);
 let catalogPageIndex = 0;
+
+const resolveSlidesPerView2 = () => {
+  const w = window.innerWidth;
+  if (w <= 900) return 3;
+  if (w <= 1199) return 4;
+  return 6;
+};
+
+const applyCatalogSlidesPerView = () => {
+  slidesPerView2.value = resolveSlidesPerView2();
+  document.documentElement.style.setProperty(
+    '--catalog-slides-per-view',
+    String(slidesPerView2.value),
+  );
+  catalogPageIndex = 0;
+  if (catalogSlider.value) {
+    catalogSlider.value.style.transform = 'translateX(0%)';
+  }
+};
 
 const moveCatalogSlide = (dir: number) => {
   if (!catalogSlider.value) return;
+  const perView = slidesPerView2.value;
   const slides = catalogSlider.value.querySelectorAll('.slide2');
-  const totalPages = Math.ceil(slides.length / SLIDES_PER_VIEW_2);
+  const totalPages = Math.ceil(slides.length / perView);
   catalogPageIndex = Math.max(0, Math.min(catalogPageIndex + dir, totalPages - 1));
-  const offset = catalogPageIndex * SLIDES_PER_VIEW_2 * (100 / SLIDES_PER_VIEW_2);
-  catalogSlider.value.style.transform = `translateX(-${offset}%)`;
+  catalogSlider.value.style.transform = `translateX(-${catalogPageIndex * 100}%)`;
 };
 
 // ===================== Slider 4: Tops =====================
@@ -503,8 +522,14 @@ const getExcerpt = (description: string) =>
   description.length > 100 ? description.substring(0, 100) + '…' : description;
 
 // ===================== Mount =====================
+const onWindowResize = () => {
+  applyCatalogSlidesPerView();
+  renderSlider5();
+};
+
 onMounted(() => {
   showHeroSlide(0);
+  applyCatalogSlidesPerView();
 
   nextTick(() => {
     topsPageIndex = 0;
@@ -512,13 +537,17 @@ onMounted(() => {
     initSlider5();
   });
 
-  window.addEventListener('resize', renderSlider5);
+  window.addEventListener('resize', onWindowResize);
 
   // Запускаем ВСЁ параллельно — не ждём друг друга
   Promise.all([
     fetchProducts(),
     fetchUserLibrary(),
   ]);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', onWindowResize);
 });
 </script>
 

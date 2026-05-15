@@ -10,6 +10,8 @@
     --panel-2: #161616;
     --border: rgba(255, 255, 255, 0.10);
     --muted: rgba(255, 255, 255, 0.72);
+    --sidebar-w: 320px;
+    --catalog-slides-per-view: 6;
 }
 
 * {
@@ -64,7 +66,7 @@ aside {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 320px;
+    width: var(--sidebar-w);
     background-color: #1a1a1a;
     z-index: 1000;
     box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55);
@@ -436,12 +438,13 @@ aside a {
 
 .container,
 .container-full {
-    margin-left: 320px;
-    width: calc(100vw - 320px);
+    margin-left: var(--sidebar-w);
+    width: calc(100vw - var(--sidebar-w));
+    max-width: calc(100vw - var(--sidebar-w));
     min-width: 0;
-    max-width: none;
     min-height: 100vh;
     box-sizing: border-box;
+    overflow-x: hidden;
 }
 
 /* Страницы на всю ширину области справа от сайдбара */
@@ -526,7 +529,8 @@ main {
 .header {
     position: relative;
     z-index: 0;
-    width: 1590px;
+    width: 100%;
+    max-width: 100%;
     background-image: url('/images/default-hero-bg.png');
     background-size: cover;
     background-position: center;
@@ -540,7 +544,8 @@ main {
     position: absolute;
     top: 0;
     left: 0;
-    width: 1590px;
+    right: 0;
+    width: 100%;
     height: 100%;
     background: rgba(0, 0, 0, 0.5);
     opacity: 0;
@@ -679,7 +684,8 @@ main {
 
 .under-header {
     position: relative;
-    width: 1590px;
+    width: 100%;
+    max-width: 100%;
     overflow: hidden;
     margin-top: 50px;
     background-color: #121212;
@@ -694,10 +700,11 @@ main {
 }
 
 .slide2 {
-    min-width: 16.666%;
+    min-width: calc(100% / var(--catalog-slides-per-view));
     padding: 0 10px;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
 }
 
 .slide2 a {
@@ -1222,7 +1229,8 @@ main {
 
 .tops-div {
     position: relative;
-    width: 1590px;
+    width: 100%;
+    max-width: 100%;
     overflow: hidden;
     background-color: #181818;
 }
@@ -1452,7 +1460,8 @@ main {
 .top-grid1 {
     text-decoration: none;
     color: white;
-    width: 540px;
+    width: 100%;
+    max-width: 540px;
     height: 300px;
     grid-row: span 2;
     border-radius: 10px;
@@ -1521,12 +1530,14 @@ main {
 }
 
 .last-container {
-
-    padding:  60px 50px;
+    width: 100%;
+    max-width: 100%;
+    padding: clamp(32px, 4vw, 60px) clamp(16px, 3vw, 50px);
     display: grid;
-    grid-template-columns: 512px calc(1480px - 512px);
-    align-items: center;
-    gap: 50px;
+    grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(24px, 3vw, 50px);
+    box-sizing: border-box;
 }
 
 .last-container-banner {
@@ -1534,9 +1545,12 @@ main {
     background-color: #222;
     border-radius: 10px;
     color: white;
-    width: 512px;
-    height: 469px;
-    padding:  60px 50px;
+    width: 100%;
+    max-width: 512px;
+    min-height: 320px;
+    height: auto;
+    padding: clamp(32px, 4vw, 60px) clamp(24px, 3vw, 50px);
+    box-sizing: border-box;
 }
 
 .last-container-banner img {
@@ -2007,38 +2021,124 @@ a.checkout-link:hover {
     display: none;
 }
 
+/* Узкие окна (до ~1200px): весь интерфейс виден, без «заглушки» */
 @media screen and (max-width: 1199px) {
+    :root {
+        --sidebar-w: 260px;
+    }
+
+    .aside-scroll {
+        padding: 40px 20px 24px;
+    }
+
+    .logo-text {
+        font-size: 14px;
+    }
+
+    .main-header {
+        margin-top: 56px;
+        max-width: min(960px, 100%);
+    }
+
+    .slider {
+        height: min(450px, 42vh);
+    }
+
+    .banner-card {
+        padding: 36px 28px;
+        width: min(330px, 92vw);
+    }
+
+    .container-signup-button {
+        position: static;
+        left: auto;
+        padding: 20px 16px;
+        text-align: center;
+    }
+
+    .top-must-plays {
+        padding: 48px 20px;
+    }
+
+    .top-must-plays-grid {
+        grid-template-columns: 1fr;
+        row-gap: 24px;
+    }
+
+    .top-grid1 {
+        grid-row: auto;
+        max-width: 100%;
+    }
+
+    .top-grid2 img,
+    .top-grid3 img {
+        width: min(220px, 36vw);
+        height: auto;
+        aspect-ratio: 16 / 9;
+    }
+
+    .card-menu {
+        grid-template-columns: 1fr;
+        padding: 48px 20px;
+        row-gap: 24px;
+    }
+
+    .card-menu-card1,
+    .card-menu-card2,
+    .card-menu-card3,
+    .card-menu-card4 {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        min-height: 200px;
+    }
+
+    .card-menu-card1 {
+        min-height: 320px;
+    }
+
+    .last-container {
+        grid-template-columns: 1fr;
+    }
+
+    .last-container-banner {
+        max-width: none;
+    }
+
+    .site-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 32px 20px 40px;
+    }
+
+    .site-footer__right {
+        flex-wrap: wrap;
+    }
+}
+
+/* Только очень узкие телефоны — заглушка */
+@media screen and (max-width: 599px) {
     html, body {
         overflow: hidden;
         height: 100%;
         width: 100%;
         position: fixed;
-        top: 0;
-        left: 0;
     }
-    aside {
-        display: none;
-    }
+
+    aside,
     .page-wrapper {
-        display: none;
+        display: none !important;
     }
-    .container {
-        display: none;
-    }
-    .overlay {
-        display: none;
-    }
+
     #app {
         overflow: hidden;
         height: 100%;
         width: 100%;
     }
+
     .mobile-warning {
         position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        inset: 0;
         text-align: center;
         padding: 40px 32px;
         color: white;
@@ -2051,12 +2151,14 @@ a.checkout-link:hover {
         z-index: 9999;
         overflow: hidden;
     }
+
     .mobile-warning__logo {
         width: 48px;
         height: 48px;
         margin-bottom: 10px;
         opacity: 0.9;
     }
+
     .mobile-warning__title {
         font-family: var(--font-display), sans-serif;
         font-weight: 700;
@@ -2067,6 +2169,7 @@ a.checkout-link:hover {
         margin-bottom: 32px;
         opacity: 0.6;
     }
+
     .mobile-warning__icon {
         width: 56px;
         height: 56px;
@@ -2074,6 +2177,7 @@ a.checkout-link:hover {
         margin-bottom: 20px;
         filter: drop-shadow(0 0 14px rgba(255, 0, 255, 0.35));
     }
+
     .mobile-warning__heading {
         font-family: var(--font-display), sans-serif;
         font-weight: 700;
@@ -2082,6 +2186,7 @@ a.checkout-link:hover {
         margin-bottom: 12px;
         letter-spacing: 0.01em;
     }
+
     .mobile-warning__text {
         font-family: var(--font-ui), sans-serif;
         font-size: clamp(13px, 3.5vw, 16px);
