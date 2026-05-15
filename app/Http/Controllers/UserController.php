@@ -116,6 +116,14 @@ class UserController extends Controller
      */
     public function logout(Request $request)
     {
+        $user = $request->user();
+
+        if ($user && $request->bearerToken()) {
+            $user->currentAccessToken()?->delete();
+
+            return response()->json(['message' => 'Logged out successfully.']);
+        }
+
         Auth::guard('web')->logout();
 
         if ($request->hasSession()) {

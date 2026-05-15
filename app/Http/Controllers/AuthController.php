@@ -29,22 +29,7 @@ class AuthController extends Controller
 
             $user = Auth::user();
 
-            try {
-                $request->session()->regenerate();
-            } catch (\Throwable $e) {
-                \Log::warning('session regenerate failed: ' . $e->getMessage());
-            }
-
-            return response()->json([
-                'message' => 'OK',
-                'user' => [
-                    'id' => $user->id,
-                    'login' => $user->login,
-                    'email' => $user->email,
-                    'role' => $user->role,
-                    'points_balance' => (int) ($user->points_balance ?? 0),
-                ],
-            ]);
+            return response()->json($this->tokenAuthResponse($user, 'OK'));
         } catch (\Throwable $e) {
             \Log::error('Login 500: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
@@ -73,19 +58,31 @@ class AuthController extends Controller
         ]);
         \Log::info('User registered: ID ' . $user->id . ', Login: ' . $user->login);
 
-        // Log the user in after registration
         Auth::login($user);
-        $request->session()->regenerate();
 
-        return response()->json([
-            'message' => 'Registered',
+        return response()->json(
+            $this->tokenAuthResponse($user->fresh(), 'Registered'),
+            201
+        );
+    }
+
+    /** Sanctum Bearer — надёжно через Vercel→Beget (без cookie-сессии) */
+    private function tokenAuthResponse(User $user, string $message): array
+    {
+        $user->tokens()->where('name', 'spa')->delete();
+        $plainToken = $user->createToken('spa')->plainTextToken;
+
+        return [
+            'message' => $message,
+            'token' => $plainToken,
+            'token_type' => 'Bearer',
             'user' => [
                 'id' => $user->id,
                 'login' => $user->login,
                 'email' => $user->email,
                 'role' => $user->role,
-                'points_balance' => (int) $user->fresh()->points_balance,
+                'points_balance' => (int) ($user->points_balance ?? 0),
             ],
-        ], 201);
+        ];
     }
 }

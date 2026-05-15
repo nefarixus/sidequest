@@ -99,12 +99,6 @@ export default async function handler(req, res) {
 
   const headers = forwardRequestHeaders(req);
 
-  // Битые cookies из браузера → 500; для входа и CSRF — чистая сессия на Beget
-  const freshSessionPaths = new Set(['login', 'register', 'csrf-cookie']);
-  if (target === 'api' && freshSessionPaths.has(path)) {
-    delete headers.cookie;
-  }
-
   let body;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     if (req.body == null || req.body === '') {

@@ -1,7 +1,17 @@
 import { apiUrl } from './apiBase';
 import { dedupeGet, enqueueApi } from './apiQueue';
+import { getBearerToken } from './authToken';
 
 let csrfTokenPromise = null;
+
+function buildHeaders(extra = {}) {
+  const headers = { Accept: 'application/json', ...extra };
+  const bearer = getBearerToken();
+  if (bearer) {
+    headers.Authorization = `Bearer ${bearer}`;
+  }
+  return headers;
+}
 
 function getCsrfToken() {
   const cookies = document.cookie.split(';');
@@ -19,8 +29,8 @@ function getCsrfTokenFromMeta() {
   return meta ? meta.getAttribute('content') : null;
 }
 
-/** Вызвать перед login/register — свежий CSRF в той же сессии */
 export async function prefetchCsrf() {
+  if (getBearerToken()) return getBearerToken();
   csrfTokenPromise = null;
   return fetchCsrfToken();
 }
@@ -36,12 +46,7 @@ async function fetchCsrfToken() {
 
     if (response.ok) {
       await new Promise((resolve) => setTimeout(resolve, 150));
-
-      let token = getCsrfToken();
-      if (token) return token;
-
-      token = getCsrfTokenFromMeta();
-      if (token) return token;
+      return getCsrfToken() || getCsrfTokenFromMeta();
     }
 
     console.warn('CSRF token not available. Status:', response.status);
@@ -53,6 +58,8 @@ async function fetchCsrfToken() {
 }
 
 async function ensureCsrfToken() {
+  if (getBearerToken()) return null;
+
   let token = getCsrfToken() || getCsrfTokenFromMeta();
   if (token) return token;
 
@@ -65,7 +72,6 @@ async function ensureCsrfToken() {
   return csrfTokenPromise;
 }
 
-/** Повтор при 502 — Beget / прокси Vercel иногда отваливаются на доли секунды */
 async function fetchWithRetry(url, init, attempt = 0) {
   const response = await fetch(url, init);
   if (response.status === 502 && attempt < 4) {
@@ -79,29 +85,35 @@ function doFetch(url, init) {
   return enqueueApi(() => fetchWithRetry(url, init));
 }
 
-/** GET не требует CSRF */
 export async function apiGet(url) {
-  return dedupeGet(`GET:${url}`, () =>
+  const useCookies = !getBearerToken();
+  return dedupeGet(`GET:${url}:${getBearerToken() ? 'bearer' : 'cookie'}`, () =>
     doFetch(apiUrl(url), {
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
+      credentials: useCookies ? 'include' : 'same-origin',
+      headers: buildHeaders(),
     })
   );
 }
 
 async function fetchWithCsrfRetry(url, init, retried = false) {
+  if (getBearerToken()) {
+    return doFetch(apiUrl(url), {
+      ...init,
+      headers: buildHeaders(init.headers || {}),
+    });
+  }
+
   const token = await ensureCsrfToken();
   const response = await doFetch(apiUrl(url), {
     ...init,
     credentials: 'include',
     headers: {
-      ...(init.headers || {}),
+      ...buildHeaders(init.headers || {}),
       ...(token ? { 'X-XSRF-TOKEN': token } : {}),
     },
   });
 
   if (response.status === 419 && !retried) {
-    // Новый CSRF без сброса session усугубляет 419 на login/register
     if (/\/api\/(login|register)$/.test(url.replace(/\?.*$/, ''))) {
       return response;
     }
@@ -120,21 +132,14 @@ export async function apiPost(url, data = {}) {
   if (AUTH_PATH.test(path)) {
     return doFetch(apiUrl(url), {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
   }
 
   return fetchWithCsrfRetry(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
 }
@@ -142,7 +147,7 @@ export async function apiPost(url, data = {}) {
 export async function apiPostForm(url, formData) {
   return fetchWithCsrfRetry(url, {
     method: 'POST',
-    headers: { Accept: 'application/json' },
+    headers: buildHeaders(),
     body: formData,
   });
 }
@@ -150,10 +155,7 @@ export async function apiPostForm(url, formData) {
 export async function apiPut(url, data = {}) {
   return fetchWithCsrfRetry(url, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
 }
@@ -161,18 +163,16 @@ export async function apiPut(url, data = {}) {
 export async function apiDelete(url) {
   return fetchWithCsrfRetry(url, {
     method: 'DELETE',
-    headers: { Accept: 'application/json' },
+    headers: buildHeaders(),
   });
 }
 
 export async function apiDownload(url) {
-  const token = await ensureCsrfToken();
   return doFetch(apiUrl(url), {
-    credentials: 'include',
-    headers: {
+    credentials: getBearerToken() ? 'same-origin' : 'include',
+    headers: buildHeaders({
       Accept: 'application/octet-stream, application/json',
-      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
-    },
+    }),
   });
 }
 

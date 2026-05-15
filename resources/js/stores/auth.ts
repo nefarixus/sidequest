@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { clearBearerToken, getBearerToken, setBearerToken } from '../utils/authToken';
 
 const STORAGE_KEY = 'auth_user';
 
@@ -12,24 +13,29 @@ const pointsBalance = ref(0);
 const isAdmin = computed(() => userRole.value === 'admin');
 
 let _authPromise: Promise<void> | null = null;
-/** После login не сбрасывать пользователя при первом 401 (сессия ещё записывается) */
-let _loginGraceUntil = 0;
 
-export const setUser = (userData: any) => {
-  _loginGraceUntil = Date.now() + 8000;
+export const setUser = (userData: any, token?: string | null) => {
   isLoggedIn.value = true;
   userLogin.value = userData.login || '';
   userEmail.value = userData.email || '';
   userRole.value = userData.role || '';
   userId.value = userData.id ?? null;
   pointsBalance.value = Number(userData.points_balance ?? 0);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({
-    id: userId.value,
-    login: userLogin.value,
-    email: userEmail.value,
-    role: userRole.value,
-    points_balance: pointsBalance.value,
-  }));
+
+  if (token) {
+    setBearerToken(token);
+  }
+
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      id: userId.value,
+      login: userLogin.value,
+      email: userEmail.value,
+      role: userRole.value,
+      points_balance: pointsBalance.value,
+    })
+  );
 };
 
 const _clearUser = () => {
@@ -40,44 +46,31 @@ const _clearUser = () => {
   userId.value = null;
   pointsBalance.value = 0;
   localStorage.removeItem(STORAGE_KEY);
+  clearBearerToken();
 };
 
-/** Только читает кэш; isLoggedIn НЕ выставляет — иначе лишние 401 до проверки сессии */
-const _readStorage = (): boolean => {
+const _hasAuthCache = (): boolean => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return Boolean(raw);
+    return Boolean(localStorage.getItem(STORAGE_KEY)) && Boolean(getBearerToken());
   } catch {
     return false;
   }
 };
 
 export const checkAuth = (): Promise<void> => {
-  if (!_readStorage()) {
+  if (!_hasAuthCache()) {
     _clearUser();
     return Promise.resolve();
   }
 
   if (_authPromise) return _authPromise;
 
-  const verifySession = async (retried = false): Promise<void> => {
-    const response = await apiGet('/api/user');
-    if (response.ok) {
-      await response.json().then(setUser);
-      return;
-    }
-    if (response.status === 401 && !retried) {
-      await new Promise((r) => setTimeout(r, 400));
-      return verifySession(true);
-    }
-    if (Date.now() < _loginGraceUntil) return;
-    _clearUser();
-  };
-
-  _authPromise = verifySession()
-    .catch(() => {
-      if (Date.now() >= _loginGraceUntil) _clearUser();
+  _authPromise = apiGet('/api/user')
+    .then((response) => {
+      if (response.ok) return response.json().then((u) => setUser(u));
+      _clearUser();
     })
+    .catch(() => _clearUser())
     .finally(() => {
       _authPromise = null;
     });
@@ -86,7 +79,7 @@ export const checkAuth = (): Promise<void> => {
 };
 
 export const refreshPointsBalance = async (): Promise<void> => {
-  if (!isLoggedIn.value) return;
+  if (!isLoggedIn.value || !getBearerToken()) return;
   try {
     const response = await apiGet('/api/user');
     if (response.ok) {
@@ -98,7 +91,7 @@ export const refreshPointsBalance = async (): Promise<void> => {
         data.points_balance = pointsBalance.value;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
-    } else if (response.status === 401 && Date.now() >= _loginGraceUntil) {
+    } else if (response.status === 401) {
       _clearUser();
     }
   } catch {
@@ -109,7 +102,9 @@ export const refreshPointsBalance = async (): Promise<void> => {
 export const logout = async () => {
   try {
     await apiPost('/api/logout');
-  } catch {}
+  } catch {
+    // silent
+  }
   _clearUser();
   _authPromise = null;
 };

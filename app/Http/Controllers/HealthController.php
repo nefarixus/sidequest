@@ -13,12 +13,14 @@ class HealthController extends Controller
             DB::connection()->getPdo();
             $hasUsers = Schema::hasTable('users');
             $hasPoints = $hasUsers && Schema::hasColumn('users', 'points_balance');
+            $hasTokens = Schema::hasTable('personal_access_tokens');
 
             return response()->json([
                 'ok' => true,
                 'db' => true,
                 'users_table' => $hasUsers,
                 'points_balance_column' => $hasPoints,
+                'personal_access_tokens_table' => $hasTokens,
             ]);
         } catch (\Throwable $e) {
             return response()->json([

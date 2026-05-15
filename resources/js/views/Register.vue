@@ -56,7 +56,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import { apiPost, prefetchCsrf } from '../utils/api';
+import { apiPost } from '../utils/api';
 import { useToast } from '../stores/toast';
 
 const router = useRouter();
@@ -75,7 +75,6 @@ const register = async () => {
   loading.value = true;
 
   try {
-    await prefetchCsrf();
     const response = await apiPost('/api/register', {
       login: login.value,
       email: email.value,
