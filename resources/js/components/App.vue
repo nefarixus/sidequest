@@ -311,12 +311,18 @@ const refreshIndicators = async () => {
   if (!isLoggedIn.value) {
     hasClaimableDaily.value = false;
     hasClaimableAchievements.value = false;
-  } else {
+  } else if (isLoggedIn.value) {
     try {
       const [dailyRes, achRes] = await Promise.all([
         apiGet('/api/gamification/daily-quests'),
         apiGet('/api/gamification/achievements'),
       ]);
+
+      if (dailyRes.status === 401) {
+        hasClaimableDaily.value = false;
+        hasClaimableAchievements.value = false;
+        return;
+      }
 
       if (dailyRes.ok) {
         const daily = await dailyRes.json();

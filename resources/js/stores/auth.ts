@@ -39,27 +39,19 @@ const _clearUser = () => {
   localStorage.removeItem(STORAGE_KEY);
 };
 
-const _loadFromStorage = (): boolean => {
+/** Только читает кэш; isLoggedIn НЕ выставляет — иначе лишние 401 до проверки сессии */
+const _readStorage = (): boolean => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const data = JSON.parse(raw);
-    isLoggedIn.value = true;
-    userLogin.value = data.login || '';
-    userEmail.value = data.email || '';
-    userRole.value = data.role || '';
-    userId.value = data.id ?? null;
-    pointsBalance.value = Number(data.points_balance ?? 0);
-    return true;
+    return Boolean(raw);
   } catch {
     return false;
   }
 };
 
 export const checkAuth = (): Promise<void> => {
-  _loadFromStorage();
-
-  if (!isLoggedIn.value) {
+  if (!_readStorage()) {
+    _clearUser();
     return Promise.resolve();
   }
 
@@ -78,7 +70,6 @@ export const checkAuth = (): Promise<void> => {
   return _authPromise;
 };
 
-/** Обновить баланс баллов с сервера (после покупки, награды и т.д.) */
 export const refreshPointsBalance = async (): Promise<void> => {
   if (!isLoggedIn.value) return;
   try {
@@ -92,6 +83,8 @@ export const refreshPointsBalance = async (): Promise<void> => {
         data.points_balance = pointsBalance.value;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
+    } else if (response.status === 401) {
+      _clearUser();
     }
   } catch {
     // silent
