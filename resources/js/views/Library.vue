@@ -11,8 +11,7 @@
     <!-- Шапка профиля -->
     <div class="profile-header">
       <div class="profile-avatar-wrapper">
-        <img v-if="user.avatar_url" :src="user.avatar_url" alt="Avatar" class="profile-avatar-img">
-        <div v-else class="profile-avatar">{{ userInitial }}</div>
+        <div class="profile-avatar">{{ userInitial }}</div>
       </div>
       <div class="profile-info">
         <h1>{{ userLogin }}</h1>
@@ -80,8 +79,6 @@ const library = ref<any[]>([]);
 const downloadingId = ref<number | null>(null);
 const totalProducts = ref(0);
 const loading = ref(true);
-const user = ref<any>({ login: '', avatar_url: null });
-
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 
 const userInitial = computed(() => {
@@ -121,21 +118,14 @@ const fetchLibrary = async () => {
   }
 };
 
-watch(isLoggedIn, (loggedIn) => {
-  if (loggedIn) {
+watch(isLoggedIn, (loggedIn, wasLoggedIn) => {
+  if (loggedIn && !wasLoggedIn) {
     fetchLibrary();
-  } else {
+  } else if (!loggedIn) {
     library.value = [];
+    loading.value = false;
   }
 });
-
-const fetchUser = async () => {
-  if (!isLoggedIn.value) return;
-  try {
-    const res = await apiGet('/api/user');
-    if (res.ok) user.value = await res.json();
-  } catch {}
-};
 
 const onDownload = async (game: { id: number; name: string; download_name?: string }) => {
   downloadingId.value = game.id;
@@ -151,7 +141,11 @@ const onDownload = async (game: { id: number; name: string; download_name?: stri
 };
 
 onMounted(async () => {
-  await Promise.all([fetchUser(), fetchLibrary(), fetchTotalProducts()]);
+  if (!isLoggedIn.value) {
+    loading.value = false;
+    return;
+  }
+  await Promise.all([fetchLibrary(), fetchTotalProducts()]);
 });
 </script>
 

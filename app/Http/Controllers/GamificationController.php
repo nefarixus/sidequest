@@ -3,16 +3,27 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class GamificationController extends Controller
 {
     private const DAILY_ROTATION_COUNT = 5;
 
+    /** @var array<int, array<string, int>> */
+    private array $metricsByUser = [];
+
+    private function clearGamificationCache(int $userId): void
+    {
+        Cache::forget("gamification:all:{$userId}");
+        unset($this->metricsByUser[$userId]);
+    }
+
     private function ensureSeeded(): void
     {
-        static $seeded = false;
-        if ($seeded) return;
+        if (Cache::get('gamification_seeded_v1')) {
+            return;
+        }
 
         $now = now();
         $dailyQuests = [
@@ -74,7 +85,7 @@ class GamificationController extends Controller
             );
         }
 
-        $seeded = true;
+        Cache::forever('gamification_seeded_v1', true);
     }
 
     private function selectDailyQuestIds($allQuestIds, string $date): array
@@ -94,8 +105,9 @@ class GamificationController extends Controller
 
     private function userMetrics($user): array
     {
-        static $metrics = null;
-        if ($metrics !== null) return $metrics;
+        if (isset($this->metricsByUser[$user->id])) {
+            return $this->metricsByUser[$user->id];
+        }
 
         $today = now()->toDateString();
         $userId = $user->id;
@@ -235,6 +247,8 @@ class GamificationController extends Controller
             'top100_rank' => $top100Rank,
         ];
 
+        $this->metricsByUser[$user->id] = $metrics;
+
         return $metrics;
     }
 
@@ -359,6 +373,8 @@ class GamificationController extends Controller
             }
         });
 
+        $this->clearGamificationCache($user->id);
+
         return response()->json([
             'message' => 'Награда за ежедневное задание получена!',
             'reward_points' => (int) $quest->reward_points,
@@ -427,6 +443,18 @@ class GamificationController extends Controller
     }
 
     public function all(Request $request)
+    {
+        $userId = $request->user()->id;
+        $payload = Cache::remember("gamification:all:{$userId}", 45, function () use ($request) {
+            return $this->buildAllPayload($request);
+        });
+
+        return response()
+            ->json($payload)
+            ->header('Cache-Control', 'private, max-age=30');
+    }
+
+    private function buildAllPayload(Request $request): array
     {
         $this->ensureSeeded();
 
@@ -520,10 +548,10 @@ class GamificationController extends Controller
             ];
         }
 
-        return response()->json([
+        return [
             'quests' => $quests,
             'achievements' => $achievements,
-        ]);
+        ];
     }
 
     public function claimAchievement(Request $request, int $id)
@@ -574,6 +602,8 @@ class GamificationController extends Controller
                 }
             }
         });
+
+        $this->clearGamificationCache($user->id);
 
         return response()->json([
             'message' => 'Награда за достижение получена!',

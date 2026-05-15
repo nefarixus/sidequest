@@ -31,6 +31,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'avatar',
     ];
 
     protected $casts = [
@@ -39,12 +40,21 @@ class User extends Authenticatable
     ];
 
     /**
-     * Avatar is stored as base64 data URL directly in DB.
-     * Returns the base64 string if set, null otherwise.
+     * Short URL for API JSON — never embed multi‑MB base64 in /api/user.
      */
-    protected function getAvatarUrlAttribute()
+    protected function getAvatarUrlAttribute(): ?string
     {
-        return $this->avatar ?: null;
+        if (!$this->avatar) {
+            return null;
+        }
+        if (str_starts_with($this->avatar, 'blob:')) {
+            return '/api/images/' . substr($this->avatar, 5);
+        }
+        if (str_starts_with($this->avatar, 'data:')) {
+            return '/api/user/avatar';
+        }
+
+        return $this->avatar;
     }
 
     public function products()

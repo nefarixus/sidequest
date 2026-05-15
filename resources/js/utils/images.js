@@ -13,6 +13,9 @@ export function imgSrc(img) {
   ) {
     return img;
   }
+  if (img.startsWith('/api/')) {
+    return apiUrl(img);
+  }
   if (img.startsWith('blob:')) {
     return apiUrl(`/api/images/${img.slice(5)}`);
   }

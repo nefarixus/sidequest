@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { invalidateGetCache } from '../utils/apiQueue';
 import { clearBearerToken, getBearerToken, setBearerToken } from '../utils/authToken';
 
 const STORAGE_KEY = 'auth_user';
@@ -66,6 +67,7 @@ const _clearUser = () => {
   pointsBalance.value = 0;
   localStorage.removeItem(STORAGE_KEY);
   clearBearerToken();
+  invalidateGetCache();
 };
 
 export const checkAuth = (): Promise<void> => {

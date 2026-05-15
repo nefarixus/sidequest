@@ -1,5 +1,6 @@
 import { reactive, toRefs } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { invalidateGetCache } from '../utils/apiQueue';
 import { useAuth } from './auth';
 import { useToast } from './toast';
 
@@ -14,34 +15,47 @@ const state = reactive({
 
 let pingInterval = null;
 
-const CACHE_TTL = 60000; // 1 минута кэша
+const CACHE_TTL = 60000;
+
+function applyPayload(data) {
+  state.quests = data.quests || [];
+  state.achievements = data.achievements || [];
+  state._loadedAt = Date.now();
+}
+
+export function hasClaimableQuests(quests = state.quests) {
+  return quests.some((q) => q.can_claim);
+}
+
+export function hasClaimableAchievements(achievements = state.achievements) {
+  return achievements.some((a) => a.can_claim);
+}
 
 async function loadAll(force = false) {
   const auth = useAuth();
   const now = Date.now();
 
-  if (!force && state._loadedAt > 0 && (now - state._loadedAt) < CACHE_TTL) {
-    return;
+  if (!force && state._loadedAt > 0 && now - state._loadedAt < CACHE_TTL) {
+    return { ok: true, fromCache: true };
   }
 
   if (!auth.isLoggedIn.value) {
     state.quests = [];
     state.achievements = [];
     state._loadedAt = now;
-    return;
+    return { ok: false };
   }
 
   state.loading = true;
   try {
-    const res = await apiGet('/api/gamification/all');
+    const res = await apiGet('/api/gamification/all', { noCache: force });
     if (res.ok) {
-      const data = await res.json();
-      state.quests = data.quests || [];
-      state.achievements = data.achievements || [];
-      state._loadedAt = now;
+      applyPayload(await res.json());
+      return { ok: true };
     }
+    return { ok: false, status: res.status };
   } catch {
-    // silent
+    return { ok: false };
   } finally {
     state.loading = false;
   }
@@ -54,6 +68,7 @@ async function claimDailyQuest(id) {
     const data = await res.json();
     if (res.ok) {
       toast.success(data.message || 'Награда получена');
+      invalidateGetCache('GET:/api/gamification');
       const auth = useAuth();
       await auth.refreshPointsBalance();
       await loadAll(true);
@@ -72,6 +87,7 @@ async function claimAchievement(id) {
     const data = await res.json();
     if (res.ok) {
       toast.success(data.message || 'Награда получена');
+      invalidateGetCache('GET:/api/gamification');
       const auth = useAuth();
       await auth.refreshPointsBalance();
       await loadAll(true);
@@ -83,17 +99,12 @@ async function claimAchievement(id) {
   }
 }
 
-/**
- * Пинг сессии каждую минуту — увеличивает счётчик времени на сайте.
- */
 function startPing() {
   const auth = useAuth();
   if (!auth.isLoggedIn.value) return;
 
-  // Немедленно отправляем первый пинг
   apiPost('/api/gamification/ping-session').catch(() => {});
 
-  // Затем каждую минуту
   pingInterval = setInterval(() => {
     if (!auth.isLoggedIn.value) {
       stopPing();
@@ -110,9 +121,6 @@ function stopPing() {
   }
 }
 
-/**
- * Зафиксировать расширенный поиск (4+ фильтров).
- */
 async function logAdvancedSearch(filtersCount) {
   if (filtersCount >= 4) {
     try {
@@ -132,5 +140,7 @@ export function useGamification() {
     startPing,
     stopPing,
     logAdvancedSearch,
+    hasClaimableQuests,
+    hasClaimableAchievements,
   };
 }

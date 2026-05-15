@@ -1,5 +1,5 @@
 import { apiUrl } from './apiBase';
-import { dedupeGet, enqueueApi } from './apiQueue';
+import { dedupeGet, enqueueApi, invalidateGetCache } from './apiQueue';
 import { getBearerToken } from './authToken';
 
 let csrfTokenPromise = null;
@@ -85,15 +85,42 @@ function doFetch(url, init) {
   return enqueueApi(() => fetchWithRetry(url, init));
 }
 
-export async function apiGet(url) {
+const GET_CACHE_TTL = {
+  '/api/news/latest': 120000,
+  '/api/products': 60000,
+  '/api/products/count': 120000,
+  '/api/categories': 300000,
+  '/api/tags': 300000,
+  '/api/gamification/all': 45000,
+  '/api/user': 15000,
+  '/api/favorites': 20000,
+  '/api/user/library': 20000,
+};
+
+function getCacheTtl(url) {
+  const path = url.replace(/\?.*$/, '');
+  if (GET_CACHE_TTL[path]) return GET_CACHE_TTL[path];
+  if (path.startsWith('/api/gamification/')) return 45000;
+  return 20000;
+}
+
+export async function apiGet(url, { noCache = false } = {}) {
   const useCookies = !getBearerToken();
-  return dedupeGet(`GET:${url}:${getBearerToken() ? 'bearer' : 'cookie'}`, () =>
-    doFetch(apiUrl(url), {
-      credentials: useCookies ? 'include' : 'same-origin',
-      headers: buildHeaders(),
-    })
+  const key = `GET:${url}:${getBearerToken() ? 'bearer' : 'cookie'}`;
+  const ttl = noCache ? 0 : getCacheTtl(url);
+
+  return dedupeGet(
+    key,
+    () =>
+      doFetch(apiUrl(url), {
+        credentials: useCookies ? 'include' : 'same-origin',
+        headers: buildHeaders(),
+      }),
+    ttl
   );
 }
+
+export { invalidateGetCache };
 
 async function fetchWithCsrfRetry(url, init, retried = false) {
   if (getBearerToken()) {

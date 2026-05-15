@@ -119,13 +119,30 @@ export default async function handler(req, res) {
     }
   }
 
+  const fetchUpstream = async (attempt = 0) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 28000);
+    try {
+      return await fetch(url, {
+        method: req.method,
+        headers,
+        body,
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (attempt < 1) {
+        await new Promise((r) => setTimeout(r, 500));
+        return fetchUpstream(attempt + 1);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   try {
-    const upstream = await fetch(url, {
-      method: req.method,
-      headers,
-      body,
-      redirect: 'manual',
-    });
+    const upstream = await fetchUpstream();
 
     const buf = Buffer.from(await upstream.arrayBuffer());
     res.status(upstream.status);

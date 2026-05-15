@@ -201,7 +201,11 @@ import { useToast } from '../stores/toast';
 import ToastContainer from './ToastContainer.vue';
 import NewsPopupModal from './NewsPopupModal.vue';
 import { useFavorites } from '../stores/favorites';
-import { useGamification } from '../stores/gamification';
+import {
+  useGamification,
+  hasClaimableQuests as questsHaveClaimable,
+  hasClaimableAchievements as achievementsHaveClaimable,
+} from '../stores/gamification';
 import { apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
 
@@ -315,37 +319,23 @@ const onFavImgError = (e: Event) => {
 
 let refreshIndicatorsTimer: ReturnType<typeof setTimeout> | null = null;
 
+const { loadAll: loadGamification } = useGamification();
+
 const refreshIndicators = async () => {
   if (!isLoggedIn.value) {
     hasClaimableDaily.value = false;
     hasClaimableAchievements.value = false;
-  } else if (isLoggedIn.value) {
-    try {
-      const [dailyRes, achRes] = await Promise.all([
-        apiGet('/api/gamification/daily-quests'),
-        apiGet('/api/gamification/achievements'),
-      ]);
-
-      if (dailyRes.status === 401) {
-        hasClaimableDaily.value = false;
-        hasClaimableAchievements.value = false;
-        return;
-      }
-
-      if (dailyRes.ok) {
-        const daily = await dailyRes.json();
-        hasClaimableDaily.value = daily.some((q: any) => q.can_claim);
-      }
-      if (achRes.ok) {
-        const ach = await achRes.json();
-        hasClaimableAchievements.value = ach.some((a: any) => a.can_claim);
-      }
-    } catch {
-      hasClaimableDaily.value = false;
-      hasClaimableAchievements.value = false;
-    }
+    return;
   }
 
+  const result = await loadGamification();
+  if (result.ok) {
+    hasClaimableDaily.value = questsHaveClaimable();
+    hasClaimableAchievements.value = achievementsHaveClaimable();
+  }
+};
+
+const refreshNewsBadge = async () => {
   const latest = await fetchLatestNews();
   if (latest) applyLatestNews(latest);
 };
@@ -373,7 +363,10 @@ watch(isLoggedIn, (val) => {
 });
 
 watch(() => route.path, () => {
-  scheduleRefreshIndicators();
+  if (isLoggedIn.value) {
+    hasClaimableDaily.value = questsHaveClaimable();
+    hasClaimableAchievements.value = achievementsHaveClaimable();
+  }
 });
 
 const DESIGN_WIDTH = 1920;
@@ -396,8 +389,9 @@ onMounted(async () => {
   if (isLoggedIn.value) {
     loadFavorites();
     startPing();
+    await refreshIndicators();
   }
-  await refreshIndicators();
+  await refreshNewsBadge();
   applyViewportZoom();
   window.addEventListener('resize', applyViewportZoom);
 });

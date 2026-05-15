@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Notification;
+use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +25,49 @@ class UserController extends Controller
         $user->append('avatar_url');
 
         return response()->json($user);
+    }
+
+    /**
+     * Legacy base64 avatars — separate request so /api/user stays small.
+     */
+    public function avatar(Request $request)
+    {
+        $user = $request->user();
+        $raw = $user->avatar;
+
+        if (!$raw) {
+            abort(404);
+        }
+
+        if (str_starts_with($raw, 'blob:')) {
+            $blob = ImageStorage::resolveBlob($raw);
+            if (!$blob) {
+                abort(404);
+            }
+            $binary = base64_decode($blob->data, true);
+            if ($binary === false) {
+                abort(404);
+            }
+
+            return response($binary, 200, [
+                'Content-Type'  => $blob->mime_type,
+                'Cache-Control' => 'private, max-age=3600',
+            ]);
+        }
+
+        if (!str_starts_with($raw, 'data:') || !preg_match('#^data:([^;]+);base64,(.+)$#s', $raw, $m)) {
+            abort(404);
+        }
+
+        $binary = base64_decode($m[2], true);
+        if ($binary === false) {
+            abort(404);
+        }
+
+        return response($binary, 200, [
+            'Content-Type'  => $m[1],
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     /**
@@ -64,18 +108,15 @@ class UserController extends Controller
             'avatar.max'      => 'Максимальный размер аватара — 2 МБ.',
         ]);
 
-        $file = $request->file('avatar');
-        $mime = $file->getMimeType();
-        $data = base64_encode(file_get_contents($file->getRealPath()));
-        $base64 = 'data:' . $mime . ';base64,' . $data;
-
-        $user->update(['avatar' => $base64]);
+        $ref = ImageStorage::storeFromUpload($request->file('avatar'));
+        $user->update(['avatar' => $ref]);
+        $user->refresh();
 
         Log::info('[User] Avatar updated: id=' . $user->id);
 
         return response()->json([
             'message'    => 'Аватар обновлён.',
-            'avatar_url' => $base64,
+            'avatar_url' => $user->avatar_url,
         ]);
     }
 

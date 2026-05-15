@@ -11,7 +11,7 @@
     <!-- Шапка профиля -->
     <div class="profile-header">
       <div class="profile-avatar-wrapper">
-        <img v-if="user.avatar_url" :src="user.avatar_url" alt="Avatar" class="profile-avatar-img">
+        <img v-if="user.avatar_url" :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
         <div v-else class="profile-avatar">{{ userInitial }}</div>
         <label class="profile-avatar-upload" title="Сменить аватар">
           <input type="file" accept="image/*" @change="onAvatarChange" hidden>
@@ -94,14 +94,10 @@ import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
-import { useGamification } from '../stores/gamification';
-
 import { imgSrc } from '../utils/images';
 
 const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
-const { loadAll: loadGamification } = useGamification();
-
 const library = ref<any[]>([]);
 const orders = ref<any[]>([]);
 const loading = ref(true);
@@ -191,7 +187,6 @@ const loadData = async () => {
   Promise.all([
     apiGet('/api/user/library').then(r => r.ok && r.json().then(d => library.value = d)).catch(() => {}),
     apiGet('/api/user/orders').then(r => r.ok && r.json().then(d => orders.value = d)).catch(() => {}),
-    loadGamification(),
   ]);
 };
 
