@@ -21,6 +21,7 @@ class CategorySeeder extends Seeder
             ['name' => 'Многопользовательские', 'slug' => 'multiplayer', 'description' => 'Игры с поддержкой мультиплеера в VR.',             'sort_order' => 8, 'created_at' => $now, 'updated_at' => $now],
             ['name' => 'Образование', 'slug' => 'education',   'description' => 'Обучающие и познавательные VR-приложения.',               'sort_order' => 9, 'created_at' => $now, 'updated_at' => $now],
             ['name' => 'Музыка',    'slug' => 'music',        'description' => 'Музыкальные игры и ритм-игры в виртуальной реальности.',    'sort_order' => 10, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Инди / Экспериментальные', 'slug' => 'indie', 'description' => 'Независимые и экспериментальные VR-проекты.', 'sort_order' => 11, 'created_at' => $now, 'updated_at' => $now],
         ];
 
         DB::table('categories')->insert($categories);

@@ -114,6 +114,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/gamification/ping-session', [GamificationController::class, 'pingSession']);
     Route::post('/gamification/news/{id}/read', [GamificationController::class, 'readNews']);
     Route::post('/gamification/log-advanced-search', [GamificationController::class, 'logAdvancedSearch']);
+    Route::post('/gamification/product-view/{id}', [GamificationController::class, 'logProductView'])->whereNumber('id');
 
     // Admin routes
     Route::prefix('admin')->group(function () {

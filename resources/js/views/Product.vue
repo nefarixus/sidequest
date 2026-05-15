@@ -233,11 +233,23 @@ const onDownload = async () => {
 
 const canDeleteReview = (r: any) => isAdmin.value || (isLoggedIn.value && r.user_id === userId?.value);
 
+const logProductView = async (id: number) => {
+  if (!isLoggedIn.value || !id) return;
+  try {
+    await apiPost(`/api/gamification/product-view/${id}`);
+  } catch {
+    // silent
+  }
+};
+
 const fetchProduct = async () => {
   try {
     const response = await apiGet(`/api/products/${productId.value}`);
     if (response.ok) {
       product.value = await response.json();
+      if (product.value?.id) {
+        logProductView(product.value.id);
+      }
     }
   } catch (error) {
     console.error('Failed to fetch product:', error);

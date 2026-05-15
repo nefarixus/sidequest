@@ -105,9 +105,12 @@ const fetchProducts = async () => {
       url += params.join('&');
     }
 
-    // Логируем расширенный поиск (сортировка + тег + категория = 3+ фильтра)
-    if (params.length >= 3) {
-      logAdvancedSearch(params.length);
+    let filterCount = 0;
+    if (sortBy.value !== 'default') filterCount += 1;
+    if (selectedTag.value) filterCount += 1;
+    if (selectedCategory.value) filterCount += 1;
+    if (filterCount >= 3) {
+      logAdvancedSearch(filterCount);
     }
 
     const res = await apiGet(url);

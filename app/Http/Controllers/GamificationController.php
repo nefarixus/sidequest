@@ -21,6 +21,8 @@ class GamificationController extends Controller
 
     private function ensureSeeded(): void
     {
+        $this->deactivateUnsupportedQuests();
+
         if (Cache::get('gamification_seeded_v1')) {
             return;
         }
@@ -65,7 +67,7 @@ class GamificationController extends Controller
             ['code' => 'ach_categories_8', 'title' => 'Исследователь', 'description' => 'Откройте приложения во всех 8+ категориях каталога', 'metric' => 'categories_visited_count', 'target' => 8, 'reward_points' => 800, 'reward_product_id' => null],
             ['code' => 'ach_fav_indie_5', 'title' => 'Ценитель инди', 'description' => 'Добавьте в избранное 5 приложений из категории «Инди / Экспериментальные»', 'metric' => 'favorites_indie_count', 'target' => 5, 'reward_points' => 600, 'reward_product_id' => null],
             ['code' => 'ach_daily_streak_30', 'title' => 'Железная воля', 'description' => 'Выполните хотя бы 1 ежедневное задание 30 дней подряд', 'metric' => 'daily_streak', 'target' => 30, 'reward_points' => 5000, 'reward_product_id' => null],
-            ['code' => 'ach_4filters_search', 'title' => 'Мастер фильтрации', 'description' => 'Найдите игру, используя комбинацию из 4+ фильтров одновременно', 'metric' => 'advanced_filter_search_count', 'target' => 1, 'reward_points' => 300, 'reward_product_id' => null],
+            ['code' => 'ach_4filters_search', 'title' => 'Мастер фильтрации', 'description' => 'В поиске примените запрос + сортировку + категорию + тег одновременно', 'metric' => 'advanced_filter_search_count', 'target' => 1, 'reward_points' => 300, 'reward_product_id' => null],
             ['code' => 'ach_top100_50000', 'title' => 'Легенда рейтинга', 'description' => 'Наберите 50 000 баллов и войдите в топ-100', 'metric' => 'top100_rank', 'target' => 100, 'reward_points' => 10000, 'reward_product_id' => null],
         ];
 
@@ -86,6 +88,52 @@ class GamificationController extends Controller
         }
 
         Cache::forever('gamification_seeded_v1', true);
+    }
+
+    /** Задания без реализации в коде — скрываем из ротации. */
+    private function deactivateUnsupportedQuests(): void
+    {
+        $now = now();
+        $deactivateAchievements = [
+            'ach_referral_clicks_10',
+            'ach_reviews_helpful_50',
+        ];
+        $deactivateDailies = [
+            'daily_share_1',
+            'daily_rewards_shop_spend_150',
+            'daily_library_1',
+            'daily_review_1',
+            'daily_order_1',
+            'daily_session_10m',
+        ];
+
+        try {
+            DB::table('achievements')->whereIn('code', $deactivateAchievements)->update(['is_active' => false, 'updated_at' => $now]);
+            DB::table('daily_quests')->whereIn('code', $deactivateDailies)->update(['is_active' => false, 'updated_at' => $now]);
+        } catch (\Exception $e) {
+            // tables may not exist during setup
+        }
+    }
+
+    /** Вызывается при успешном входе (Bearer). */
+    public function recordDailyLogin($user): void
+    {
+        if (!$user) {
+            return;
+        }
+
+        $this->ensureUserLoginDaysTable();
+        $today = now()->toDateString();
+
+        try {
+            DB::table('user_login_days')->updateOrInsert(
+                ['user_id' => $user->id, 'login_date' => $today],
+                ['updated_at' => now(), 'created_at' => now()]
+            );
+            $this->clearGamificationCache($user->id);
+        } catch (\Exception $e) {
+            // silent
+        }
     }
 
     private function selectDailyQuestIds($allQuestIds, string $date): array
@@ -117,7 +165,12 @@ class GamificationController extends Controller
 
         $ordersStats = DB::table('orders')
             ->where('user_id', $userId)
-            ->selectRaw('COUNT(*) as count, COALESCE(SUM(total), 0) as spent_total, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
+            ->selectRaw(
+                'COUNT(*) as count,
+                COALESCE(SUM(CASE WHEN DATE(created_at) = ? THEN total ELSE 0 END), 0) as spent_today,
+                COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count',
+                [$today, $today]
+            )
             ->first();
 
         $reviewsStats = DB::table('reviews')
@@ -125,19 +178,25 @@ class GamificationController extends Controller
             ->selectRaw('COUNT(*) as count, COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) as today_count', [$today])
             ->first();
 
-        // Отзывы с высоким рейтингом (≥4)
+        // Отзывы с рейтингом ≥4 (считаем сразу, без ожидания модерации)
         $highRatedReviewsCount = (int) DB::table('reviews')
             ->where('user_id', $userId)
-            ->where('status', 'approved')
             ->where('rating', '>=', 4)
             ->count();
 
         $highRatedReviewsToday = (int) DB::table('reviews')
             ->where('user_id', $userId)
-            ->where('status', 'approved')
             ->where('rating', '>=', 4)
             ->whereDate('created_at', $today)
             ->count();
+
+        $reviews50CharsToday = (int) DB::table('reviews')
+            ->where('user_id', $userId)
+            ->whereDate('created_at', $today)
+            ->whereRaw('CHAR_LENGTH(body) >= 50')
+            ->count();
+
+        $ratingsToday = $highRatedReviewsToday;
 
         $favoritesToday = (int) DB::table('favorites')
             ->where('user_id', $userId)
@@ -149,9 +208,9 @@ class GamificationController extends Controller
             ->whereDate('created_at', $today)
             ->count();
 
-        // Избранное в категории "Инди / Экспериментальные" (slug = 'indie')
+        // Избранное в категории «Инди» (slug indie или experimental)
         $indieCategoryId = (int) DB::table('categories')
-            ->where('slug', 'indie')
+            ->whereIn('slug', ['indie', 'experimental', 'indi'])
             ->value('id');
 
         $favoritesIndieCount = 0;
@@ -171,12 +230,20 @@ class GamificationController extends Controller
             ->count('category_product.category_id');
 
         // Прочитанные новости (из таблицы user_news_reads)
+        $newsReadCount = 0;
+        $newsReadToday = 0;
         try {
+            $this->ensureUserNewsReadsTable();
             $newsReadCount = (int) DB::table('user_news_reads')
                 ->where('user_id', $userId)
                 ->count();
+            $newsReadToday = (int) DB::table('user_news_reads')
+                ->where('user_id', $userId)
+                ->whereDate('read_at', $today)
+                ->count();
         } catch (\Exception $e) {
             $newsReadCount = 0;
+            $newsReadToday = 0;
         }
 
         // Общий поток баллов (заработано + потрачено)
@@ -215,16 +282,49 @@ class GamificationController extends Controller
             ->where('points_balance', '>', $user->points_balance)
             ->count() + 1;
 
-        $top100Rank = $user->points_balance >= 50000 && $rank <= 100 ? $rank : 0;
-
-        // Поиск с 4+ фильтрами (из таблицы user_advanced_searches)
+        $advancedFilterSearchCount = 0;
+        $searchFiltersUsedToday = 0;
         try {
+            $this->ensureUserAdvancedSearchesTable();
             $advancedFilterSearchCount = (int) DB::table('user_advanced_searches')
                 ->where('user_id', $userId)
+                ->where('filters_count', '>=', 4)
+                ->count();
+            $searchFiltersUsedToday = (int) DB::table('user_advanced_searches')
+                ->where('user_id', $userId)
+                ->whereDate('created_at', $today)
+                ->where('filters_count', '>=', 3)
                 ->count();
         } catch (\Exception $e) {
             $advancedFilterSearchCount = 0;
+            $searchFiltersUsedToday = 0;
         }
+
+        $catalogUniqueOpenToday = 0;
+        try {
+            $this->ensureUserProductViewsTable();
+            $catalogUniqueOpenToday = (int) DB::table('user_product_views')
+                ->where('user_id', $userId)
+                ->whereDate('viewed_on', $today)
+                ->distinct('product_id')
+                ->count('product_id');
+        } catch (\Exception $e) {
+            $catalogUniqueOpenToday = 0;
+        }
+
+        $dailyLoginToday = 0;
+        try {
+            $this->ensureUserLoginDaysTable();
+            $dailyLoginToday = DB::table('user_login_days')
+                ->where('user_id', $userId)
+                ->where('login_date', $today)
+                ->exists() ? 1 : 0;
+        } catch (\Exception $e) {
+            $dailyLoginToday = 0;
+        }
+
+        $legendEligible = ($user->points_balance >= 50000 && $rank <= 100) ? 1 : 0;
+        $top100Progress = $legendEligible ? 100 : 0;
 
         $metrics = [
             'library_count' => $libraryCount,
@@ -234,17 +334,27 @@ class GamificationController extends Controller
             'orders_today' => (int) $ordersStats->today_count,
             'reviews_today' => (int) $reviewsStats->today_count,
             'favorites_today' => $favoritesToday,
-            'points_spent_today' => (int) ($ordersStats->spent_total ?? 0),
+            'points_spent_today' => (int) ($ordersStats->spent_today ?? 0),
             'high_rated_reviews_count' => $highRatedReviewsCount,
             'high_rated_reviews_today' => $highRatedReviewsToday,
+            'ratings_today' => $ratingsToday,
+            'reviews_50chars_today' => $reviews50CharsToday,
             'session_minutes_today' => $sessionMinutesToday,
             'total_points_flow' => $totalPointsFlow,
+            'points_turnover_total' => $totalPointsFlow,
             'news_read_count' => $newsReadCount,
+            'news_read_today' => $newsReadToday,
             'categories_visited_count' => $categoriesVisitedCount,
+            'categories_covered_count' => $categoriesVisitedCount,
             'favorites_indie_count' => $favoritesIndieCount,
             'daily_streak' => $dailyStreak,
+            'daily_login_today' => $dailyLoginToday,
             'advanced_filter_search_count' => $advancedFilterSearchCount,
-            'top100_rank' => $top100Rank,
+            'search_filters_used_today' => $searchFiltersUsedToday,
+            'catalog_unique_open_today' => $catalogUniqueOpenToday,
+            'reviews_with_rating_ge4_count' => $highRatedReviewsCount,
+            'legend_condition_met' => $legendEligible,
+            'top100_rank' => $top100Progress,
         ];
 
         $this->metricsByUser[$user->id] = $metrics;
@@ -752,6 +862,8 @@ class GamificationController extends Controller
             ['read_at' => now(), 'created_at' => now(), 'updated_at' => now()]
         );
 
+        $this->clearGamificationCache($user->id);
+
         return response()->json(['ok' => true]);
     }
 
@@ -768,15 +880,102 @@ class GamificationController extends Controller
             'filters_count' => 'required|integer|min:1',
         ]);
 
-        if ($request->filters_count >= 4) {
+        if ($request->filters_count >= 3) {
             DB::table('user_advanced_searches')->insert([
                 'user_id' => $user->id,
-                'filters_count' => $request->filters_count,
+                'filters_count' => (int) $request->filters_count,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            $this->clearGamificationCache($user->id);
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Открытие карточки игры (для «Исследователь каталога»).
+     */
+    public function logProductView(Request $request, int $productId)
+    {
+        $this->ensureUserProductViewsTable();
+
+        $user = $request->user();
+        $today = now()->toDateString();
+
+        try {
+            DB::table('user_product_views')->updateOrInsert(
+                [
+                    'user_id' => $user->id,
+                    'product_id' => $productId,
+                    'viewed_on' => $today,
+                ],
+                ['updated_at' => now(), 'created_at' => now()]
+            );
+            $this->clearGamificationCache($user->id);
+        } catch (\Exception $e) {
+            return response()->json(['ok' => false], 500);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function ensureUserProductViewsTable(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            DB::select('SELECT 1 FROM user_product_views LIMIT 0');
+        } catch (\Exception $e) {
+            try {
+                DB::statement('
+                    CREATE TABLE IF NOT EXISTS public.user_product_views (
+                        id bigint NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+                        user_id bigint NOT NULL,
+                        product_id bigint NOT NULL,
+                        viewed_on date NOT NULL,
+                        created_at timestamp(0) without time zone,
+                        updated_at timestamp(0) without time zone,
+                        CONSTRAINT user_product_views_pkey PRIMARY KEY (id),
+                        CONSTRAINT user_product_views_unique UNIQUE (user_id, product_id, viewed_on)
+                    )
+                ');
+            } catch (\Exception $e2) {
+                // silent
+            }
+        }
+    }
+
+    private function ensureUserLoginDaysTable(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            DB::select('SELECT 1 FROM user_login_days LIMIT 0');
+        } catch (\Exception $e) {
+            try {
+                DB::statement('
+                    CREATE TABLE IF NOT EXISTS public.user_login_days (
+                        id bigint NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+                        user_id bigint NOT NULL,
+                        login_date date NOT NULL,
+                        created_at timestamp(0) without time zone,
+                        updated_at timestamp(0) without time zone,
+                        CONSTRAINT user_login_days_pkey PRIMARY KEY (id),
+                        CONSTRAINT user_login_days_unique UNIQUE (user_id, login_date)
+                    )
+                ');
+            } catch (\Exception $e2) {
+                // silent
+            }
+        }
     }
 }

@@ -207,6 +207,7 @@ import {
   hasClaimableAchievements as achievementsHaveClaimable,
 } from '../stores/gamification';
 import { apiGet } from '../utils/api';
+import { apiUrl } from '../utils/apiBase';
 import { getBearerToken } from '../utils/authToken';
 import { imgSrc } from '../utils/images';
 
@@ -368,7 +369,9 @@ watch(isLoggedIn, (val) => {
     hasClaimableDaily.value = false;
     hasClaimableAchievements.value = false;
     stopPing();
+    stopSessionPing();
   } else {
+    startSessionPing();
     favoritesLoadTimer = setTimeout(() => {
       favoritesLoadTimer = null;
       if (isLoggedIn.value) loadFavorites();
@@ -389,9 +392,39 @@ watch(() => route.path, () => {
 
 const { startPing, stopPing } = useGamification();
 
+let sessionPingTimer: ReturnType<typeof setInterval> | null = null;
+
+const startSessionPing = () => {
+  if (sessionPingTimer) return;
+  sessionPingTimer = setInterval(async () => {
+    if (!isLoggedIn.value || !getBearerToken()) return;
+    try {
+      await fetch(apiUrl('/api/gamification/ping-session'), {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${getBearerToken()}`,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      });
+    } catch {
+      // silent
+    }
+  }, 120000);
+};
+
+const stopSessionPing = () => {
+  if (sessionPingTimer) {
+    clearInterval(sessionPingTimer);
+    sessionPingTimer = null;
+  }
+};
+
 onMounted(() => {
   // Сессия уже из localStorage — не блокируем UI и не шлём пачку запросов сразу
   if (getBearerToken()) {
+    startSessionPing();
     setTimeout(() => checkAuth(), 1500);
   }
   setTimeout(() => refreshNewsBadge(), 2500);
@@ -400,6 +433,7 @@ onMounted(() => {
 onUnmounted(() => {
   clearLoggedInTimers();
   stopPing();
+  stopSessionPing();
 });
 </script>
 

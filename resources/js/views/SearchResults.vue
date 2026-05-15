@@ -71,6 +71,9 @@ import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
+import { useGamification } from '../stores/gamification';
+
+const { logAdvancedSearch } = useGamification();
 
 const route = useRoute();
 const query = ref('');
@@ -117,7 +120,16 @@ const doSearch = async (q: string) => {
     if (params.length > 0) {
       url += '&' + params.join('&');
     }
-    
+
+    let filterCount = 0;
+    if (q.trim()) filterCount += 1;
+    if (sortBy.value !== 'default') filterCount += 1;
+    if (selectedCategory.value) filterCount += 1;
+    if (selectedTag.value) filterCount += 1;
+    if (filterCount >= 3) {
+      logAdvancedSearch(filterCount);
+    }
+
     const res = await apiGet(url);
     if (res.ok) results.value = await res.json();
   } catch {}

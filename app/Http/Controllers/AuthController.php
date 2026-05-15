@@ -69,6 +69,12 @@ class AuthController extends Controller
         $user->tokens()->where('name', 'spa')->delete();
         $plainToken = $user->createToken('spa')->plainTextToken;
 
+        try {
+            app(GamificationController::class)->recordDailyLogin($user);
+        } catch (\Throwable $e) {
+            \Log::warning('recordDailyLogin: ' . $e->getMessage());
+        }
+
         return [
             'message' => $message,
             'token' => $plainToken,

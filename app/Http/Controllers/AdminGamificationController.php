@@ -29,6 +29,16 @@ class AdminGamificationController extends Controller
         'daily_streak',
         'advanced_filter_search_count',
         'top100_rank',
+        'legend_condition_met',
+        'categories_covered_count',
+        'reviews_with_rating_ge4_count',
+        'points_turnover_total',
+        'news_read_today',
+        'reviews_50chars_today',
+        'ratings_today',
+        'catalog_unique_open_today',
+        'search_filters_used_today',
+        'daily_login_today',
     ];
 
     private function requireAdmin(Request $request)
