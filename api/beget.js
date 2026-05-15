@@ -34,6 +34,28 @@ function upstreamUrl(target, path, query) {
   return url.toString();
 }
 
+const ALLOWED_COOKIE_NAMES = new Set([
+  'XSRF-TOKEN',
+  'sidequest_session',
+  'laravel_session',
+]);
+
+function shouldForwardCookie(name) {
+  if (ALLOWED_COOKIE_NAMES.has(name)) return true;
+  if (name.startsWith('remember_web_')) return false;
+  return false;
+}
+
+function filterCookieHeader(cookieHeader) {
+  if (!cookieHeader || typeof cookieHeader !== 'string') return '';
+  const parts = cookieHeader.split(';').map((p) => p.trim()).filter(Boolean);
+  const kept = parts.filter((part) => {
+    const name = part.split('=')[0]?.trim() || '';
+    return shouldForwardCookie(name);
+  });
+  return kept.join('; ');
+}
+
 function forwardRequestHeaders(req) {
   const out = {
     'x-forwarded-proto': 'https',
@@ -50,6 +72,13 @@ function forwardRequestHeaders(req) {
     if (HOP_BY_HOP.has(lower)) continue;
     if (lower.startsWith('x-vercel')) continue;
     if (lower === 'x-forwarded-host') continue;
+    if (lower === 'cookie') {
+      const filtered = filterCookieHeader(
+        Array.isArray(value) ? value.join('; ') : value
+      );
+      if (filtered) out.cookie = filtered;
+      continue;
+    }
     if (typeof value === 'string') out[key] = value;
     else if (Array.isArray(value) && value.length) out[key] = value.join(', ');
   }

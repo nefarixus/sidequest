@@ -28,7 +28,7 @@ export async function prefetchCsrf() {
 async function fetchCsrfToken() {
   try {
     const response = await enqueueApi(() =>
-      fetchWithRetry(apiUrl('/sanctum/csrf-cookie'), {
+      fetchWithRetry(apiUrl('/api/csrf-cookie'), {
         method: 'GET',
         credentials: 'include',
       })

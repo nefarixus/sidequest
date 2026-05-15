@@ -18,6 +18,20 @@ use App\Http\Controllers\GamificationController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\AdminGamificationController;
+use App\Http\Controllers\CsrfCookieController;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+
+/** Публичный каталог без сессии — битые cookies в браузере не дают 500 */
+$publicWithoutSession = [
+    EnsureFrontendRequestsAreStateful::class,
+    \App\Http\Middleware\RecoverInvalidSessionCookie::class,
+    \App\Http\Middleware\EncryptCookies::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Session\Middleware\StartSession::class,
+];
+
+// CSRF (для Vercel SPA; /sanctum/csrf-cookie на Beget может давать 500 из-за web catch-all)
+Route::get('/csrf-cookie', [CsrfCookieController::class, 'show']);
 
 // Auth
 Route::post('/login', [AuthController::class, 'login']);
@@ -31,27 +45,27 @@ Route::get('/auth/vk/callback', [SocialAuthController::class, 'handleVkCallback'
 Route::get('/setup', [SetupController::class, 'run']);
 
 // Categories (public)
-Route::get('/categories', [CategoryController::class, 'index']);
-Route::get('/categories/{slug}', [CategoryController::class, 'show']);
+Route::get('/categories', [CategoryController::class, 'index'])->withoutMiddleware($publicWithoutSession);
+Route::get('/categories/{slug}', [CategoryController::class, 'show'])->withoutMiddleware($publicWithoutSession);
 
 // Tags (public)
-Route::get('/tags', [TagController::class, 'index']);
-Route::get('/tags/{slug}', [TagController::class, 'show']);
+Route::get('/tags', [TagController::class, 'index'])->withoutMiddleware($publicWithoutSession);
+Route::get('/tags/{slug}', [TagController::class, 'show'])->withoutMiddleware($publicWithoutSession);
 
 // Stored images (public, short URLs for blob: references)
-Route::get('/images/{id}', [ImageController::class, 'show'])->whereNumber('id');
+Route::get('/images/{id}', [ImageController::class, 'show'])->whereNumber('id')->withoutMiddleware($publicWithoutSession);
 
 // News (public)
-Route::get('/news/latest', [NewsController::class, 'latest']);
-Route::get('/news', [NewsController::class, 'index']);
-Route::get('/news/{slug}', [NewsController::class, 'show']);
+Route::get('/news/latest', [NewsController::class, 'latest'])->withoutMiddleware($publicWithoutSession);
+Route::get('/news', [NewsController::class, 'index'])->withoutMiddleware($publicWithoutSession);
+Route::get('/news/{slug}', [NewsController::class, 'show'])->withoutMiddleware($publicWithoutSession);
 
 // Products (public)
-Route::get('/products/count', [AdminController::class, 'productsCount']);
-Route::get('/products', [ProductController::class, 'index']);
-Route::get('/products/{id}', [ProductController::class, 'show']);
-Route::get('/products/{id}/reviews', [ReviewController::class, 'index']);
-Route::get('/products/{id}/similar', [ProductController::class, 'similar']);
+Route::get('/products/count', [AdminController::class, 'productsCount'])->withoutMiddleware($publicWithoutSession);
+Route::get('/products', [ProductController::class, 'index'])->withoutMiddleware($publicWithoutSession);
+Route::get('/products/{id}', [ProductController::class, 'show'])->withoutMiddleware($publicWithoutSession);
+Route::get('/products/{id}/reviews', [ReviewController::class, 'index'])->withoutMiddleware($publicWithoutSession);
+Route::get('/products/{id}/similar', [ProductController::class, 'similar'])->withoutMiddleware($publicWithoutSession);
 
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function () {
