@@ -19,6 +19,7 @@ use App\Http\Controllers\TagController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\AdminGamificationController;
 use App\Http\Controllers\CsrfCookieController;
+use App\Http\Controllers\HealthController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 /** Публичный каталог без сессии — битые cookies в браузере не дают 500 */
@@ -29,6 +30,9 @@ $publicWithoutSession = [
     \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
     \Illuminate\Session\Middleware\StartSession::class,
 ];
+
+// Диагностика: GET /api/health — БД, таблица users, колонка points_balance
+Route::get('/health', [HealthController::class, 'show'])->withoutMiddleware($publicWithoutSession);
 
 // CSRF (для Vercel SPA; /sanctum/csrf-cookie на Beget может давать 500 из-за web catch-all)
 Route::get('/csrf-cookie', [CsrfCookieController::class, 'show']);
