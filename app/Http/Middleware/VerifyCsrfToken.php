@@ -12,6 +12,9 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // При прокси Vercel→Beget server-side session (database) иногда не сохраняется
+        // между csrf-cookie и login — куки в браузере есть, 419 остаётся. См. SESSION_DRIVER=cookie.
+        'api/login',
+        'api/register',
     ];
 }

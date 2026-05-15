@@ -50,36 +50,39 @@ async function fetchCsrfToken() {
 }
 
 async function ensureCsrfToken() {
-  let token = getCsrfToken();
-  if (token) return token;
-
-  token = getCsrfTokenFromMeta();
+  let token = getCsrfToken() || getCsrfTokenFromMeta();
   if (token) return token;
 
   if (!csrfTokenPromise) {
-    csrfTokenPromise = fetchCsrfToken();
+    csrfTokenPromise = fetchCsrfToken().finally(() => {
+      csrfTokenPromise = null;
+    });
   }
 
-  token = await csrfTokenPromise;
-  csrfTokenPromise = null;
-
-  return token;
+  return csrfTokenPromise;
 }
 
+/** Повтор при 502 — Beget под нагрузкой отвечает ошибкой прокси Vercel */
+async function fetchWithRetry(url, init, attempt = 0) {
+  const response = await fetch(url, init);
+  if (response.status === 502 && attempt < 2) {
+    await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+    return fetchWithRetry(url, init, attempt + 1);
+  }
+  return response;
+}
+
+/** GET не требует CSRF; лишние вызовы sanctum/csrf-cookie перегружали Beget → 502 */
 export async function apiGet(url) {
-  const token = await ensureCsrfToken();
-  return fetch(apiUrl(url), {
+  return fetchWithRetry(apiUrl(url), {
     credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
-    },
+    headers: { Accept: 'application/json' },
   });
 }
 
 async function fetchWithCsrfRetry(url, init, retried = false) {
   const token = await ensureCsrfToken();
-  const response = await fetch(apiUrl(url), {
+  const response = await fetchWithRetry(apiUrl(url), {
     ...init,
     credentials: 'include',
     headers: {
@@ -136,7 +139,7 @@ export async function apiDelete(url) {
 
 export async function apiDownload(url) {
   const token = await ensureCsrfToken();
-  return fetch(apiUrl(url), {
+  return fetchWithRetry(apiUrl(url), {
     credentials: 'include',
     headers: {
       Accept: 'application/octet-stream, application/json',

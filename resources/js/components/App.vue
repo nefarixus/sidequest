@@ -222,32 +222,38 @@ const latestNews = ref<{ id: number; title: string; body: string; img?: string |
 
 const NEWS_POPUP_KEY = 'news_popup_dismissed_id';
 
-const maybeShowNewsPopup = async () => {
-  if (route.path === '/news') return;
+const applyLatestNews = (item: {
+  id: number;
+  title: string;
+  body: string;
+  img?: string | null;
+  published_at?: string;
+} | null) => {
+  if (!item?.id || !item?.published_at) return;
 
+  latestNews.value = item;
+
+  const dismissedId = localStorage.getItem(NEWS_POPUP_KEY);
+  const seen = localStorage.getItem('news_last_seen_at');
+  const publishedTs = new Date(item.published_at).getTime();
+  const seenTs = seen ? new Date(seen).getTime() : 0;
+  const isNew = publishedTs > seenTs;
+
+  hasUnreadNews.value = isNew;
+
+  const notDismissed = String(item.id) !== dismissedId;
+  if (route.path !== '/news' && isNew && notDismissed) {
+    newsPopupOpen.value = true;
+  }
+};
+
+const fetchLatestNews = async () => {
   try {
     const res = await apiGet('/api/news/latest');
-    if (!res.ok) return;
-
-    const item = await res.json();
-    if (!item?.id || !item?.published_at) return;
-
-    latestNews.value = item;
-
-    const dismissedId = localStorage.getItem(NEWS_POPUP_KEY);
-    const seen = localStorage.getItem('news_last_seen_at');
-    const publishedTs = new Date(item.published_at).getTime();
-    const seenTs = seen ? new Date(seen).getTime() : 0;
-
-    const isNew = publishedTs > seenTs;
-    const notDismissed = String(item.id) !== dismissedId;
-
-    if (isNew && notDismissed) {
-      hasUnreadNews.value = true;
-      newsPopupOpen.value = true;
-    }
+    if (!res.ok) return null;
+    return await res.json();
   } catch {
-    // silent
+    return null;
   }
 };
 
@@ -338,18 +344,8 @@ const refreshIndicators = async () => {
     }
   }
 
-  try {
-    const res = await apiGet('/api/news');
-    if (res.ok) {
-      const list = await res.json();
-      const latest = list?.[0]?.published_at ? new Date(list[0].published_at).getTime() : 0;
-      const seen = localStorage.getItem('news_last_seen_at');
-      const seenTs = seen ? new Date(seen).getTime() : 0;
-      hasUnreadNews.value = latest > seenTs;
-    }
-  } catch {
-    hasUnreadNews.value = false;
-  }
+  const latest = await fetchLatestNews();
+  if (latest) applyLatestNews(latest);
 };
 
 watch(isLoggedIn, (val) => {
@@ -392,8 +388,7 @@ onMounted(async () => {
     loadFavorites();
     startPing();
   }
-  refreshIndicators();
-  await maybeShowNewsPopup();
+  await refreshIndicators();
   applyViewportZoom();
   window.addEventListener('resize', applyViewportZoom);
 });

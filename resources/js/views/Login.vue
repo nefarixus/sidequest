@@ -106,11 +106,24 @@ const login = async () => {
       password: password.value,
     });
 
-    const data = await response.json();
+    if (response.status === 502) {
+      error.value =
+        'API на Beget недоступен через Vercel (502). Откройте http://rxeltyi.beget.tech — если там работает, прокси с Vercel на Beget, скорее всего, блокируется.';
+      return;
+    }
+
+    let data: { message?: string; user?: { login: string } };
+    try {
+      data = await response.json();
+    } catch {
+      error.value =
+        'Сервер вернул не JSON (часто 502/500). Проверьте Beget: storage/logs/laravel.log';
+      return;
+    }
 
     if (response.ok) {
       setUser(data.user);
-      toast.success(`Добро пожаловать, ${data.user.login}!`);
+      toast.success(`Добро пожаловать, ${data.user!.login}!`);
       const redirectTo = (route.query.redirect as string) || '/';
       router.push(redirectTo);
     } else {
@@ -118,7 +131,7 @@ const login = async () => {
     }
   } catch (err) {
     console.error('[Login] Network error:', err);
-    error.value = 'Произошла ошибка при входе. Пожалуйста, попробуйте еще раз.';
+    error.value = 'Сеть недоступна. Проверьте Beget и прокси Vercel.';
   } finally {
     loading.value = false;
   }
