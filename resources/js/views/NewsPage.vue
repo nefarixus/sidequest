@@ -107,6 +107,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
+h2 {
+  padding: 20px 50px 0;
+}
+
 .news-page {
   max-width: 860px;
   margin: 40px auto 60px;
