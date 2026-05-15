@@ -6,9 +6,14 @@
     </div>
 
     <!-- ===== Главный hero-слайдер (slider 1) ===== -->
-    <div class="header" ref="heroHeader">
+    <div
+      class="header"
+      ref="heroHeader"
+      @mouseenter="pauseHeroAutoplay"
+      @mouseleave="startHeroAutoplay"
+    >
       <div class="main-header">
-        <div class="slider" ref="heroSlider">
+        <div class="slider hero-slider" ref="heroSlider">
           <div
             class="slide"
             style="background-image: url('/images/LandscapeArcGlyphCoverArt.jpg'); filter: brightness(1.12) contrast(1.04) saturate(1.08);"
@@ -49,15 +54,25 @@
       </div>
       <button class="prev" @click="moveHeroSlide(-1)">&#10094;</button>
       <button class="next" @click="moveHeroSlide(1)">&#10095;</button>
-      <div class="dots">
-        <span
-          v-for="(_, i) in 3"
-          :key="i"
-          class="dot"
-          :class="{ active: heroSlideIndex === i }"
-          @click="goToHeroSlide(i)"
-        ></span>
-      </div>
+      <nav
+        class="hero-dots"
+        aria-label="Слайды баннера"
+        :style="{ '--hero-dot-duration': `${HERO_AUTOPLAY_MS}ms` }"
+      >
+        <button
+          v-for="i in HERO_TOTAL"
+          :key="`${i}-${heroDotAnimKey}`"
+          type="button"
+          class="hero-dot"
+          :class="{
+            'hero-dot--active': heroSlideIndex === i - 1,
+            'hero-dot--playing': heroSlideIndex === i - 1 && heroAutoplayOn,
+          }"
+          :aria-label="`Слайд ${i}`"
+          :aria-current="heroSlideIndex === i - 1 ? 'true' : undefined"
+          @click="goToHeroSlide(i - 1)"
+        />
+      </nav>
     </div>
 
     <!-- ===== Каталог продуктов (slider 2, 6 per view) ===== -->
@@ -341,17 +356,28 @@ const lastSlider    = ref<HTMLElement | null>(null);
 
 // ===================== Slider 1: Hero =====================
 const HERO_TOTAL = 3;
+const HERO_AUTOPLAY_MS = 6500;
 const heroSlideIndex = ref(0);
+const heroDotAnimKey = ref(0);
+const heroAutoplayOn = ref(true);
+let heroAutoplayTimer: ReturnType<typeof setInterval> | null = null;
+
 const heroImages = [
   '/images/LandscapeArcGlyphCoverArt.jpg',
   '/images/app-image-override.png',
   '/images/app-image-override (1).png',
 ];
 
+const bumpHeroDotAnim = () => {
+  heroDotAnimKey.value += 1;
+};
+
 const showHeroSlide = (index: number) => {
-  if (index >= HERO_TOTAL)  heroSlideIndex.value = 0;
-  else if (index < 0)       heroSlideIndex.value = HERO_TOTAL - 1;
-  else                      heroSlideIndex.value = index;
+  if (index >= HERO_TOTAL) heroSlideIndex.value = 0;
+  else if (index < 0) heroSlideIndex.value = HERO_TOTAL - 1;
+  else heroSlideIndex.value = index;
+
+  bumpHeroDotAnim();
 
   const headerEl = heroHeader.value;
   const sliderEl = heroSlider.value;
@@ -359,17 +385,41 @@ const showHeroSlide = (index: number) => {
 
   if (headerEl) {
     headerEl.classList.add('fade-out');
-    setTimeout(() => {
+    window.setTimeout(() => {
       headerEl.style.backgroundImage = `url('${heroImages[heroSlideIndex.value]}')`;
-      setTimeout(() => headerEl.classList.remove('fade-out'), 300);
-    }, 300);
+      window.setTimeout(() => headerEl.classList.remove('fade-out'), 400);
+    }, 280);
   }
 
   sliderEl.style.transform = `translateX(-${heroSlideIndex.value * 100}%)`;
 };
 
-const moveHeroSlide = (dir: number) => showHeroSlide(heroSlideIndex.value + dir);
-const goToHeroSlide = (i: number)   => showHeroSlide(i);
+const pauseHeroAutoplay = () => {
+  heroAutoplayOn.value = false;
+  if (heroAutoplayTimer) {
+    clearInterval(heroAutoplayTimer);
+    heroAutoplayTimer = null;
+  }
+};
+
+const startHeroAutoplay = () => {
+  pauseHeroAutoplay();
+  heroAutoplayOn.value = true;
+  bumpHeroDotAnim();
+  heroAutoplayTimer = setInterval(() => {
+    showHeroSlide(heroSlideIndex.value + 1);
+  }, HERO_AUTOPLAY_MS);
+};
+
+const moveHeroSlide = (dir: number) => {
+  showHeroSlide(heroSlideIndex.value + dir);
+  if (heroAutoplayOn.value) startHeroAutoplay();
+};
+
+const goToHeroSlide = (i: number) => {
+  showHeroSlide(i);
+  if (heroAutoplayOn.value) startHeroAutoplay();
+};
 
 // ===================== Slider 2: Catalog =====================
 const slidesPerView2 = ref(6);
@@ -529,6 +579,7 @@ const onWindowResize = () => {
 
 onMounted(() => {
   showHeroSlide(0);
+  startHeroAutoplay();
   applyCatalogSlidesPerView();
 
   nextTick(() => {
@@ -547,6 +598,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  pauseHeroAutoplay();
   window.removeEventListener('resize', onWindowResize);
 });
 </script>

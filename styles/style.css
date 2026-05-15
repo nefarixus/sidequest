@@ -559,6 +559,24 @@ main {
     opacity: 1;
 }
 
+.header .prev,
+.header .next {
+    backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.25);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        background 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.header .prev:hover,
+.header .next:hover {
+    transform: translateY(-50%) scale(1.06);
+    background: rgba(0, 0, 0, 0.4);
+    border-color: rgba(236, 72, 255, 0.85);
+}
+
 .header,
 .under-header {
   padding-left: 20px;
@@ -578,9 +596,19 @@ main {
 
 .slider {
     display: flex;
-    transition: transform 0.5s ease;
     height: 450px;
     width: 100%;
+    transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+}
+
+.hero-slider .slide {
+    animation: hero-slide-kenburns 12s ease-in-out infinite alternate;
+}
+
+@keyframes hero-slide-kenburns {
+    from { transform: scale(1.04); }
+    to { transform: scale(1); }
 }
 
 .slide {
@@ -594,6 +622,31 @@ main {
     color: white;
     border-radius: 10px;
     position: relative;
+    overflow: hidden;
+}
+
+.slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.45) 100%);
+    pointer-events: none;
+    border-radius: inherit;
+}
+
+.hero-slider .banner-card {
+    animation: hero-card-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hero-card-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .prev, .next {
@@ -631,6 +684,86 @@ main {
         inset 0 0 15px rgba(255, 0, 255, 0.9);
 }
 
+/* Hero: панель индикаторов слайдов */
+.hero-dots {
+    --hero-dot-duration: 6.5s;
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: fit-content;
+    margin: 32px auto 44px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(10, 10, 16, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 10px 40px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(14px);
+}
+
+.hero-dot {
+    position: relative;
+    width: 52px;
+    height: 6px;
+    margin: 0 5px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+        width 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+        background 0.3s ease,
+        transform 0.25s ease;
+}
+
+.hero-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ff3df0, #d946ef, #a855f7);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 16px rgba(236, 72, 255, 0.75);
+}
+
+.hero-dot--active {
+    width: 68px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-dot--active::after {
+    transform: scaleX(1);
+}
+
+.hero-dot--active.hero-dot--playing::after {
+    transform: scaleX(0);
+    animation: hero-dot-fill var(--hero-dot-duration) linear forwards;
+}
+
+@keyframes hero-dot-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+.hero-dot:hover:not(.hero-dot--active) {
+    background: rgba(255, 255, 255, 0.42);
+    transform: scaleY(1.15);
+}
+
+.hero-dot:focus-visible {
+    outline: 2px solid rgba(236, 72, 255, 0.9);
+    outline-offset: 3px;
+}
+
+/* legacy */
 .dots {
     margin-top: 50px;
     margin-bottom: 50px;
@@ -696,7 +829,8 @@ main {
     display: flex;
     align-items: stretch;
     padding: 20px 0;
-    transition: transform 0.5s ease;
+    transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
 }
 
 .slide2 {
@@ -1027,83 +1161,137 @@ main {
 
 .card-menu {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    row-gap: 50px;
-    column-gap: 40px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    row-gap: clamp(20px, 3vw, 50px);
+    column-gap: clamp(16px, 2.5vw, 40px);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     background-image: url('/images/bg-1.png');
     background-repeat: no-repeat;
     background-size: cover;
-    padding: 110px 110px;
+    background-position: center;
+    padding: clamp(28px, 5vw, 110px) clamp(16px, 4vw, 110px);
+    overflow: hidden;
 }
 
 .card-menu-card1 {
-    width: 430px;
-    height: 530px;
+    grid-column: 1;
+    grid-row: span 2;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: clamp(320px, 52vw, 530px);
+    height: auto;
     background-color: #161616;
     position: relative;
-    grid-row: span 2;
     border-radius: 10px;
     background-image: url('https://cdn.sidequestvr.com/file/2467808/leftbg.png');
     background-repeat: no-repeat;
-    transition: all .3s ease-in-out;
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
     text-decoration: none;
+    box-sizing: border-box;
 }
 
 .card-menu-card2 {
     position: relative;
-    width: 430px;
-    height: 240px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: clamp(180px, 28vw, 240px);
+    height: auto;
     background-color: #161616;
     grid-column: 2;
     grid-row: 1;
     border-radius: 10px;
-    padding: 40px;
-    transition: all .3s ease-in-out;
+    padding: clamp(20px, 3vw, 40px);
+    overflow: hidden;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
     text-decoration: none;
+    box-sizing: border-box;
 }
 
 .card-menu-card3 {
     position: relative;
-    width: 430px;
-    height: 240px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: clamp(180px, 28vw, 240px);
+    height: auto;
     background-color: #161616;
     grid-column: 2;
     grid-row: 2;
     border-radius: 10px;
-    padding: 40px;
-    transition: all .3s ease-in-out;
+    padding: clamp(20px, 3vw, 40px);
+    overflow: hidden;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
     text-decoration: none;
+    box-sizing: border-box;
 }
 
 .card-menu-card4 {
-    width: 430px;
-    height: 530px;
+    grid-column: 3;
+    grid-row: span 2;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: clamp(320px, 52vw, 530px);
+    height: auto;
     background-color: #161616;
     position: relative;
-    grid-row: span 2;
     border-radius: 10px;
     background-image: url('https://cdn.sidequestvr.com/file/2467817/rightbg.png');
     background-repeat: no-repeat;
-    transition: all .3s ease-in-out;
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
     text-decoration: none;
+    box-sizing: border-box;
 }
 
 .card-menu-card1 img {
     position: absolute;
-    left: -30px;
-    top: -30px;
+    left: clamp(-8px, -1.5vw, -24px);
+    top: clamp(-8px, -1.5vw, -24px);
+    width: min(85%, 280px);
+    height: auto;
+    max-height: 52%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.card-menu-card4 img {
+    position: absolute;
+    right: clamp(-8px, -1.5vw, -24px);
+    top: clamp(-8px, -1.5vw, -24px);
+    width: min(85%, 280px);
+    height: auto;
+    max-height: 52%;
+    object-fit: contain;
+    pointer-events: none;
 }
 
 .card-menu-card2 img, .card-menu-card3 img {
     position: absolute;
-    top: 0;
+    top: 50%;
     right: 0;
-    border-radius: 0px 10px 10px 0px;
+    transform: translateY(-50%);
+    width: auto;
+    max-width: min(48%, 200px);
+    max-height: 92%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 0 10px 10px 0;
+    pointer-events: none;
 }
 
 .card-menu-card1:hover, .card-menu-card2:hover, .card-menu-card3:hover, .card-menu-card4:hover {
-    scale: 1.05;
+    transform: scale(1.02);
 }
 
 .menu-card-text {
@@ -1112,15 +1300,22 @@ main {
     width: 100%;
     position: absolute;
     bottom: 0;
+    left: 0;
+    right: 0;
     background-color: #161616;
-    padding: 50px 45px;
-    line-height: 32px;
+    padding: clamp(22px, 4vw, 50px) clamp(18px, 3vw, 45px);
+    line-height: 1.45;
+    box-sizing: border-box;
 }
 
 .menu-card-text2 {
     color: white;
-    width: 100%;
-    line-height: 28px;
+    width: min(100%, 14rem);
+    max-width: calc(100% - min(48%, 200px) - 12px);
+    line-height: 1.35;
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
 }
 
 .menu-card-text span {
@@ -1310,7 +1505,8 @@ main {
 
 .slider4 {
     display: flex;
-    transition: transform 0.5s ease;
+    transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
 }
 
 .slide4 p, .slide4 .slide-button {
@@ -1702,7 +1898,8 @@ main {
 .last-container-slider {
     gap: 20px;
     display: flex;
-    transition: transform 1s ease;
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
 }
 
 .slide5 {
@@ -2079,14 +2276,16 @@ a.checkout-link:hover {
 
     .card-menu {
         grid-template-columns: 1fr;
-        padding: 48px 20px;
         row-gap: 24px;
+        padding: 48px 20px;
     }
 
     .card-menu-card1,
     .card-menu-card2,
     .card-menu-card3,
     .card-menu-card4 {
+        grid-column: auto !important;
+        grid-row: auto !important;
         width: 100%;
         max-width: 100%;
         height: auto;
@@ -2095,6 +2294,15 @@ a.checkout-link:hover {
 
     .card-menu-card1 {
         min-height: 320px;
+    }
+
+    .card-menu-card4 {
+        min-height: 320px;
+    }
+
+    .card-menu-card2 img,
+    .card-menu-card3 img {
+        max-width: min(42%, 160px);
     }
 
     .last-container {
