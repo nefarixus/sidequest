@@ -1,5 +1,6 @@
 import { reactive, toRefs } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { isCircuitOpen } from '../utils/apiCircuit';
 import { invalidateGetCache } from '../utils/apiQueue';
 import { useAuth } from './auth';
 import { useToast } from './toast';
@@ -13,11 +14,6 @@ const state = reactive({
   _loadedAt: 0,
 });
 
-let pingInterval = null;
-let pingInFlight = false;
-
-/** 5 мин — реже нагружаем Beget через Vercel proxy */
-const PING_MS = 5 * 60 * 1000;
 const CACHE_TTL = 5 * 60 * 1000;
 
 function applyPayload(data) {
@@ -47,6 +43,10 @@ async function loadAll(force = false) {
     state.achievements = [];
     state._loadedAt = now;
     return { ok: false };
+  }
+
+  if (isCircuitOpen() && state._loadedAt > 0) {
+    return { ok: true, fromCache: true };
   }
 
   state.loading = true;
@@ -102,52 +102,13 @@ async function claimAchievement(id) {
   }
 }
 
-async function sendPing() {
-  if (pingInFlight || document.visibilityState === 'hidden') return;
-  const auth = useAuth();
-  if (!auth.isLoggedIn.value) return;
+/** Отключено: ping-session перегружал Beget и давал 502 в консоли */
+function startPing() {}
 
-  pingInFlight = true;
-  try {
-    await apiPost('/api/gamification/ping-session');
-  } catch {
-    // silent
-  } finally {
-    pingInFlight = false;
-  }
-}
-
-function startPing() {
-  const auth = useAuth();
-  if (!auth.isLoggedIn.value) return;
-
-  stopPing();
-  sendPing();
-
-  pingInterval = setInterval(sendPing, PING_MS);
-
-  const onVisible = () => {
-    if (document.visibilityState === 'visible' && auth.isLoggedIn.value) {
-      sendPing();
-    }
-  };
-  document.addEventListener('visibilitychange', onVisible);
-  startPing._onVisible = onVisible;
-}
-
-function stopPing() {
-  if (pingInterval) {
-    clearInterval(pingInterval);
-    pingInterval = null;
-  }
-  if (startPing._onVisible) {
-    document.removeEventListener('visibilitychange', startPing._onVisible);
-    startPing._onVisible = null;
-  }
-}
+function stopPing() {}
 
 async function logAdvancedSearch(filtersCount) {
-  if (filtersCount >= 4) {
+  if (filtersCount >= 4 && !isCircuitOpen()) {
     try {
       await apiPost('/api/gamification/log-advanced-search', { filters_count: filtersCount });
     } catch {

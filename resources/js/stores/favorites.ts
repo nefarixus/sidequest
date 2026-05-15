@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { isCircuitOpen } from '../utils/apiCircuit';
 
 const favorites = ref<any[]>([]);
 const favoriteIds = ref<Set<number>>(new Set());
@@ -8,6 +9,7 @@ let _loaded = false;
 
 const load = async (force = false) => {
   if (_loaded && !force) return;
+  if (isCircuitOpen() && _loaded) return;
   loadingFavorites.value = true;
   try {
     const res = await apiGet('/api/favorites');

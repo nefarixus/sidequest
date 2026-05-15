@@ -1,5 +1,11 @@
-/** Beget + Vercel proxy: ограниченная параллельность и кэш при 502 */
-const MAX_CONCURRENT = 2;
+import {
+  isCircuitOpen,
+  recordUpstreamFailure,
+  recordUpstreamSuccess,
+} from './apiCircuit';
+import { loadPersistedResponse, persistResponse } from './apiPersistCache';
+
+const MAX_CONCURRENT = 1;
 let active = 0;
 const waitQueue = [];
 
@@ -25,43 +31,55 @@ export function enqueueApi(task) {
 }
 
 const inflightGet = new Map();
-const completedGet = new Map();
-const staleGet = new Map();
+const memoryGet = new Map();
 
-/**
- * Дедупликация + кэш успешных GET + отдача устаревшего кэша при 502 (без сброса сессии).
- */
+function getFallbackResponse(key) {
+  const mem = memoryGet.get(key);
+  if (mem) return mem.response.clone();
+  const persisted = loadPersistedResponse(key);
+  if (persisted) return persisted;
+  return null;
+}
+
 export function dedupeGet(key, factory, ttlMs = 20000) {
-  const now = Date.now();
-  if (ttlMs > 0) {
-    const cached = completedGet.get(key);
-    if (cached && now - cached.at < ttlMs) {
-      return cached.promise.then((r) => r.clone());
-    }
-  }
-
   if (inflightGet.has(key)) {
     return inflightGet.get(key).then((r) => r.clone());
+  }
+
+  const mem = memoryGet.get(key);
+  if (ttlMs > 0 && mem && Date.now() - mem.at < ttlMs) {
+    return Promise.resolve(mem.response.clone());
+  }
+
+  if (isCircuitOpen()) {
+    const fallback = getFallbackResponse(key);
+    if (fallback) return Promise.resolve(fallback);
+    return Promise.resolve(
+      new Response(JSON.stringify({ message: 'API временно недоступен' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
   }
 
   const p = factory()
     .then(async (response) => {
       if (response.ok) {
-        try {
-          const clone = response.clone();
-          staleGet.set(key, { at: Date.now(), response: clone });
-          completedGet.set(key, { at: Date.now(), promise: Promise.resolve(clone) });
-        } catch {
-          // ignore clone errors
-        }
+        recordUpstreamSuccess();
+        await persistResponse(key, response);
+        memoryGet.set(key, {
+          at: Date.now(),
+          response: await response.clone(),
+        });
         return response;
       }
+
       if (response.status === 502 || response.status === 503) {
-        const stale = staleGet.get(key);
-        if (stale) {
-          return stale.response.clone();
-        }
+        recordUpstreamFailure();
+        const fallback = getFallbackResponse(key);
+        if (fallback) return fallback;
       }
+
       return response;
     })
     .finally(() => inflightGet.delete(key));
@@ -71,14 +89,9 @@ export function dedupeGet(key, factory, ttlMs = 20000) {
 }
 
 export function invalidateGetCache(prefix = '') {
-  for (const key of completedGet.keys()) {
+  for (const key of memoryGet.keys()) {
     if (!prefix || key.startsWith(prefix)) {
-      completedGet.delete(key);
-    }
-  }
-  for (const key of staleGet.keys()) {
-    if (!prefix || key.startsWith(prefix)) {
-      staleGet.delete(key);
+      memoryGet.delete(key);
     }
   }
 }

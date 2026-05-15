@@ -56,12 +56,10 @@ const fetchNews = async () => {
     const res = await apiGet('/api/news');
     if (res.ok) {
       news.value = await res.json();
-    } else {
-      console.error('Failed to fetch news:', res.status, res.statusText);
+    } else if (res.status !== 503) {
       news.value = [];
     }
-  } catch (error) {
-    console.error('Error fetching news:', error);
+  } catch {
     news.value = [];
   } finally {
     loading.value = false;

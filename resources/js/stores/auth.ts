@@ -1,6 +1,8 @@
 import { ref, computed } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
+import { isCircuitOpen } from '../utils/apiCircuit';
 import { invalidateGetCache } from '../utils/apiQueue';
+import { clearPersistedCache } from '../utils/apiPersistCache';
 import { clearBearerToken, getBearerToken, setBearerToken } from '../utils/authToken';
 
 const STORAGE_KEY = 'auth_user';
@@ -14,6 +16,7 @@ const pointsBalance = ref(0);
 const isAdmin = computed(() => userRole.value === 'admin');
 
 let _authPromise: Promise<void> | null = null;
+let _lastSoftVerify = 0;
 
 function hydrateFromStorage() {
   try {
@@ -68,36 +71,41 @@ const _clearUser = () => {
   localStorage.removeItem(STORAGE_KEY);
   clearBearerToken();
   invalidateGetCache();
+  clearPersistedCache();
 };
 
-export const checkAuth = (): Promise<void> => {
+/** Мягкая проверка: не спамит /api/user, при 502 остаёмся в аккаунте */
+export const checkAuth = (options: { force?: boolean } = {}): Promise<void> => {
   const token = getBearerToken();
   if (!token) {
     _clearUser();
     return Promise.resolve();
   }
 
+  const now = Date.now();
+  if (!options.force && isLoggedIn.value && now - _lastSoftVerify < 120000) {
+    return Promise.resolve();
+  }
+
   if (_authPromise) return _authPromise;
 
-  const verify = async (attempt = 0): Promise<void> => {
+  if (isCircuitOpen() && isLoggedIn.value) {
+    return Promise.resolve();
+  }
+
+  _authPromise = (async () => {
     const response = await apiGet('/api/user');
     if (response.ok) {
       await response.json().then((u) => setUser(u, token));
+      _lastSoftVerify = Date.now();
       return;
-    }
-    if (response.status === 401 && attempt < 2) {
-      await new Promise((r) => setTimeout(r, 350));
-      return verify(attempt + 1);
     }
     if (response.status === 401) {
       _clearUser();
     }
-  };
-
-  _authPromise = verify()
-    .catch(() => {
-      // сеть — не выкидываем, остаёмся на кэше
-    })
+    // 502/503 — остаёмся на localStorage, без повторов
+  })()
+    .catch(() => {})
     .finally(() => {
       _authPromise = null;
     });
@@ -105,9 +113,8 @@ export const checkAuth = (): Promise<void> => {
   return _authPromise;
 };
 
-/** Не разлогинивает при 401 — иначе «тихий» вылет при смене страницы */
 export const refreshPointsBalance = async (): Promise<void> => {
-  if (!getBearerToken()) return;
+  if (!getBearerToken() || isCircuitOpen()) return;
   try {
     const response = await apiGet('/api/user');
     if (!response.ok) return;
@@ -126,12 +133,15 @@ export const refreshPointsBalance = async (): Promise<void> => {
 
 export const logout = async () => {
   try {
-    await apiPost('/api/logout');
+    if (!isCircuitOpen()) {
+      await apiPost('/api/logout');
+    }
   } catch {
     // silent
   }
   _clearUser();
   _authPromise = null;
+  _lastSoftVerify = 0;
 };
 
 export function useAuth() {

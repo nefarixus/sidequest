@@ -207,6 +207,7 @@ import {
   hasClaimableAchievements as achievementsHaveClaimable,
 } from '../stores/gamification';
 import { apiGet } from '../utils/api';
+import { getBearerToken } from '../utils/authToken';
 import { imgSrc } from '../utils/images';
 
 const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites } = useFavorites();
@@ -348,9 +349,8 @@ watch(isLoggedIn, (val) => {
     hasClaimableAchievements.value = false;
     stopPing();
   } else {
-    loadFavorites();
-    startPing();
-    scheduleRefreshIndicators();
+    setTimeout(() => loadFavorites(), 3500);
+    setTimeout(() => scheduleRefreshIndicators(), 5500);
   }
 });
 
@@ -363,14 +363,12 @@ watch(() => route.path, () => {
 
 const { startPing, stopPing } = useGamification();
 
-onMounted(async () => {
-  await checkAuth();
-  if (isLoggedIn.value) {
-    loadFavorites();
-    startPing();
-    await refreshIndicators();
+onMounted(() => {
+  // Сессия уже из localStorage — не блокируем UI и не шлём пачку запросов сразу
+  if (getBearerToken()) {
+    setTimeout(() => checkAuth(), 1500);
   }
-  await refreshNewsBadge();
+  setTimeout(() => refreshNewsBadge(), 2500);
 });
 
 onUnmounted(() => {
