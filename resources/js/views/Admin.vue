@@ -510,11 +510,6 @@ const loadProducts = async () => {
   }
 };
 
-/** Установщики от этого размера грузим в Backblaze B2 (presign), чтобы не упираться в лимит тела на Vercel. */
-    const INSTALLER_B2_THRESHOLD_BYTES = 4 * 1024 * 1024;
-
-    const isB2UploadMode = ref(false);
-    const b2Progress = ref(false);
 
 const submitProduct = async () => {
   if (!imgFile.value) { toast.error('Выберите файл обложки.'); return; }
@@ -530,23 +525,33 @@ const submitProduct = async () => {
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
     fd.append('img_file', imgFile.value);
 
-    if (downloadFile.value && downloadFile.value.size >= INSTALLER_B2_THRESHOLD_BYTES) {
-      // Загружаем через сервер (бэкенд → B2), чтобы избежать CORS
-      const uploadForm = new FormData();
-      uploadForm.append('file', downloadFile.value);
-      const uploadRes = await apiPostForm('/api/admin/products/b2/upload', uploadForm);
-      if (!uploadRes.ok) {
-        let msg = 'Ошибка загрузки в Backblaze B2.';
-        try { const err = await uploadRes.json(); if (err.message) msg = err.message; } catch {}
+    if (downloadFile.value) {
+      // Загружаем напрямую в B2 по presigned URL — обходит лимит Vercel 4.5MB
+      const pres = await apiPost('/api/admin/products/b2/presign-upload', {
+        filename: downloadFile.value.name,
+        content_type: downloadFile.value.type || 'application/octet-stream',
+        size_bytes: downloadFile.value.size,
+      });
+      if (!pres.ok) {
+        let msg = 'Не удалось получить ссылку для B2.';
+        try { const err = await pres.json(); if (err.message) msg = err.message; } catch {}
         toast.error(msg);
         return;
       }
-      const b2Result = await uploadRes.json();
-      fd.append('download_b2_key', b2Result.key);
-      fd.append('download_b2_size', String(b2Result.size));
-      fd.append('download_name', b2Result.name);
-    } else if (downloadFile.value) {
-      fd.append('download_file', downloadFile.value);
+      const pj = await pres.json();
+      
+      // PUT без Content-Type — браузер не шлёт preflight (OPTIONS), CORS не нужен
+      const putRes = await fetch(pj.upload_url, {
+        method: 'PUT',
+        body: downloadFile.value,
+      });
+      if (!putRes.ok) {
+        toast.error('Загрузка в B2 не удалась. Если CORS — настройте бакет B2 (см. gamification_tables.sql -> B2-SETUP.md)');
+        return;
+      }
+      fd.append('download_b2_key', pj.key);
+      fd.append('download_b2_size', String(downloadFile.value.size));
+      fd.append('download_name', downloadFile.value.name);
     }
 
     if (multipartBlockedByVercelIngress(fd)) {

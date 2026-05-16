@@ -41,25 +41,26 @@ class B2DownloadStorage
     /**
      * @return array{url: string, headers: array<string, string>}
      */
-    public static function presignPut(string $key, string $contentType, int $ttlSeconds = 1200): array
+    public static function presignPut(string $key, ?string $contentType = null, int $ttlSeconds = 1200): array
     {
         $bucket = Config::get('services.b2.bucket');
         $client = self::client();
 
-        $cmd = $client->getCommand('PutObject', [
-            'Bucket'      => $bucket,
-            'Key'         => $key,
-            'ContentType' => $contentType,
-        ]);
+        $params = [
+            'Bucket' => $bucket,
+            'Key'    => $key,
+        ];
+        // ContentType не передаём — браузер не будет слать preflight,
+        // а B2 сам определит тип по расширению
+        if ($contentType) {
+            $params['ContentType'] = $contentType;
+        }
 
+        $cmd = $client->getCommand('PutObject', $params);
         $req = $client->createPresignedRequest($cmd, '+' . max(60, $ttlSeconds) . ' seconds');
 
         return [
             'url'     => (string) $req->getUri(),
-            // С presigned URL вида X-Amz-SignedHeaders=host ручной Content-Type на клиенте
-            // не входит в подпись, но заставляет браузер слать preflight с
-            // Access-Control-Request-Headers: content-type — при кривых CORS на B2 ломает OPTIONS.
-            // Тип объекта по-прежнему задаётся в PutObject при подписи (метаданные B2).
             'headers' => [],
         ];
     }
