@@ -3,6 +3,11 @@
   "buildCommand": "npm ci && npm run build && node scripts/generate-vercel-index.mjs && cp -r styles public/styles",
   "outputDirectory": "public",
   "installCommand": "npm ci",
+  "functions": {
+    "api/beget.js": {
+      "maxDuration": 300
+    }
+  },
   "rewrites": [
     {
       "source": "/api/:path*",

@@ -1,7 +1,15 @@
 /**
- * Serverless-прокси Vercel → Beget (стабильнее, чем external rewrite на http://).
- * BEGET_ORIGIN в Environment Vercel (по умолчанию http://rxeltyi.beget.tech).
+ * Serverless-прокси Vercel → Beget по HTTP (или HTTPS, если задали).
+ * BEGET_ORIGIN в Environment Vercel (часто http://хост.beget.tech без SSL).
+ *
+ * Тело запроса не разбирается через bodyParser: крупные multipart стримятся
+ * на upstream (обход лимита sizeLimit ~12mb и лишней памяти).
+ *
+ * @see deploy/VERCEL-ФРОНТ-BEGET-API.md — таймауты и тариф Vercel для очень больших файлов.
  */
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
 const ORIGIN = (process.env.BEGET_ORIGIN || 'http://rxeltyi.beget.tech').replace(/\/$/, '');
 
 const HOP_BY_HOP = new Set([
@@ -39,7 +47,6 @@ function filterCookieHeader(cookieHeader) {
   const parts = cookieHeader.split(';').map((p) => p.trim()).filter(Boolean);
   const kept = parts.filter((part) => {
     const name = part.split('=')[0]?.trim() || '';
-    // remember_web с другого домена ломает сессию; остальные куки Laravel нужны
     return !name.startsWith('remember_web_');
   });
   return kept.join('; ');
@@ -96,46 +103,42 @@ function forwardResponseHeaders(upstream, res) {
   if (single) res.setHeader('set-cookie', single);
 }
 
+function hasStreamableRequestBody(method) {
+  return method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+}
+
 export default async function handler(req, res) {
   const target = req.query.target === 'sanctum' ? 'sanctum' : 'api';
   const path = req.query.path || '';
   const url = upstreamUrl(target, path, req.query);
 
   const headers = forwardRequestHeaders(req);
-
-  let body;
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    if (req.body == null || req.body === '') {
-      body = undefined;
-    } else if (Buffer.isBuffer(req.body)) {
-      body = req.body;
-    } else if (typeof req.body === 'object') {
-      body = JSON.stringify(req.body);
-      if (!headers['content-type'] && !headers['Content-Type']) {
-        headers['content-type'] = 'application/json';
-      }
-    } else {
-      body = String(req.body);
-    }
-  }
-
-  const isReadOnly = req.method === 'GET' || req.method === 'HEAD';
+  const isReadOnly =
+    req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
   const maxAttempts = isReadOnly ? 2 : 0;
+  const uploadTimeoutMs = Number(
+    process.env.BEGET_PROXY_UPLOAD_TIMEOUT_MS || 600000
+  );
+  const readTimeoutMs = Number(process.env.BEGET_PROXY_READ_TIMEOUT_MS || 60000);
 
   const fetchUpstream = async (attempt = 0) => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), isReadOnly ? 25000 : 20000);
+    const timeoutMs = isReadOnly ? readTimeoutMs : uploadTimeoutMs;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const init = {
+      method: req.method,
+      headers,
+      redirect: 'manual',
+      signal: controller.signal,
+    };
+    if (hasStreamableRequestBody(req.method)) {
+      init.body = Readable.toWeb(req);
+      init.duplex = 'half';
+    }
     try {
-      return await fetch(url, {
-        method: req.method,
-        headers,
-        body,
-        redirect: 'manual',
-        signal: controller.signal,
-        keepalive: isReadOnly,
-      });
+      return await fetch(url, init);
     } catch (err) {
-      if (attempt < maxAttempts) {
+      if (isReadOnly && attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
         return fetchUpstream(attempt + 1);
       }
@@ -147,24 +150,33 @@ export default async function handler(req, res) {
 
   try {
     const upstream = await fetchUpstream();
-
-    const buf = Buffer.from(await upstream.arrayBuffer());
     res.status(upstream.status);
     forwardResponseHeaders(upstream, res);
-    res.send(buf);
+
+    if (upstream.body) {
+      await pipeline(Readable.fromWeb(upstream.body), res);
+    } else {
+      res.end();
+    }
   } catch (err) {
-    console.error('[beget-proxy]', req.method, url, err);
-    res.status(502).json({
-      message: 'Beget upstream unreachable',
-      detail: err?.message || String(err),
-    });
+    if (!res.headersSent) {
+      console.error('[beget-proxy]', req.method, url, err);
+      res.status(502).json({
+        message: 'Beget upstream unreachable',
+        detail: err?.message || String(err),
+      });
+    } else {
+      try {
+        res.end();
+      } catch (_) {
+        /* ignore */
+      }
+    }
   }
 }
 
 export const config = {
   api: {
-    bodyParser: {
-      sizeLimit: '12mb',
-    },
+    bodyParser: false,
   },
 };

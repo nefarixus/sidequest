@@ -224,8 +224,64 @@ export async function apiPost(url, data = {}) {
   });
 }
 
+/**
+ * Приблизительный размер тела multipart (файлы + строковые поля).
+ * На Vercel прокси `api/beget` пересылает тело потоком на HTTP Beget (см. beget.js).
+ */
+export function estimateFormDataPayloadBytes(formData) {
+  if (!formData || typeof formData.entries !== 'function') return 0;
+  let bytes = 0;
+  try {
+    for (const [, value] of formData.entries()) {
+      if (typeof File !== 'undefined' && value instanceof File) {
+        bytes += Number(value.size) || 0;
+      } else if (typeof Blob !== 'undefined' && value instanceof Blob) {
+        bytes += Number(value.size) || 0;
+      } else if (typeof value === 'string') {
+        bytes += new TextEncoder().encode(value).length;
+      }
+    }
+  } catch {
+    return 0;
+  }
+  return bytes;
+}
+
+/** Прямой origin API для больших FormData (когда сборка без VITE_API_BASE_URL → идём через прокси). */
+function directApiOriginForUploads() {
+  const explicit = String(import.meta.env.VITE_DIRECT_API_ORIGIN || '').replace(/\/$/, '');
+  if (explicit) return explicit;
+  return (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+}
+
+/** Порог: выше него POST multipart при наличии HTTPS API-ориджина уходит на него напрямую (экономия на прокси). На http:// API с HTTPS-страницы прямой вызов невозможен — всегда прокси. */
+function largeUploadThresholdBytes() {
+  const raw = Number(import.meta.env.VITE_LARGE_UPLOAD_THRESHOLD_BYTES ?? 9 * 1024 * 1024);
+  return Number.isFinite(raw) && raw > 1024 ? raw : 9 * 1024 * 1024;
+}
+
+function resolveMultipartPostUrl(pathOrUrl, formData) {
+  const alreadyAbsolute = /^https?:\/\//i.test(pathOrUrl);
+  if (alreadyAbsolute) return pathOrUrl;
+
+  const bytes = estimateFormDataPayloadBytes(formData);
+  if (bytes < largeUploadThresholdBytes()) return pathOrUrl;
+
+  const origin = directApiOriginForUploads();
+  if (!origin) return pathOrUrl;
+
+  /** Страница на HTTPS (напр. Vercel) не может дергать http:// API напрямую (mixed content). Оставляем относительный URL → прокси beget.js */
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:' && /^http:\/\//i.test(origin)) {
+    return pathOrUrl;
+  }
+
+  const path = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${origin}${path}`;
+}
+
 export async function apiPostForm(url, formData) {
-  return fetchWithCsrfRetry(url, {
+  const target = resolveMultipartPostUrl(url, formData);
+  return fetchWithCsrfRetry(target, {
     method: 'POST',
     headers: buildHeaders(),
     body: formData,

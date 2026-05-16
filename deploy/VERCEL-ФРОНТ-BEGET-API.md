@@ -79,7 +79,9 @@ VK_REDIRECT_URI=https://api.sidequest.ru/api/auth/vk/callback
 
 | Имя | Значение |
 |-----|----------|
-| `VITE_API_BASE_URL` | `https://api.sidequest.ru` (ваш HTTPS API на Beget) |
+| `BEGET_ORIGIN` | `http://ваш-хост.beget.tech` (Laravel по **HTTP** — серверный прокси ходит сюда; без слэша в конце) |
+| `BEGET_PROXY_UPLOAD_TIMEOUT_MS` | опционально, для очень больших zip (по умолчанию 600000) |
+| `VITE_API_BASE_URL` | `https://api.sidequest.ru` (ваш HTTPS API на Beget) — если задаёте, фронт ходит на API **напрямую** |
 
 Для **всех** окружений: Production, Preview.
 
@@ -134,6 +136,35 @@ Push в Git → Vercel пересоберёт:
 | Laravel / api | нет | да |
 | Supabase | — | подключение с Beget |
 | Большие .exe | — | да (без лимита Vercel) |
+
+---
+
+## Лимит 413 на `*.vercel.app` (большие zip / установщики)
+
+### Браузер и `http://` на Beget
+
+- Фронт открыт как **`https://…`** (Vercel). Запросы из JS на **`http://…`** с **того же** окна браузера режутся как **mixed content** — напрямую ходить на `http://rxeltyi.beget.tech` нельзя.
+- Ожидаемая схема: **тот же HTTPS-ориджин** запросов (`https://ваш-проект.vercel.app/api/...`) → серверless **`api/beget.js`** уже **сервера** дергает **HTTP Beget** (`BEGET_ORIGIN`) — для браузера всё HTTPS.
+
+### Как устроен `api/beget.js` сейчас
+
+- Тело **не** прогоняется через `bodyParser` (нет лимита «12 mb» на буфер в функции): **входящий поток** уходит в **`fetch` на Beget** (`duplex: 'half'`), ответ тоже **стримится** клиенту.
+- В **Environment** на Vercel задайте **`BEGET_ORIGIN=http://ваш-хост.beget.tech`** (без слэша в конце). Подойдёт обычный HTTP-техдомен Beget.
+- Долгие заливки: **`BEGET_PROXY_UPLOAD_TIMEOUT_MS`** (по умолчанию **600000** мс = 10 мин).  
+  **`BEGET_PROXY_READ_TIMEOUT_MS`** — таймаут для GET/HEAD (по умолчанию **60000**).
+- В **`vercel.json`** для функции задано **`maxDuration`: 300** — на **бесплатном** тарифе Vercel фактический максимум времени функции может быть **меньше** (часто **10–60 с**). Для очень больших файлов может понадобиться **Pro** или **прямой HTTPS API** без прокси.
+
+### Если 413 всё ещё есть
+
+- На стороне **Vercel** у входа в serverless иногда остаётся **жёсткий потолок** размера тела (зависит от тарифа/платформы). Тогда остаётся: **`VITE_API_BASE_URL` на HTTPS** к API (свой домен / Cloudflare перед Beget) или разнести выгрузку файлов в **object storage** с presigned URL (отдельная доработка бэкенда).
+- На **Beget / Nginx** проверьте **`client_max_body_size`** (или лимит панели) не ниже размера загрузки (в Laravel уже до **~500 МБ** для `download_file`).
+
+### Прямой API из браузера (минуя прокси)
+
+- Если задать **`VITE_API_BASE_URL`** или **`VITE_DIRECT_API_ORIGIN`** с **`https://`**, крупные **multipart** по возможности уйдут **напрямую** на хост (см. `resources/js/utils/api.js`).  
+- С **HTTPS-страницы** на **`http://`** прямой вызов **заблокирован**: для таких сборок большие формы по-прежнему идут через **относительный `/api/` → прокси**.
+
+После изменения **`VITE_*`** — пересоберите деплой на Vercel.
 
 ---
 

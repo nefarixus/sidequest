@@ -509,19 +509,19 @@ const loadProducts = async () => {
 
 const submitProduct = async () => {
   if (!imgFile.value) { toast.error('Выберите файл обложки.'); return; }
+  const fd = new FormData();
+  fd.append('name', form.value.name);
+  fd.append('description', form.value.description);
+  fd.append('price', String(form.value.price));
+  if (form.value.category_id) {
+    fd.append('category_id', String(form.value.category_id));
+  }
+  form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
+  fd.append('img_file', imgFile.value);
+  if (downloadFile.value) fd.append('download_file', downloadFile.value);
+
   submitting.value = true;
   try {
-    const fd = new FormData();
-    fd.append('name', form.value.name);
-    fd.append('description', form.value.description);
-    fd.append('price', String(form.value.price));
-    if (form.value.category_id) {
-      fd.append('category_id', String(form.value.category_id));
-    }
-    form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
-    fd.append('img_file', imgFile.value);
-    if (downloadFile.value) fd.append('download_file', downloadFile.value);
-
     const res = await apiPostForm('/api/admin/products', fd);
     const data = await res.json();
 
