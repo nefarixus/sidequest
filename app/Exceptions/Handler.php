@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 
@@ -46,5 +47,20 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+    }
+
+    /**
+     * <img src="/api/user/avatar"> sends no Bearer and no Accept: application/json.
+     * Default handler tries route('login') redirect → absent route → real 500.
+     */
+    protected function unauthenticated($request, AuthenticationException $exception)
+    {
+        if ($request->is('api/*')) {
+            return response()->json([
+                'message' => $exception->getMessage() ?: 'Unauthenticated.',
+            ], 401);
+        }
+
+        return parent::unauthenticated($request, $exception);
     }
 }

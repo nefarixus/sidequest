@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Models\Notification;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
@@ -13,6 +14,26 @@ use Laravel\Sanctum\PersonalAccessToken;
 class UserController extends Controller
 {
     /**
+     * Legacy data: URIs cannot be displayed via <img> on Bearer-only API (browser sends no token).
+     * Move once into image_blobs and point user.avatar at blob:id → public GET /api/images/{id}.
+     */
+    protected function migrateLegacyDataAvatar(User $user): void
+    {
+        $raw = $user->avatar ?? null;
+        if (! is_string($raw) || ! str_starts_with($raw, 'data:')) {
+            return;
+        }
+
+        $ref = ImageStorage::migrateDataUri($raw);
+        if (! is_string($ref) || $ref === $raw || ! str_starts_with($ref, 'blob:')) {
+            return;
+        }
+
+        $user->forceFill(['avatar' => $ref])->saveQuietly();
+        $user->refresh();
+    }
+
+    /**
      * Get the authenticated user's data.
      */
     public function show(Request $request)
@@ -21,6 +42,8 @@ class UserController extends Controller
             'products as library_count',
             'reviews as reviews_count',
         ]);
+
+        $this->migrateLegacyDataAvatar($user);
 
         $user->append('avatar_url');
 
@@ -33,6 +56,7 @@ class UserController extends Controller
     public function avatar(Request $request)
     {
         $user = $request->user();
+        $this->migrateLegacyDataAvatar($user);
         $raw = $user->avatar;
 
         if (!$raw) {
@@ -85,6 +109,8 @@ class UserController extends Controller
         $user->update($validated);
 
         Log::info('[User] Profile updated: id=' . $user->id);
+
+        $this->migrateLegacyDataAvatar($user);
 
         return response()->json([
             'message' => 'Профиль обновлён.',
