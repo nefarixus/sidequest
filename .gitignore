@@ -8,6 +8,4 @@
 /.replit
 /start.sh
 /bootstrap/cache/*.php
-
-# Локальные файлы для ручного деплоя на Beget (копируете на сервер сами)
-/deploy/beget/
+/deploy
