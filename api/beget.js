@@ -12,6 +12,11 @@ import { pipeline } from 'node:stream/promises';
 
 const ORIGIN = (process.env.BEGET_ORIGIN || 'http://rxeltyi.beget.tech').replace(/\/$/, '');
 
+/** Тела меньше лимита читаем в Buffer: undici/streaming duplex к HTTP часто даёт fetch failed только на POST (GET /health при этом жив). */
+const BUFFER_BODY_MAX_BYTES = Number(
+  process.env.BEGET_PROXY_BUFFER_BODY_MAX_BYTES || 512 * 1024,
+);
+
 const HOP_BY_HOP = new Set([
   'connection',
   'keep-alive',
@@ -103,8 +108,23 @@ function forwardResponseHeaders(upstream, res) {
   if (single) res.setHeader('set-cookie', single);
 }
 
-function hasStreamableRequestBody(method) {
+function hasWritableRequestBody(method) {
   return method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+}
+
+async function readBodyLimit(req, maxBytes) {
+  const chunks = [];
+  let received = 0;
+  for await (const chunk of req) {
+    received += chunk.length;
+    if (received > maxBytes) {
+      const err = new Error('body exceeds proxy buffer limit');
+      err.code = 'BODY_TOO_LARGE';
+      throw err;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 export default async function handler(req, res) {
@@ -121,6 +141,48 @@ export default async function handler(req, res) {
   );
   const readTimeoutMs = Number(process.env.BEGET_PROXY_READ_TIMEOUT_MS || 60000);
 
+  const wantsBody = hasWritableRequestBody(req.method);
+  let bufferedBody = null;
+  let useDuplexStream = false;
+
+  if (wantsBody) {
+    const rawCl = req.headers['content-length'];
+    const clStr =
+      typeof rawCl === 'string' ? rawCl : Array.isArray(rawCl) ? rawCl[0] : '';
+    const contentLength =
+      clStr !== '' ? parseInt(String(clStr).trim(), 10) : Number.NaN;
+
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength >= 0 &&
+      contentLength <= BUFFER_BODY_MAX_BYTES
+    ) {
+      try {
+        bufferedBody =
+          contentLength === 0
+            ? Buffer.alloc(0)
+            : await readBodyLimit(req, BUFFER_BODY_MAX_BYTES);
+      } catch (e) {
+        if (!res.headersSent) {
+          const payload =
+            e?.code === 'BODY_TOO_LARGE'
+              ? {
+                  message: 'Request body exceeds proxy buffer (use direct HTTPS API or multipart via stream)',
+                  detail: e.message,
+                }
+              : {
+                  message: 'Failed to read request body',
+                  detail: e?.message || String(e),
+                };
+          res.status(e?.code === 'BODY_TOO_LARGE' ? 413 : 502).json(payload);
+        }
+        return;
+      }
+    } else {
+      useDuplexStream = true;
+    }
+  }
+
   const fetchUpstream = async (attempt = 0) => {
     const controller = new AbortController();
     const timeoutMs = isReadOnly ? readTimeoutMs : uploadTimeoutMs;
@@ -131,9 +193,13 @@ export default async function handler(req, res) {
       redirect: 'manual',
       signal: controller.signal,
     };
-    if (hasStreamableRequestBody(req.method)) {
-      init.body = Readable.toWeb(req);
-      init.duplex = 'half';
+    if (wantsBody) {
+      if (useDuplexStream) {
+        init.body = Readable.toWeb(req);
+        init.duplex = 'half';
+      } else if (bufferedBody && bufferedBody.length > 0) {
+        init.body = bufferedBody;
+      }
     }
     try {
       return await fetch(url, init);
