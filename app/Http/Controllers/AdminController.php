@@ -6,10 +6,12 @@ use App\Models\News;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Review;
+use App\Services\B2DownloadStorage;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
@@ -60,6 +62,55 @@ class AdminController extends Controller
     }
 
     /**
+     * Presigned PUT для загрузки установщика в Backblaze B2 (S3-compatible API).
+     */
+    public function presignProductDownload(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        if (! B2DownloadStorage::isEnabled()) {
+            return response()->json(['message' => 'Backblaze B2 не настроен (см. .env B2_*).'], 503);
+        }
+
+        $request->validate([
+            'filename'     => 'required|string|max:255',
+            'content_type' => 'nullable|string|max:127',
+            'size_bytes'   => 'required|integer|min:1|max:524288000',
+        ], [
+            'size_bytes.max' => 'Максимальный размер файла — 500 МБ.',
+        ]);
+
+        $filename = $request->input('filename');
+        $ext      = strtolower(pathinfo($filename, PATHINFO_EXTENSION) ?: '');
+        if (! in_array($ext, ['exe', 'zip', 'rar', '7z'], true)) {
+            return response()->json(['message' => 'Допустимые расширения: exe, zip, rar, 7z.'], 422);
+        }
+
+        $mime = $request->input('content_type');
+        if (! $mime || $mime === 'application/octet-stream') {
+            $mime = match ($ext) {
+                'zip' => 'application/zip',
+                'rar' => 'application/x-rar-compressed',
+                '7z'  => 'application/x-7z-compressed',
+                default => 'application/octet-stream',
+            };
+        }
+
+        $base = preg_replace('/[^a-zA-Z0-9._-]+/', '_', basename($filename));
+        $base = mb_substr($base ?: 'installer', 0, 180);
+        $key  = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $base;
+
+        $signed = B2DownloadStorage::presignPut($key, $mime, 1200);
+
+        return response()->json([
+            'key'         => $key,
+            'upload_url'  => $signed['url'],
+            'headers'     => $signed['headers'],
+            'expires_in' => 1200,
+        ]);
+    }
+
+    /**
      * Create a new product — stores cover image as blob:id reference (Vercel-compatible).
      */
     public function storeProduct(Request $request)
@@ -67,14 +118,17 @@ class AdminController extends Controller
         $this->requireAdmin($request);
 
         $request->validate([
-            'name'        => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price'       => 'required|integer|min:0',
-            'category_id' => 'nullable|exists:categories,id',
-            'tag_ids'     => 'nullable|array',
-            'tag_ids.*'   => 'exists:tags,id',
-            'img_file'       => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
-            'download_file'  => 'nullable|file|mimes:exe,zip,rar,7z|max:512000',
+            'name'             => 'required|string|max:255',
+            'description'      => 'nullable|string',
+            'price'            => 'required|integer|min:0',
+            'category_id'      => 'nullable|exists:categories,id',
+            'tag_ids'          => 'nullable|array',
+            'tag_ids.*'        => 'exists:tags,id',
+            'img_file'         => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'download_file'    => 'nullable|file|mimes:exe,zip,rar,7z|max:512000',
+            'download_b2_key'  => 'nullable|string|max:384',
+            'download_b2_size' => 'nullable|integer|min:1|max:524288000',
+            'download_name'    => 'nullable|string|max:255',
         ], [
             'name.required'     => 'Укажите название товара.',
             'price.required'    => 'Укажите стоимость в баллах.',
@@ -88,12 +142,45 @@ class AdminController extends Controller
             'download_file.max'   => 'Максимальный размер установщика — 500 МБ.',
         ]);
 
-        $downloadRef = null;
+        if ($request->hasFile('download_file') && $request->filled('download_b2_key')) {
+            throw ValidationException::withMessages([
+                'download_file' => ['Укажите либо файл установщика, либо загрузку через Backblaze B2.'],
+            ]);
+        }
+
+        $downloadRef  = null;
         $downloadName = null;
+
         if ($request->hasFile('download_file')) {
-            $dl = $request->file('download_file');
-            $downloadRef = ImageStorage::storeBinary($dl);
+            $dl             = $request->file('download_file');
+            $downloadRef    = ImageStorage::storeBinary($dl);
             $downloadName = $dl->getClientOriginalName();
+        } elseif ($request->filled('download_b2_key')) {
+            if (! B2DownloadStorage::isEnabled()) {
+                throw ValidationException::withMessages([
+                    'download_b2_key' => ['B2 не настроен на сервере.'],
+                ]);
+            }
+            $key = $request->input('download_b2_key');
+            if (! B2DownloadStorage::isValidKey($key)) {
+                throw ValidationException::withMessages([
+                    'download_b2_key' => ['Некорректный ключ объекта B2.'],
+                ]);
+            }
+            $head = B2DownloadStorage::head($key);
+            if (! $head) {
+                throw ValidationException::withMessages([
+                    'download_b2_key' => ['Файл в B2 не найден. Сначала загрузите установщик по выданной ссылке.'],
+                ]);
+            }
+            $expected = (int) $request->input('download_b2_size', 0);
+            if ($expected > 0 && abs($head['ContentLength'] - $expected) > 8) {
+                throw ValidationException::withMessages([
+                    'download_b2_size' => ['Размер файла в B2 не совпадает с объявленным.'],
+                ]);
+            }
+            $downloadRef  = 'b2:' . $key;
+            $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
         }
 
         $product = Product::create([

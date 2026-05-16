@@ -64,6 +64,9 @@
             <input id="adm-img" type="file" accept="image/*" required @change="onFileChange">
 
             <label for="adm-download">Установщик игры (.exe, .zip — необязательно)</label>
+            <p class="adm-hint" style="font-size: 13px; opacity: 0.85; margin: 4px 0 8px;">
+              Файлы <strong>от ~4 МБ</strong> при публикации через Vercel отправляются в <strong>Backblaze B2</strong> (нужны ключи B2 на сервере). Меньше — можно обычной загрузкой, если укладываетесь в лимит Vercel (~4,5 МБ на весь запрос с обложкой).
+            </p>
             <input id="adm-download" type="file" accept=".exe,.zip,.rar,.7z" @change="onDownloadFileChange">
 
             <div v-if="previewUrl" class="adm-preview">
@@ -405,7 +408,7 @@
 import { ref, computed, onMounted } from 'vue';
 
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPost, apiPostForm, apiDelete, apiPut } from '../utils/api';
+import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, multipartBlockedByVercelIngress } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -507,26 +510,88 @@ const loadProducts = async () => {
   }
 };
 
+/** Установщики от этого размера грузим в Backblaze B2 (presign), чтобы не упираться в лимит тела на Vercel. */
+const INSTALLER_B2_THRESHOLD_BYTES = 4 * 1024 * 1024;
+
 const submitProduct = async () => {
   if (!imgFile.value) { toast.error('Выберите файл обложки.'); return; }
-  const fd = new FormData();
-  fd.append('name', form.value.name);
-  fd.append('description', form.value.description);
-  fd.append('price', String(form.value.price));
-  if (form.value.category_id) {
-    fd.append('category_id', String(form.value.category_id));
-  }
-  form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
-  fd.append('img_file', imgFile.value);
-  if (downloadFile.value) fd.append('download_file', downloadFile.value);
-
   submitting.value = true;
   try {
+    const fd = new FormData();
+    fd.append('name', form.value.name);
+    fd.append('description', form.value.description);
+    fd.append('price', String(form.value.price));
+    if (form.value.category_id) {
+      fd.append('category_id', String(form.value.category_id));
+    }
+    form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
+    fd.append('img_file', imgFile.value);
+
+    if (downloadFile.value && downloadFile.value.size >= INSTALLER_B2_THRESHOLD_BYTES) {
+      const pres = await apiPost('/api/admin/products/b2/presign-upload', {
+        filename: downloadFile.value.name,
+        content_type: downloadFile.value.type || 'application/octet-stream',
+        size_bytes: downloadFile.value.size,
+      });
+      if (!pres.ok) {
+        let msg =
+          'Не удалось выдать ссылку для Backblaze B2. Добавьте B2_* в .env на сервере и выполните composer install.';
+        try {
+          const err = (await pres.json()) as { message?: string };
+          if (err.message) msg = err.message;
+        } catch {
+          /* ignore */
+        }
+        toast.error(msg);
+        return;
+      }
+      const pj = (await pres.json()) as {
+        key: string;
+        upload_url: string;
+        headers: Record<string, string>;
+      };
+      const putRes = await fetch(pj.upload_url, {
+        method: 'PUT',
+        headers: pj.headers,
+        body: downloadFile.value,
+      });
+      if (!putRes.ok) {
+        toast.error(
+          'Загрузка в B2 не удалась. Проверьте CORS бакета (PUT с домена админки). См. deploy/B2-SETUP.md',
+        );
+        return;
+      }
+      fd.append('download_b2_key', pj.key);
+      fd.append('download_b2_size', String(downloadFile.value.size));
+      fd.append('download_name', downloadFile.value.name);
+    } else if (downloadFile.value) {
+      fd.append('download_file', downloadFile.value);
+    }
+
+    if (multipartBlockedByVercelIngress(fd)) {
+      toast.error(
+        'Запрос слишком большой для Vercel (~4,5 МБ на прокси): уменьшите обложку или загрузите установщик через B2 (от ~4 МБ это делается автоматически при настроенном B2). См. deploy/VERCEL-ФРОНТ-BEGET-API.md',
+      );
+      return;
+    }
+
     const res = await apiPostForm('/api/admin/products', fd);
-    const data = await res.json();
+    let data: Record<string, unknown> = {};
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      data = {};
+    }
+
+    if (res.status === 413) {
+      toast.error(
+        '413: используйте Backblaze B2 для большого установщика или VITE_API_BASE_URL (HTTPS). См. deploy/VERCEL-ФРОНТ-BEGET-API.md',
+      );
+      return;
+    }
 
     if (res.ok) {
-      toast.success(data.message || 'Товар успешно добавлен!');
+      toast.success((data.message as string) || 'Товар успешно добавлен!');
       form.value = { name: '', description: '', price: 0, category_id: '', tag_ids: [] };
       imgFile.value = null;
       downloadFile.value = null;
@@ -541,11 +606,14 @@ const submitProduct = async () => {
         const first = Object.values(data.errors)[0] as string[];
         toast.error(Array.isArray(first) ? first[0] : String(first));
       } else {
-        toast.error(data.message || 'Ошибка при добавлении товара.');
+        toast.error((data.message as string) || 'Ошибка при добавлении товара.');
       }
     }
-  } catch { toast.error('Сетевая ошибка. Попробуйте ещё раз.'); }
-  finally { submitting.value = false; }
+  } catch {
+    toast.error('Сетевая ошибка. Попробуйте ещё раз.');
+  } finally {
+    submitting.value = false;
+  }
 };
 
 const deleteProduct = (id: number, name: string) => {

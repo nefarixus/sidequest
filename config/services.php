@@ -37,4 +37,16 @@ return [
         'redirect'      => env('VK_REDIRECT_URI', 'http://localhost:5000/api/auth/vk/callback'),
     ],
 
+    /*
+    | Backblaze B2 (S3-compatible API) — большие установщики, presigned PUT из браузера.
+    | Endpoint: https://s3.<РЕГИОН>.backblazeb2.com (см. панель B2).
+    */
+    'b2' => [
+        'key_id'            => env('B2_KEY_ID'),
+        'application_key'   => env('B2_APPLICATION_KEY'),
+        'bucket'            => env('B2_BUCKET'),
+        'region'            => env('B2_REGION', 'us-west-004'),
+        'endpoint'          => env('B2_ENDPOINT'),
+    ],
+
 ];

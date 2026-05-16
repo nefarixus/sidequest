@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Services\B2DownloadStorage;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 
@@ -115,6 +116,29 @@ class ProductController extends Controller
         $owns = $user->products()->where('products.id', $id)->exists();
         if (!$owns) {
             return response()->json(['message' => 'Сначала получите игру в библиотеку.'], 403);
+        }
+
+        $ref = $product->download_file;
+        if (str_starts_with($ref, 'b2:')) {
+            if (! B2DownloadStorage::isEnabled()) {
+                return response()->json(['message' => 'Скачивание временно недоступно.'], 503);
+            }
+            $key = substr($ref, 3);
+            if (! B2DownloadStorage::isValidKey($key)) {
+                return response()->json(['message' => 'Некорректная ссылка на файл.'], 404);
+            }
+            if (! B2DownloadStorage::head($key)) {
+                return response()->json(['message' => 'Файл не найден в хранилище.'], 404);
+            }
+            $filename = $product->download_name ?: ($product->name . '.zip');
+            $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.zip';
+            $url = B2DownloadStorage::presignGet($key, $filename, 3600);
+
+            return response()->json([
+                'b2_redirect' => true,
+                'url'         => $url,
+                'filename'    => $filename,
+            ]);
         }
 
         $blob = ImageStorage::resolveBlob($product->download_file);

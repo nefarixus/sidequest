@@ -226,7 +226,8 @@ export async function apiPost(url, data = {}) {
 
 /**
  * Приблизительный размер тела multipart (файлы + строковые поля).
- * На Vercel прокси `api/beget` пересылает тело потоком на HTTP Beget (см. beget.js).
+ * Важно: у Vercel жёсткий лимит ~4.5 MiB на тело запроса в Serverless Function — трафик
+ * на /api/beget не может пронести файл больше этого через прокси (см. доку Vercel / KB).
  */
 export function estimateFormDataPayloadBytes(formData) {
   if (!formData || typeof formData.entries !== 'function') return 0;
@@ -245,6 +246,26 @@ export function estimateFormDataPayloadBytes(formData) {
     return 0;
   }
   return bytes;
+}
+
+/** ~4.5 MiB: платформенный потолок Vercel на вход в Serverless Function (не снимается bodyParser/streaming). */
+export const VERCEL_SERVERLESS_MAX_BODY_BYTES = 4.5 * 1024 * 1024;
+
+/**
+ * Крупный multipart не дойдёт до Beget через *.vercel.app/api → api/beget.js.
+ * Выход: сборка с VITE_API_BASE_URL на HTTPS Laravel (или VITE_API_THROUGH_VERCEL_PROXY=0 и прямой API).
+ */
+export function multipartBlockedByVercelIngress(formData) {
+  const n = estimateFormDataPayloadBytes(formData);
+  if (n <= VERCEL_SERVERLESS_MAX_BODY_BYTES) return false;
+  const base = String(import.meta.env.VITE_API_BASE_URL || '').trim();
+  if (base.startsWith('https://')) return false;
+  if (typeof window === 'undefined') return false;
+  const h = window.location.hostname;
+  if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local')) return false;
+  if (/\.vercel\.app$/i.test(h)) return true;
+  if (String(import.meta.env.VITE_API_THROUGH_VERCEL_PROXY || '') === '1') return true;
+  return false;
 }
 
 /** Прямой origin API для больших FormData (когда сборка без VITE_API_BASE_URL → идём через прокси). */

@@ -120,6 +120,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::prefix('admin')->group(function () {
         // Products
         Route::get('/products', [AdminController::class, 'products']);
+        Route::post('/products/b2/presign-upload', [AdminController::class, 'presignProductDownload']);
         Route::post('/products', [AdminController::class, 'storeProduct']);
         Route::delete('/products/{id}', [AdminController::class, 'destroyProduct']);
         Route::post('/products/{id}/restore', [AdminController::class, 'restoreProduct']);
