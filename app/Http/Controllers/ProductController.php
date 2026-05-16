@@ -132,11 +132,13 @@ class ProductController extends Controller
             }
             $filename = $product->download_name ?: ($product->name . '.zip');
             $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.zip';
-            $url = B2DownloadStorage::presignGet($key, $filename, 3600);
+            
+            // Вместо генерации прямой ссылки на B2, возвращаем ссылку на наш прокси
+            $proxyUrl = route('b2-download', ['key' => $key], false);
 
             return response()->json([
-                'b2_redirect' => true,
-                'url'         => $url,
+                'b2_redirect' => false, // Изменяем на false, чтобы использовать прокси
+                'url'         => $proxyUrl,
                 'filename'    => $filename,
             ]);
         }

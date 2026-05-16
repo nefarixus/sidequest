@@ -159,4 +159,5 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
 // Download proxy for B2 files to bypass CORS
 Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
     ->where('key', '.*')
-    ->withoutMiddleware($publicWithoutSession);
+    ->withoutMiddleware($publicWithoutSession)
+    ->name('b2-download');

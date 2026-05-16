@@ -18,7 +18,7 @@ class B2DownloadProxyController extends Controller
      */
     public function download(Request $request, string $key)
     {
-        // Проверяем, является ли пользователь авторизованным администратором или имеет право скачивать
+        // Проверяем, является ли пользователь авторизованным
         $user = $request->user('sanctum');
         
         // Для всех авторизованных пользователей разрешаем скачивание
