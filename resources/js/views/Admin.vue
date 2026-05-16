@@ -550,9 +550,10 @@ const submitProduct = async () => {
         upload_url: string;
         headers: Record<string, string>;
       };
+      // Не передаём лишние заголовки на presigned PUT: подпись только host — лишний Content-Type
+      // провоцирует строгий CORS preflight (см. deploy/B2-SETUP.md).
       const putRes = await fetch(pj.upload_url, {
         method: 'PUT',
-        headers: pj.headers,
         body: downloadFile.value,
       });
       if (!putRes.ok) {

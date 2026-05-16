@@ -56,9 +56,11 @@ class B2DownloadStorage
 
         return [
             'url'     => (string) $req->getUri(),
-            'headers' => [
-                'Content-Type' => $contentType,
-            ],
+            // С presigned URL вида X-Amz-SignedHeaders=host ручной Content-Type на клиенте
+            // не входит в подпись, но заставляет браузер слать preflight с
+            // Access-Control-Request-Headers: content-type — при кривых CORS на B2 ломает OPTIONS.
+            // Тип объекта по-прежнему задаётся в PutObject при подписи (метаданные B2).
+            'headers' => [],
         ];
     }
 
