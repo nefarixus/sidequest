@@ -27,6 +27,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::delete('/filters/{id}', [App\Http\Controllers\Admin\FilterController::class, 'destroy'])->name('admin.filters.destroy');
 });
 
+// Не захватывать /api/* — иначе отсутствующий метод API маскируется как 405 на этом GET‑маршруте.
 Route::get('/{any}', function () {
     return view('app');
-})->where('any', '^(?!sanctum(?:/|$)).*');
+})->where('any', '^(?!sanctum(?:/|$))(?!api(?:/|$)).*');
