@@ -511,7 +511,10 @@ const loadProducts = async () => {
 };
 
 /** Установщики от этого размера грузим в Backblaze B2 (presign), чтобы не упираться в лимит тела на Vercel. */
-const INSTALLER_B2_THRESHOLD_BYTES = 4 * 1024 * 1024;
+    const INSTALLER_B2_THRESHOLD_BYTES = 4 * 1024 * 1024;
+
+    const isB2UploadMode = ref(false);
+    const b2Progress = ref(false);
 
 const submitProduct = async () => {
   if (!imgFile.value) { toast.error('Выберите файл обложки.'); return; }
@@ -528,43 +531,20 @@ const submitProduct = async () => {
     fd.append('img_file', imgFile.value);
 
     if (downloadFile.value && downloadFile.value.size >= INSTALLER_B2_THRESHOLD_BYTES) {
-      const pres = await apiPost('/api/admin/products/b2/presign-upload', {
-        filename: downloadFile.value.name,
-        content_type: downloadFile.value.type || 'application/octet-stream',
-        size_bytes: downloadFile.value.size,
-      });
-      if (!pres.ok) {
-        let msg =
-          'Не удалось выдать ссылку для Backblaze B2. Добавьте B2_* в .env на сервере и выполните composer install.';
-        try {
-          const err = (await pres.json()) as { message?: string };
-          if (err.message) msg = err.message;
-        } catch {
-          /* ignore */
-        }
+      // Загружаем через сервер (бэкенд → B2), чтобы избежать CORS
+      const uploadForm = new FormData();
+      uploadForm.append('file', downloadFile.value);
+      const uploadRes = await apiPostForm('/api/admin/products/b2/upload', uploadForm);
+      if (!uploadRes.ok) {
+        let msg = 'Ошибка загрузки в Backblaze B2.';
+        try { const err = await uploadRes.json(); if (err.message) msg = err.message; } catch {}
         toast.error(msg);
         return;
       }
-      const pj = (await pres.json()) as {
-        key: string;
-        upload_url: string;
-        headers: Record<string, string>;
-      };
-      // Не передаём лишние заголовки на presigned PUT: подпись только host — лишний Content-Type
-      // провоцирует строгий CORS preflight (см. deploy/B2-SETUP.md).
-      const putRes = await fetch(pj.upload_url, {
-        method: 'PUT',
-        body: downloadFile.value,
-      });
-      if (!putRes.ok) {
-        toast.error(
-          'Загрузка в B2 не удалась. Проверьте CORS бакета (PUT с домена админки). См. deploy/B2-SETUP.md',
-        );
-        return;
-      }
-      fd.append('download_b2_key', pj.key);
-      fd.append('download_b2_size', String(downloadFile.value.size));
-      fd.append('download_name', downloadFile.value.name);
+      const b2Result = await uploadRes.json();
+      fd.append('download_b2_key', b2Result.key);
+      fd.append('download_b2_size', String(b2Result.size));
+      fd.append('download_name', b2Result.name);
     } else if (downloadFile.value) {
       fd.append('download_file', downloadFile.value);
     }

@@ -111,7 +111,43 @@ class AdminController extends Controller
     }
 
     /**
-     * Create a new product — stores cover image as blob:id reference (Vercel-compatible).
+     * Загрузить установщик в Backblaze B2 через сервер (без CORS).
+     */
+    public function uploadInstallerToB2(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        $request->validate([
+            'file' => 'required|file|mimes:exe,zip,rar,7z|max:512000',
+        ]);
+
+        if (! B2DownloadStorage::isEnabled()) {
+            return response()->json(['message' => 'Backblaze B2 не настроен (см. .env B2_*).'], 503);
+        }
+
+        $file = $request->file('file');
+        $originalName = $file->getClientOriginalName();
+        $key = B2DownloadStorage::KEY_PREFIX . Str::random(20) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+
+        $uploaded = B2DownloadStorage::upload(
+            $key,
+            $file->getPathname(),
+            'application/octet-stream'
+        );
+
+        if (! $uploaded) {
+            return response()->json(['message' => 'Ошибка загрузки в Backblaze B2.'], 500);
+        }
+
+        return response()->json([
+            'key'   => $key,
+            'name'  => $originalName,
+            'size'  => $file->getSize(),
+        ]);
+    }
+
+    /**
+     * Store a new product with image upload (via ImageKit or local).
      */
     public function storeProduct(Request $request)
     {

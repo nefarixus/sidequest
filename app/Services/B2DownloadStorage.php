@@ -64,6 +64,26 @@ class B2DownloadStorage
         ];
     }
 
+    /**
+     * Загрузить файл напрямую в B2 (сервер → B2, без CORS).
+     */
+    public static function upload(string $key, string $sourcePath, string $contentType = 'application/octet-stream'): bool
+    {
+        $bucket = Config::get('services.b2.bucket');
+        try {
+            self::client()->putObject([
+                'Bucket'      => $bucket,
+                'Key'         => $key,
+                'SourceFile'  => $sourcePath,
+                'ContentType' => $contentType,
+            ]);
+            return true;
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('[B2] upload failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
     {
         $bucket = Config::get('services.b2.bucket');

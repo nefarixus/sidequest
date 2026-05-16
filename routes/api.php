@@ -124,6 +124,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::post('/products', [AdminController::class, 'storeProduct']);
         Route::delete('/products/{id}', [AdminController::class, 'destroyProduct']);
         Route::post('/products/{id}/restore', [AdminController::class, 'restoreProduct']);
+        Route::post('/products/b2/upload', [AdminController::class, 'uploadInstallerToB2']);
 
         // Users
         Route::get('/users', [AdminController::class, 'users']);
