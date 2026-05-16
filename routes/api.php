@@ -117,11 +117,6 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/gamification/log-advanced-search', [GamificationController::class, 'logAdvancedSearch']);
     Route::post('/gamification/product-view/{id}', [GamificationController::class, 'logProductView'])->whereNumber('id');
 
-    // Download proxy for B2 files to bypass CORS
-    Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
-        ->where('key', '.*')
-        ->withoutMiddleware($publicWithoutSession);
-
     // Admin routes
     Route::prefix('admin')->group(function () {
         // Products
@@ -160,3 +155,8 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::delete('/achievements/{id}', [AdminGamificationController::class, 'destroyAchievement']);
     });
 });
+
+// Download proxy for B2 files to bypass CORS
+Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
+    ->where('key', '.*')
+    ->withoutMiddleware($publicWithoutSession);
