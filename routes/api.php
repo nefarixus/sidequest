@@ -20,6 +20,7 @@ use App\Http\Controllers\ImageController;
 use App\Http\Controllers\AdminGamificationController;
 use App\Http\Controllers\CsrfCookieController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\B2DownloadProxyController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 /** Публичный каталог без сессии — битые cookies в браузере не дают 500 */
@@ -115,6 +116,11 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/gamification/news/{id}/read', [GamificationController::class, 'readNews']);
     Route::post('/gamification/log-advanced-search', [GamificationController::class, 'logAdvancedSearch']);
     Route::post('/gamification/product-view/{id}', [GamificationController::class, 'logProductView'])->whereNumber('id');
+
+    // Download proxy for B2 files to bypass CORS
+    Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
+        ->where('key', '.*')
+        ->withoutMiddleware($publicWithoutSession);
 
     // Admin routes
     Route::prefix('admin')->group(function () {
