@@ -1,10 +1,5 @@
 <template>
   <div>
-    <!-- Кнопка регистрации -->
-    <div class="container-signup-button">
-      <RouterLink to="/register" class="neon-button">Зарегистрироваться сейчас</RouterLink>
-    </div>
-
     <!-- ===== Главный hero-слайдер (slider 1) ===== -->
     <div class="header" ref="heroHeader">
       <div class="main-header">
