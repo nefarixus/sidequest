@@ -533,14 +533,17 @@ const submitProduct = async () => {
       const uploadRes = await apiPostForm('/api/admin/products/b2/upload', formDataUpload);
       if (!uploadRes.ok) {
         let msg = 'Не удалось загрузить файл в B2 через сервер.';
-        try { const err = await uploadRes.json(); if (err.message) msg = err.message; } catch {}
+        try { 
+          const err = await uploadRes.json(); 
+          if (err.message) msg = err.message; 
+        } catch {}
         toast.error(msg);
         return;
       }
       
       const uploadData = await uploadRes.json();
-      if (uploadData.b2_key) {
-        fd.append('download_b2_key', uploadData.b2_key);
+      if (uploadData.key) {  // Проверяем наличие поля key, а не b2_key
+        fd.append('download_b2_key', uploadData.key);
         fd.append('download_name', downloadFile.value.name);
       } else {
         toast.error('Неверный ответ от сервера при загрузке в B2.');

@@ -122,10 +122,17 @@ class AdminController extends Controller
         }
 
         $request->validate([
-            'file' => 'required|file|mimes:exe,zip,rar,7z|max:512000', // 500MB
+            'file' => 'required|file|mimes:exe,zip,rar,7z|max:512000', // 500MB limit
         ]);
 
         $file = $request->file('file');
+        
+        // Проверяем размер файла (500 MB)
+        $maxFileSize = 500 * 1024 * 1024;
+        if ($file->getSize() > $maxFileSize) {
+            return response()->json(['message' => 'Максимальный размер файла — 500 МБ.'], 422);
+        }
+        
         $originalName = $file->getClientOriginalName();
         
         // Sanitize filename for key
@@ -174,7 +181,7 @@ class AdminController extends Controller
             'tag_ids'          => 'nullable|array',
             'tag_ids.*'        => 'exists:tags,id',
             'img_file'         => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
-            'download_file'    => 'nullable|file|mimes:exe,zip,rar,7z|max:512000',
+            'download_file'    => 'nullable|file|mimes:exe,zip,rar,7z|max:512000', // Increased to 500MB
             'download_b2_key'  => 'nullable|string|max:384',
             'download_b2_size' => 'nullable|integer|min:1|max:524288000',
             'download_name'    => 'nullable|string|max:255',
@@ -188,7 +195,6 @@ class AdminController extends Controller
             'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
             'img_file.max'      => 'Максимальный размер файла — 5 МБ.',
             'download_file.mimes' => 'Установщик: exe, zip, rar или 7z.',
-            'download_file.max'   => 'Максимальный размер установщика — 500 МБ.',
         ]);
 
         if ($request->hasFile('download_file') && $request->filled('download_b2_key')) {
@@ -201,17 +207,49 @@ class AdminController extends Controller
         $downloadName = null;
 
         if ($request->hasFile('download_file')) {
-            // Local/ImageKit storage fallback or legacy behavior if needed, 
-            // but typically for large installers we prefer B2. 
-            // If ImageStorage::storeBinary handles large files, this remains.
-            // Otherwise, this branch might need to also route to B2 if B2 is enabled.
-            // Assuming ImageStorage is for images/small assets based on name, 
-            // but here it's used for download_file. 
-            // If the intent is to ALWAYS use B2 for installers, this branch might be deprecated.
-            // However, sticking to existing logic:
-            $dl             = $request->file('download_file');
-            $downloadRef    = ImageStorage::storeBinary($dl);
-            $downloadName = $dl->getClientOriginalName();
+            if (! B2DownloadStorage::isEnabled()) {
+                throw ValidationException::withMessages([
+                    'download_file' => ['Загрузка файлов временно недоступна (B2 не настроен).'],
+                ]);
+            }
+
+            $file = $request->file('download_file');
+            
+            // Проверяем размер файла (500 MB)
+            $maxFileSize = 500 * 1024 * 1024;
+            if ($file->getSize() > $maxFileSize) {
+                throw ValidationException::withMessages([
+                    'download_file' => ['Максимальный размер файла — 500 МБ.'],
+                ]);
+            }
+
+            $originalName = $file->getClientOriginalName();
+            $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+            $key = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $safeName;
+
+            $ext = strtolower($file->getClientOriginalExtension());
+            $mime = match ($ext) {
+                'exe' => 'application/x-msdownload',
+                'zip' => 'application/zip',
+                'rar' => 'application/x-rar-compressed',
+                '7z'  => 'application/x-7z-compressed',
+                default => 'application/octet-stream',
+            };
+
+            $uploaded = B2DownloadStorage::upload(
+                $key,
+                $file->getPathname(),
+                $mime
+            );
+
+            if (! $uploaded) {
+                throw ValidationException::withMessages([
+                    'download_file' => ['Ошибка загрузки в Backblaze B2.'],
+                ]);
+            }
+
+            $downloadRef  = 'b2:' . $key;
+            $downloadName = $originalName;
         } elseif ($request->filled('download_b2_key')) {
             if (! B2DownloadStorage::isEnabled()) {
                 throw ValidationException::withMessages([
