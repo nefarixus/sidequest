@@ -526,32 +526,26 @@ const submitProduct = async () => {
     fd.append('img_file', imgFile.value);
 
     if (downloadFile.value) {
-      // Загружаем напрямую в B2 по presigned URL — обходит лимит Vercel 4.5MB
-      const pres = await apiPost('/api/admin/products/b2/presign-upload', {
-        filename: downloadFile.value.name,
-        content_type: downloadFile.value.type || 'application/octet-stream',
-        size_bytes: downloadFile.value.size,
-      });
-      if (!pres.ok) {
-        let msg = 'Не удалось получить ссылку для B2.';
-        try { const err = await pres.json(); if (err.message) msg = err.message; } catch {}
+      // Загружаем файл через сервер в B2 — обходит CORS и лимит Vercel 4.5MB
+      const formDataUpload = new FormData();
+      formDataUpload.append('file', downloadFile.value);
+      
+      const uploadRes = await apiPostForm('/api/admin/products/b2/upload', formDataUpload);
+      if (!uploadRes.ok) {
+        let msg = 'Не удалось загрузить файл в B2 через сервер.';
+        try { const err = await uploadRes.json(); if (err.message) msg = err.message; } catch {}
         toast.error(msg);
         return;
       }
-      const pj = await pres.json();
       
-      // PUT без Content-Type — браузер не шлёт preflight (OPTIONS), CORS не нужен
-      const putRes = await fetch(pj.upload_url, {
-        method: 'PUT',
-        body: downloadFile.value,
-      });
-      if (!putRes.ok) {
-        toast.error('Загрузка в B2 не удалась. Если CORS — настройте бакет B2 (см. gamification_tables.sql -> B2-SETUP.md)');
+      const uploadData = await uploadRes.json();
+      if (uploadData.b2_key) {
+        fd.append('download_b2_key', uploadData.b2_key);
+        fd.append('download_name', downloadFile.value.name);
+      } else {
+        toast.error('Неверный ответ от сервера при загрузке в B2.');
         return;
       }
-      fd.append('download_b2_key', pj.key);
-      fd.append('download_b2_size', String(downloadFile.value.size));
-      fd.append('download_name', downloadFile.value.name);
     }
 
     if (multipartBlockedByVercelIngress(fd)) {
