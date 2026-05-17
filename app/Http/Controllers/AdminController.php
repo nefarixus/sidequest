@@ -117,22 +117,35 @@ class AdminController extends Controller
     {
         $this->requireAdmin($request);
 
-        $request->validate([
-            'file' => 'required|file|mimes:exe,zip,rar,7z|max:512000',
-        ]);
-
         if (! B2DownloadStorage::isEnabled()) {
             return response()->json(['message' => 'Backblaze B2 не настроен (см. .env B2_*).'], 503);
         }
 
+        $request->validate([
+            'file' => 'required|file|mimes:exe,zip,rar,7z|max:512000', // 500MB
+        ]);
+
         $file = $request->file('file');
         $originalName = $file->getClientOriginalName();
-        $key = B2DownloadStorage::KEY_PREFIX . Str::random(20) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+        
+        // Sanitize filename for key
+        $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+        $key = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $safeName;
+
+        // Determine MIME type
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'exe' => 'application/x-msdownload',
+            'zip' => 'application/zip',
+            'rar' => 'application/x-rar-compressed',
+            '7z'  => 'application/x-7z-compressed',
+            default => 'application/octet-stream',
+        };
 
         $uploaded = B2DownloadStorage::upload(
             $key,
             $file->getPathname(),
-            'application/octet-stream'
+            $mime
         );
 
         if (! $uploaded) {
@@ -188,6 +201,14 @@ class AdminController extends Controller
         $downloadName = null;
 
         if ($request->hasFile('download_file')) {
+            // Local/ImageKit storage fallback or legacy behavior if needed, 
+            // but typically for large installers we prefer B2. 
+            // If ImageStorage::storeBinary handles large files, this remains.
+            // Otherwise, this branch might need to also route to B2 if B2 is enabled.
+            // Assuming ImageStorage is for images/small assets based on name, 
+            // but here it's used for download_file. 
+            // If the intent is to ALWAYS use B2 for installers, this branch might be deprecated.
+            // However, sticking to existing logic:
             $dl             = $request->file('download_file');
             $downloadRef    = ImageStorage::storeBinary($dl);
             $downloadName = $dl->getClientOriginalName();
@@ -216,6 +237,7 @@ class AdminController extends Controller
                 ]);
             }
             $downloadRef  = 'b2:' . $key;
+            // Prefer provided download_name, otherwise extract from key or original upload metadata if available
             $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
         }
 

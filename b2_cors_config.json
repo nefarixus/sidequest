@@ -1,0 +1,11 @@
+{
+  "corsRules": [
+    {
+      "allowedOrigins": ["https://sidequest-xi-seven.vercel.app"],
+      "allowedOperations": ["b2-put", "b2-get", "b2-delete"],
+      "allowedHeaders": ["Authorization", "Content-Type"],
+      "exposeHeaders": ["Content-Length", "Content-Type"],
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

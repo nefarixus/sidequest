@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Services\B2DownloadStorage;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 
 class ProductController extends Controller
 {
@@ -133,11 +134,11 @@ class ProductController extends Controller
             $filename = $product->download_name ?: ($product->name . '.zip');
             $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.zip';
             
-            // Вместо генерации прямой ссылки на B2, возвращаем ссылку на наш прокси
-            $proxyUrl = route('b2-download', ['key' => $key], false);
+            // Используем URL::route для генерации URL прокси-маршрута
+            $proxyUrl = URL::route('b2-download', ['key' => $key]);
 
             return response()->json([
-                'b2_redirect' => false, // Изменяем на false, чтобы использовать прокси
+                'b2_redirect' => false,
                 'url'         => $proxyUrl,
                 'filename'    => $filename,
             ]);

@@ -1,0 +1,56 @@
+{
+    "accountId": "f2b229962d2e",
+    "bucketId": "8f423bf282a929e692ed021e",
+    "bucketInfo": {},
+    "bucketName": "sidequestproto",
+    "bucketType": "allPrivate",
+    "corsRules": [
+        {
+            "allowedHeaders": [
+                "authorization",
+                "range"
+            ],
+            "allowedOperations": [
+                "b2_download_file_by_id",
+                "b2_download_file_by_name"
+            ],
+            "allowedOrigins": [
+                "https://sidequest-xi-seven.vercel.app"
+            ],
+            "corsRuleName": "downloadFromAnyOrigin",
+            "exposeHeaders": null,
+            "maxAgeSeconds": 3600
+        },
+        {
+            "allowedHeaders": [
+                "authorization",
+                "range"
+            ],
+            "allowedOperations": [
+                "s3_head",
+                "s3_get"
+            ],
+            "allowedOrigins": [
+                "https://sidequest-xi-seven.vercel.app"
+            ],
+            "corsRuleName": "s3DownloadFromAnyOrigin",
+            "exposeHeaders": null,
+            "maxAgeSeconds": 3600
+        }
+    ],
+    "defaultRetention": {
+        "mode": null
+    },
+    "defaultServerSideEncryption": {
+        "mode": "none"
+    },
+    "isFileLockEnabled": false,
+    "lifecycleRules": [],
+    "options": [
+        "s3"
+    ],
+    "replication": {
+        "asReplicationDestination": null,
+        "asReplicationSource": null
+    }
+}
