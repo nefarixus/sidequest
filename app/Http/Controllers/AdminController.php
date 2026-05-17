@@ -118,13 +118,30 @@ class AdminController extends Controller
     {
         $this->requireAdmin($request);
 
-        // Вместо загрузки файла через этот endpoint, 
-        // администратор должен использовать presignProductDownload для получения 
-        // предварительно подписанного URL и загрузить файл напрямую в B2
-        
+        // Принимаем файл (max 500 МБ)
+        $request->validate([
+            'file' => 'required|file|max:524288000', // 500 МБ
+        ]);
+
+        $file = $request->file('file');
+
+        // Формируем безопасный ключ B2
+        $originalName = $file->getClientOriginalName();
+        $safeName     = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+        $key          = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $safeName;
+        $mime         = $file->getMimeType() ?: 'application/octet-stream';
+
+        // Загружаем в B2
+        $uploaded = B2DownloadStorage::upload($key, $file->getPathname(), $mime);
+        if (! $uploaded) {
+            return response()->json(['message' => 'Ошибка загрузки в Backblaze B2.'], 500);
+        }
+
+        // Возвращаем клиенту ключ и оригинальное имя файла
         return response()->json([
-            'message' => 'Для загрузки файлов используйте presignProductDownload для получения предварительно подписанного URL.'
-        ], 400);
+            'key'      => $key,
+            'filename' => $originalName,
+        ], 201);
     }
 
     /**

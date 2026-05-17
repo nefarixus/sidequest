@@ -533,7 +533,7 @@ const submitProduct = async () => {
         size_bytes: downloadFile.value.size
       };
       
-      const presignRes = await apiPostJson('/api/admin/products/b2/presign-upload', presignData);
+      const presignRes = await apiPost('/api/admin/products/b2/presign-upload', presignData);
       if (!presignRes.ok) {
         let msg = 'Не удалось получить ссылку для загрузки в B2.';
         try { 
