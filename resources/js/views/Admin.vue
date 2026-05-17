@@ -533,9 +533,9 @@ const submitProduct = async () => {
     fd.append('img_file', imgFile.value);
 
     if (downloadFile.value) {
-      console.log('[B2] Step 1: Uploading file to Beget → B2...');
+      console.log('[B2] Uploading installer file to server...');
       
-      // Загружаем файл через Beget (сервер → B2), минуя CORS
+      // Загружаем файл через Vercel proxy на Beget, Beget загружает в B2
       const uploadFormData = new FormData();
       uploadFormData.append('file', downloadFile.value);
       
@@ -543,7 +543,7 @@ const submitProduct = async () => {
       try {
         uploadRes = await apiPostForm('/api/admin/products/b2/upload', uploadFormData);
       } catch (e) {
-        showError('Ошибка сети при загрузке файла на сервер: ' + (e instanceof Error ? e.message : String(e)));
+        showError('Ошибка сети при загрузке на сервер: ' + (e instanceof Error ? e.message : String(e)));
         submitting.value = false;
         return;
       }
@@ -560,14 +560,13 @@ const submitProduct = async () => {
       try {
         uploadData = await uploadRes.json();
       } catch (e) {
-        showError('Не удалось прочитать ответ сервера: ' + (e instanceof Error ? e.message : String(e)));
+        showError('Не удалось прочитать ответ: ' + (e instanceof Error ? e.message : String(e)));
         submitting.value = false;
         return;
       }
       
-      console.log('[B2] Step 1 ✅ Файл загружен в B2 через сервер, key:', uploadData.key);
+      console.log('[B2] ✅ Файл загружен, key:', uploadData.key);
       
-      // Добавляем ключ B2 в форму создания товара
       fd.append('download_b2_key', uploadData.key);
       fd.append('download_name', downloadFile.value.name);
       fd.append('download_b2_size', downloadFile.value.size.toString());
