@@ -112,58 +112,19 @@ class AdminController extends Controller
 
     /**
      * Загрузить установщик в Backblaze B2 через сервер (без CORS).
+     * NOTE: Этот метод больше не используется для прямой загрузки файлов через Vercel из-за ограничения в 4.5MB
      */
     public function uploadInstallerToB2(Request $request)
     {
         $this->requireAdmin($request);
 
-        if (! B2DownloadStorage::isEnabled()) {
-            return response()->json(['message' => 'Backblaze B2 не настроен (см. .env B2_*).'], 503);
-        }
-
-        $request->validate([
-            'file' => 'required|file|mimes:exe,zip,rar,7z|max:512000', // 500MB limit
-        ]);
-
-        $file = $request->file('file');
+        // Вместо загрузки файла через этот endpoint, 
+        // администратор должен использовать presignProductDownload для получения 
+        // предварительно подписанного URL и загрузить файл напрямую в B2
         
-        // Проверяем размер файла (500 MB)
-        $maxFileSize = 500 * 1024 * 1024;
-        if ($file->getSize() > $maxFileSize) {
-            return response()->json(['message' => 'Максимальный размер файла — 500 МБ.'], 422);
-        }
-        
-        $originalName = $file->getClientOriginalName();
-        
-        // Sanitize filename for key
-        $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
-        $key = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $safeName;
-
-        // Determine MIME type
-        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-        $mime = match ($ext) {
-            'exe' => 'application/x-msdownload',
-            'zip' => 'application/zip',
-            'rar' => 'application/x-rar-compressed',
-            '7z'  => 'application/x-7z-compressed',
-            default => 'application/octet-stream',
-        };
-
-        $uploaded = B2DownloadStorage::upload(
-            $key,
-            $file->getPathname(),
-            $mime
-        );
-
-        if (! $uploaded) {
-            return response()->json(['message' => 'Ошибка загрузки в Backblaze B2.'], 500);
-        }
-
         return response()->json([
-            'key'   => $key,
-            'name'  => $originalName,
-            'size'  => $file->getSize(),
-        ]);
+            'message' => 'Для загрузки файлов используйте presignProductDownload для получения предварительно подписанного URL.'
+        ], 400);
     }
 
     /**
@@ -181,7 +142,7 @@ class AdminController extends Controller
             'tag_ids'          => 'nullable|array',
             'tag_ids.*'        => 'exists:tags,id',
             'img_file'         => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
-            'download_file'    => 'nullable|file|mimes:exe,zip,rar,7z|max:512000', // Increased to 500MB
+            'download_file'    => $request->filled('download_b2_key') ? 'exclude' : 'nullable|file|mimes:exe,zip,rar,7z', // Исключаем, если используется B2 ключ
             'download_b2_key'  => 'nullable|string|max:384',
             'download_b2_size' => 'nullable|integer|min:1|max:524288000',
             'download_name'    => 'nullable|string|max:255',
@@ -197,7 +158,11 @@ class AdminController extends Controller
             'download_file.mimes' => 'Установщик: exe, zip, rar или 7z.',
         ]);
 
-        if ($request->hasFile('download_file') && $request->filled('download_b2_key')) {
+        // Проверяем, что не указаны одновременно локальный файл и ключ B2
+        $hasLocalFile = $request->hasFile('download_file');
+        $hasB2Key = $request->filled('download_b2_key');
+        
+        if ($hasLocalFile && $hasB2Key) {
             throw ValidationException::withMessages([
                 'download_file' => ['Укажите либо файл установщика, либо загрузку через Backblaze B2.'],
             ]);

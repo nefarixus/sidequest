@@ -134,11 +134,10 @@ class ProductController extends Controller
             $filename = $product->download_name ?: ($product->name . '.zip');
             $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.zip';
             
-            // Используем URL::route для генерации URL прокси-маршрута
-            $proxyUrl = URL::route('b2-download', ['key' => $key]);
+            // Используем route helper для генерации URL прокси-маршрута
+            $proxyUrl = route('b2-download', ['key' => $key]);
 
             return response()->json([
-                'b2_redirect' => false,
                 'url'         => $proxyUrl,
                 'filename'    => $filename,
             ]);

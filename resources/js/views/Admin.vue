@@ -526,29 +526,45 @@ const submitProduct = async () => {
     fd.append('img_file', imgFile.value);
 
     if (downloadFile.value) {
-      // Загружаем файл через сервер в B2 — обходит CORS и лимит Vercel 4.5MB
-      const formDataUpload = new FormData();
-      formDataUpload.append('file', downloadFile.value);
+      // Получаем presigned URL для загрузки файла напрямую в B2
+      const presignData = {
+        filename: downloadFile.value.name,
+        content_type: downloadFile.value.type,
+        size_bytes: downloadFile.value.size
+      };
       
-      const uploadRes = await apiPostForm('/api/admin/products/b2/upload', formDataUpload);
-      if (!uploadRes.ok) {
-        let msg = 'Не удалось загрузить файл в B2 через сервер.';
+      const presignRes = await apiPostJson('/api/admin/products/b2/presign-upload', presignData);
+      if (!presignRes.ok) {
+        let msg = 'Не удалось получить ссылку для загрузки в B2.';
         try { 
-          const err = await uploadRes.json(); 
+          const err = await presignRes.json(); 
           if (err.message) msg = err.message; 
         } catch {}
         toast.error(msg);
         return;
       }
       
-      const uploadData = await uploadRes.json();
-      if (uploadData.key) {  // Проверяем наличие поля key, а не b2_key
-        fd.append('download_b2_key', uploadData.key);
-        fd.append('download_name', downloadFile.value.name);
-      } else {
-        toast.error('Неверный ответ от сервера при загрузке в B2.');
+      const presign = await presignRes.json();
+      
+      // Загружаем файл напрямую в B2
+      const uploadRes = await fetch(presign.upload_url, {
+        method: 'PUT',
+        body: downloadFile.value,
+        headers: presign.headers || {
+          'Content-Type': downloadFile.value.type || ''
+        }
+      });
+      
+      if (!uploadRes.ok) {
+        toast.error('Не удалось загрузить файл в B2: ' + (uploadRes.status + ' ' + uploadRes.statusText));
         return;
       }
+      
+      // Добавляем ключ B2 и имя файла в форму
+      fd.append('download_b2_key', presign.key);
+      fd.append('download_name', downloadFile.value.name);
+      // Также добавляем размер для проверки целостности
+      fd.append('download_b2_size', downloadFile.value.size.toString());
     }
 
     if (multipartBlockedByVercelIngress(fd)) {
