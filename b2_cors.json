@@ -1,0 +1,8 @@
+[{
+  "corsRuleName": "uploadFromVercel",
+  "allowedOrigins": ["https://sidequest-xi-seven.vercel.app"],
+  "allowedOperations": ["b2-upload-file", "b2-upload-part", "b2-get-file-url", "b2-download-file-by-name"],
+  "allowedHeaders": ["*"],
+  "exposeHeaders": ["Content-Length", "Content-Type"],
+  "maxAgeSeconds": 3600
+}]

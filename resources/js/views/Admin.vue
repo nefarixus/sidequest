@@ -574,12 +574,11 @@ const submitProduct = async () => {
       
       let uploadRes: Response;
       try {
+        // Не передаём Content-Type — B2 не будет слать preflight (OPTIONS),
+        // и CORS не нужен. B2 сам определит тип по расширению.
         uploadRes = await fetch(presign.upload_url, {
           method: 'PUT',
           body: downloadFile.value,
-          headers: presign.headers || {
-            'Content-Type': downloadFile.value.type || ''
-          }
         });
       } catch (e) {
         showError('Ошибка сети при загрузке в B2: ' + (e instanceof Error ? e.message : String(e)));

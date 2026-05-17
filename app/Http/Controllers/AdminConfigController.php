@@ -14,18 +14,6 @@ class AdminConfigController extends Controller
     public function publicCheckB2Config()
     {
         $b2FromConfig = config('services.b2');
-
-        // Читаем config/services.php напрямую из файла (без кеша)
-        $servicesConfigPath = config_path('services.php');
-        $servicesFileContent = null;
-        if (file_exists($servicesConfigPath)) {
-            $servicesFileContent = file_get_contents($servicesConfigPath);
-            // Покажем только первые 60 строк
-            $lines = explode("\n", $servicesFileContent);
-            $servicesFileContent = implode("\n", array_slice($lines, 0, 60));
-        }
-
-        // Проверим все секции services.*
         $allServicesKeys = array_keys(config('services') ?? []);
         
         $envFuncResults = [
@@ -41,17 +29,9 @@ class AdminConfigController extends Controller
             if (strlen($val) > 8) return substr($val, 0, 4) . '...' . substr($val, -4);
             return $val;
         };
-        
-        $appEnv = env('APP_ENV');
-        $appKey = env('APP_KEY');
-        $dbHost = env('DB_HOST');
 
         return response()->json([
             'is_enabled' => \App\Services\B2DownloadStorage::isEnabled(),
-            'config_file_path' => $servicesConfigPath,
-            'config_file_exists' => file_exists($servicesConfigPath),
-            'all_config_services_keys' => $allServicesKeys,
-            'has_b2_section' => in_array('b2', $allServicesKeys),
             'config_services_b2' => [
                 'key_id' => $masked($b2FromConfig['key_id'] ?? null),
                 'application_key' => $masked($b2FromConfig['application_key'] ?? null),
@@ -59,20 +39,80 @@ class AdminConfigController extends Controller
                 'region' => $b2FromConfig['region'] ?? null,
                 'endpoint' => $b2FromConfig['endpoint'] ?? null,
             ],
-            'env_function' => [
-                'B2_KEY_ID' => $masked($envFuncResults['B2_KEY_ID']),
-                'B2_APPLICATION_KEY' => $masked($envFuncResults['B2_APPLICATION_KEY']),
-                'B2_BUCKET' => $envFuncResults['B2_BUCKET'],
-                'B2_REGION' => $envFuncResults['B2_REGION'],
-                'B2_ENDPOINT' => $envFuncResults['B2_ENDPOINT'],
-                'APP_ENV' => $appEnv,
-                'APP_KEY_SET' => $appKey ? 'yes' : 'no',
-                'DB_HOST' => $dbHost,
-            ],
-            'services_file_preview' => $servicesFileContent,
             'aws_sdk_installed' => true,
             'php_version' => phpversion(),
         ]);
+    }
+
+    /**
+     * Установить CORS на Backblaze B2 bucket через S3 SDK
+     * Только для админа
+     */
+    public function setB2Cors(Request $request)
+    {
+        $user = $request->user();
+        if (!$user || $user->role !== 'admin') {
+            abort(403, 'Доступ запрещён. Требуются права администратора.');
+        }
+
+        if (! \App\Services\B2DownloadStorage::isEnabled()) {
+            return response()->json(['message' => 'B2 не настроен.'], 503);
+        }
+
+        try {
+            $client = \App\Services\B2DownloadStorage::client();
+            $bucket = config('services.b2.bucket');
+
+            // CORS конфигурация для S3-совместимого API
+            $corsConfig = [
+                'CORSRules' => [
+                    [
+                        'AllowedOrigins' => [
+                            'https://sidequest-xi-seven.vercel.app',
+                            'http://localhost:5173',
+                            'http://127.0.0.1:5173',
+                        ],
+                        'AllowedMethods' => ['PUT', 'POST', 'GET', 'HEAD', 'DELETE'],
+                        'AllowedHeaders' => ['*'],
+                        'ExposeHeaders' => [
+                            'x-amz-request-id',
+                            'x-amz-id-2',
+                            'Content-Length',
+                            'Content-Type',
+                        ],
+                        'MaxAgeSeconds' => 3600,
+                    ],
+                ],
+            ];
+
+            $client->putBucketCors([
+                'Bucket' => $bucket,
+                'CORSConfiguration' => $corsConfig,
+            ]);
+
+            Log::info('[B2] CORS configured on bucket: ' . $bucket);
+
+            return response()->json([
+                'message' => 'CORS успешно настроен на бакете ' . $bucket,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('[B2] Failed to set CORS: ' . $e->getMessage());
+            
+            // Если S3 SDK не поддерживает CORS для B2, показываем инструкцию
+            return response()->json([
+                'message' => 'Не удалось настроить CORS через S3 SDK: ' . $e->getMessage(),
+                'manual_steps' => [
+                    '1. Открой панель Backblaze B2: https://secure.backblaze.com/b2_buckets.htm',
+                    '2. Выбери бакет: ' . $bucket,
+                    '3. Нажми "Bucket Settings" → "CORS Rules"',
+                    '4. Установи правило:',
+                    '   - Allowed Origins: https://sidequest-xi-seven.vercel.app',
+                    '   - Allowed Operations: b2-upload-file, b2-upload-part, b2-get-file-url',
+                    '   - Allowed Headers: *',
+                    '   - Max Age: 3600',
+                ],
+            ]);
+        }
     }
 
     /**

@@ -123,6 +123,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         // B2 diagnostics & config management
         Route::get('/b2/check', [AdminConfigController::class, 'checkB2Config']);
         Route::post('/b2/clear-cache', [AdminConfigController::class, 'clearConfig']);
+        Route::post('/b2/set-cors', [AdminConfigController::class, 'setB2Cors']);
 
         // Products
         Route::get('/products', [AdminController::class, 'products']);

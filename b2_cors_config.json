@@ -1,10 +1,36 @@
 {
   "corsRules": [
     {
-      "allowedOrigins": ["https://sidequest-xi-seven.vercel.app"],
-      "allowedOperations": ["b2-put", "b2-get", "b2-delete"],
-      "allowedHeaders": ["Authorization", "Content-Type"],
-      "exposeHeaders": ["Content-Length", "Content-Type"],
+      "allowedOrigins": [
+        "https://sidequest-xi-seven.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000"
+      ],
+      "allowedOperations": [
+        "b2-upload-file",
+        "b2-upload-part",
+        "b2-get-file-url",
+        "b2-download-file-by-name",
+        "b2-download-file-by-id"
+      ],
+      "allowedHeaders": [
+        "Authorization",
+        "Content-Type",
+        "Content-Length",
+        "x-requested-with",
+        "x-bz-file-name",
+        "x-bz-content-sha1",
+        "x-bz-info-*"
+      ],
+      "exposeHeaders": [
+        "Content-Length",
+        "Content-Type",
+        "x-bz-file-id",
+        "x-bz-file-name",
+        "x-bz-content-sha1",
+        "x-bz-upload-timestamp"
+      ],
       "maxAgeSeconds": 3600
     }
   ]
