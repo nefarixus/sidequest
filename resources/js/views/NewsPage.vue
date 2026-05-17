@@ -137,9 +137,10 @@ onMounted(() => {
 
 .news-hero {
   margin-bottom: 40px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid rgba(168, 85, 247, 0.22);
-  background: linear-gradient(180deg, rgba(124, 58, 237, 0.08) 0%, transparent 100%);
+  margin-top: 40px;
+  padding: 28px;
+  border-bottom: 1px solid rgba(168, 85, 247, .22);
+  background: linear-gradient(180deg, rgba(124, 58, 237, .08) 0%, transparent 100%);
   border-radius: 0 0 20px 20px;
 }
 
