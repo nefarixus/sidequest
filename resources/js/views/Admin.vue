@@ -514,6 +514,13 @@ const loadProducts = async () => {
 const submitProduct = async () => {
   if (!imgFile.value) { toast.error('Выберите файл обложки.'); return; }
   submitting.value = true;
+  
+  // Вспомогательная функция для показа точной ошибки
+  const showError = (msg: string) => {
+    console.error('[submitProduct]', msg);
+    toast.error(msg);
+  };
+
   try {
     const fd = new FormData();
     fd.append('name', form.value.name);
@@ -526,55 +533,92 @@ const submitProduct = async () => {
     fd.append('img_file', imgFile.value);
 
     if (downloadFile.value) {
-      // Получаем presigned URL для загрузки файла напрямую в B2
+      console.log('[B2] Step 1: Requesting presigned URL...');
+      
+      // ШАГ 1: Получаем presigned URL от Beget
       const presignData = {
         filename: downloadFile.value.name,
         content_type: downloadFile.value.type,
         size_bytes: downloadFile.value.size
       };
+      console.log('[B2] Presign data:', JSON.stringify(presignData));
       
-      const presignRes = await apiPost('/api/admin/products/b2/presign-upload', presignData);
-      if (!presignRes.ok) {
-        let msg = 'Не удалось получить ссылку для загрузки в B2.';
-        try { 
-          const err = await presignRes.json(); 
-          if (err.message) msg = err.message; 
-        } catch {}
-        toast.error(msg);
+      let presignRes: Response;
+      try {
+        presignRes = await apiPost('/api/admin/products/b2/presign-upload', presignData);
+      } catch (e) {
+        showError('Ошибка сети при запросе presigned URL: ' + (e instanceof Error ? e.message : String(e)));
+        submitting.value = false;
         return;
       }
       
-      const presign = await presignRes.json();
+      if (!presignRes.ok) {
+        let body = '';
+        try { body = JSON.stringify(await presignRes.json()); } catch {}
+        showError(`Presign-запрос вернул ${presignRes.status}: ${body || presignRes.statusText}`);
+        submitting.value = false;
+        return;
+      }
+      console.log('[B2] Step 1 ✅ Presigned URL получен');
       
-      // Загружаем файл напрямую в B2
-      const uploadRes = await fetch(presign.upload_url, {
-        method: 'PUT',
-        body: downloadFile.value,
-        headers: presign.headers || {
-          'Content-Type': downloadFile.value.type || ''
-        }
-      });
+      // ШАГ 2: Загружаем файл напрямую в B2
+      console.log('[B2] Step 2: Uploading file to Backblaze B2...');
+      let presign;
+      try {
+        presign = await presignRes.json();
+      } catch (e) {
+        showError('Не удалось прочитать ответ presign: ' + (e instanceof Error ? e.message : String(e)));
+        submitting.value = false;
+        return;
+      }
+      
+      let uploadRes: Response;
+      try {
+        uploadRes = await fetch(presign.upload_url, {
+          method: 'PUT',
+          body: downloadFile.value,
+          headers: presign.headers || {
+            'Content-Type': downloadFile.value.type || ''
+          }
+        });
+      } catch (e) {
+        showError('Ошибка сети при загрузке в B2: ' + (e instanceof Error ? e.message : String(e)));
+        submitting.value = false;
+        return;
+      }
       
       if (!uploadRes.ok) {
-        toast.error('Не удалось загрузить файл в B2: ' + (uploadRes.status + ' ' + uploadRes.statusText));
+        showError(`B2 загрузка вернула ${uploadRes.status} ${uploadRes.statusText}`);
+        submitting.value = false;
         return;
       }
+      console.log('[B2] Step 2 ✅ Файл загружен в B2');
       
-      // Добавляем ключ B2 и имя файла в форму
+      // Добавляем ключ B2 в форму
       fd.append('download_b2_key', presign.key);
       fd.append('download_name', downloadFile.value.name);
-      // Также добавляем размер для проверки целостности
       fd.append('download_b2_size', downloadFile.value.size.toString());
+      console.log('[B2] B2 key added to form:', presign.key);
     }
 
+    // ШАГ 3: Создаем товар
+    console.log('[B2] Step 3: Creating product via Beget...');
+    
     if (multipartBlockedByVercelIngress(fd)) {
-      toast.error(
-        'Запрос слишком большой для Vercel (~4,5 МБ на прокси): уменьшите обложку или загрузите установщик через B2 (от ~4 МБ это делается автоматически при настроенном B2). См. deploy/VERCEL-ФРОНТ-BEGET-API.md',
-      );
+      showError('Запрос слишком большой для Vercel. Загрузите установщик отдельно через B2.');
+      submitting.value = false;
       return;
     }
 
-    const res = await apiPostForm('/api/admin/products', fd);
+    let res: Response;
+    try {
+      res = await apiPostForm('/api/admin/products', fd);
+    } catch (e) {
+      showError('Ошибка сети при создании товара: ' + (e instanceof Error ? e.message : String(e)));
+      submitting.value = false;
+      return;
+    }
+    
     let data: Record<string, unknown> = {};
     try {
       data = (await res.json()) as Record<string, unknown>;
@@ -583,9 +627,8 @@ const submitProduct = async () => {
     }
 
     if (res.status === 413) {
-      toast.error(
-        '413: используйте Backblaze B2 для большого установщика или VITE_API_BASE_URL (HTTPS). См. deploy/VERCEL-ФРОНТ-BEGET-API.md',
-      );
+      showError('413: Запрос слишком большой для Vercel proxy. Используйте B2 для загрузки.');
+      submitting.value = false;
       return;
     }
 
@@ -603,13 +646,13 @@ const submitProduct = async () => {
     } else {
       if (data.errors) {
         const first = Object.values(data.errors)[0] as string[];
-        toast.error(Array.isArray(first) ? first[0] : String(first));
+        showError(Array.isArray(first) ? first[0] : String(first));
       } else {
-        toast.error((data.message as string) || 'Ошибка при добавлении товара.');
+        showError((data.message as string) || `Ошибка ${res.status} при добавлении товара.`);
       }
     }
-  } catch {
-    toast.error('Сетевая ошибка. Попробуйте ещё раз.');
+  } catch (e) {
+    showError('Необработанная ошибка: ' + (e instanceof Error ? e.message : String(e)));
   } finally {
     submitting.value = false;
   }

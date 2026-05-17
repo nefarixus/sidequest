@@ -21,6 +21,7 @@ use App\Http\Controllers\AdminGamificationController;
 use App\Http\Controllers\CsrfCookieController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\B2DownloadProxyController;
+use App\Http\Controllers\AdminConfigController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 /** Публичный каталог без сессии — битые cookies в браузере не дают 500 */
@@ -119,6 +120,10 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
 
     // Admin routes
     Route::prefix('admin')->group(function () {
+        // B2 diagnostics & config management
+        Route::get('/b2/check', [AdminConfigController::class, 'checkB2Config']);
+        Route::post('/b2/clear-cache', [AdminConfigController::class, 'clearConfig']);
+
         // Products
         Route::get('/products', [AdminController::class, 'products']);
         Route::post('/products/b2/presign-upload', [AdminController::class, 'presignProductDownload']);
@@ -155,6 +160,10 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::delete('/achievements/{id}', [AdminGamificationController::class, 'destroyAchievement']);
     });
 });
+
+// B2 diagnostics — public (без авторизации)
+Route::get('/b2-check', [AdminConfigController::class, 'publicCheckB2Config'])
+    ->withoutMiddleware($publicWithoutSession);
 
 // Download proxy for B2 files to bypass CORS
 Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
