@@ -533,71 +533,44 @@ const submitProduct = async () => {
     fd.append('img_file', imgFile.value);
 
     if (downloadFile.value) {
-      console.log('[B2] Step 1: Requesting presigned URL...');
+      console.log('[B2] Step 1: Uploading file to Beget → B2...');
       
-      // ШАГ 1: Получаем presigned URL от Beget
-      const presignData = {
-        filename: downloadFile.value.name,
-        content_type: downloadFile.value.type,
-        size_bytes: downloadFile.value.size
-      };
-      console.log('[B2] Presign data:', JSON.stringify(presignData));
-      
-      let presignRes: Response;
-      try {
-        presignRes = await apiPost('/api/admin/products/b2/presign-upload', presignData);
-      } catch (e) {
-        showError('Ошибка сети при запросе presigned URL: ' + (e instanceof Error ? e.message : String(e)));
-        submitting.value = false;
-        return;
-      }
-      
-      if (!presignRes.ok) {
-        let body = '';
-        try { body = JSON.stringify(await presignRes.json()); } catch {}
-        showError(`Presign-запрос вернул ${presignRes.status}: ${body || presignRes.statusText}`);
-        submitting.value = false;
-        return;
-      }
-      console.log('[B2] Step 1 ✅ Presigned URL получен');
-      
-      // ШАГ 2: Загружаем файл напрямую в B2
-      console.log('[B2] Step 2: Uploading file to Backblaze B2...');
-      let presign;
-      try {
-        presign = await presignRes.json();
-      } catch (e) {
-        showError('Не удалось прочитать ответ presign: ' + (e instanceof Error ? e.message : String(e)));
-        submitting.value = false;
-        return;
-      }
+      // Загружаем файл через Beget (сервер → B2), минуя CORS
+      const uploadFormData = new FormData();
+      uploadFormData.append('file', downloadFile.value);
       
       let uploadRes: Response;
       try {
-        // Не передаём Content-Type — B2 не будет слать preflight (OPTIONS),
-        // и CORS не нужен. B2 сам определит тип по расширению.
-        uploadRes = await fetch(presign.upload_url, {
-          method: 'PUT',
-          body: downloadFile.value,
-        });
+        uploadRes = await apiPostForm('/api/admin/products/b2/upload', uploadFormData);
       } catch (e) {
-        showError('Ошибка сети при загрузке в B2: ' + (e instanceof Error ? e.message : String(e)));
+        showError('Ошибка сети при загрузке файла на сервер: ' + (e instanceof Error ? e.message : String(e)));
         submitting.value = false;
         return;
       }
       
       if (!uploadRes.ok) {
-        showError(`B2 загрузка вернула ${uploadRes.status} ${uploadRes.statusText}`);
+        let body = '';
+        try { body = JSON.stringify(await uploadRes.json()); } catch {}
+        showError(`Загрузка на сервер вернула ${uploadRes.status}: ${body || 'Неизвестная ошибка'}`);
         submitting.value = false;
         return;
       }
-      console.log('[B2] Step 2 ✅ Файл загружен в B2');
       
-      // Добавляем ключ B2 в форму
-      fd.append('download_b2_key', presign.key);
+      let uploadData;
+      try {
+        uploadData = await uploadRes.json();
+      } catch (e) {
+        showError('Не удалось прочитать ответ сервера: ' + (e instanceof Error ? e.message : String(e)));
+        submitting.value = false;
+        return;
+      }
+      
+      console.log('[B2] Step 1 ✅ Файл загружен в B2 через сервер, key:', uploadData.key);
+      
+      // Добавляем ключ B2 в форму создания товара
+      fd.append('download_b2_key', uploadData.key);
       fd.append('download_name', downloadFile.value.name);
       fd.append('download_b2_size', downloadFile.value.size.toString());
-      console.log('[B2] B2 key added to form:', presign.key);
     }
 
     // ШАГ 3: Создаем товар
