@@ -213,12 +213,7 @@ const onAvatarChange = async (e: Event) => {
 
   if (isGif && file.size > MAX_GIF_BYTES) {
     // GIF >4 МБ — загружаем напрямую на Beget через popup (обход Vercel лимита)
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-    if (!apiBase) {
-      toast.error('Невозможно загрузить большой GIF. Попробуйте файл меньше 4 МБ.');
-      input.value = '';
-      return;
-    }
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_DIRECT_API_ORIGIN || 'http://rxeltyi.beget.tech').replace(/\/$/, '');
     const popupUrl = apiBase + '/avatar-upload';
     const token = getBearerToken();
     if (!token) {
