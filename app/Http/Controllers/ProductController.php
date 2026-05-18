@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Services\B2DownloadStorage;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 
 class ProductController extends Controller
