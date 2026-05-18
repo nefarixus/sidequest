@@ -142,8 +142,8 @@ class B2DownloadStorage
             return '';
         }
 
-        // Кодируем точно так же как при загрузке
-        $encodedKey = urlencode($key);
+        // Кодируем только имя файла, / остаётся разделителем (как хранится в B2)
+        $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
 
         try {
             // Используем b2_get_download_authorization для получения временного токена
