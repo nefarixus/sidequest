@@ -241,29 +241,47 @@ class AdminController extends Controller
             $downloadRef  = 'b2:' . $key;
             $downloadName = $originalName;
         } elseif ($request->filled('download_b2_key')) {
-            // Принимаем ключ B2 напрямую (без проверок через S3 SDK)
             $key = $request->input('download_b2_key');
-            $downloadRef  = 'b2:' . $key;
+            $fullRef = 'b2:' . $key;
+            if (strlen($fullRef) > 500) {
+                $fullRef = substr($fullRef, 0, 500);
+            }
+            $downloadRef  = $fullRef;
             $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
             Log::info('[Admin] Product with B2 key: ' . $key);
         }
 
-        $product = Product::create([
-            'name'          => $request->input('name'),
-            'description'   => $request->input('description') ?: null,
-            'price'         => max(0, (int) $request->input('price')),
-            'img'           => ImageStorage::storeFromUpload($request->file('img_file')),
-            'download_file' => $downloadRef,
-            'download_name' => $downloadName,
-            'rating'        => 0.00,
-        ]);
-
-        if ($request->filled('category_id')) {
-            $product->categories()->sync([$request->input('category_id')]);
+        try {
+            $imgRef = ImageStorage::storeFromUpload($request->file('img_file'));
+        } catch (\Exception $e) {
+            Log::error('[Admin] ImageStorage failed: ' . $e->getMessage());
+            return response()->json(['message' => 'Ошибка при сохранении изображения: ' . $e->getMessage()], 500);
         }
 
-        if ($request->filled('tag_ids')) {
-            $product->tags()->sync($request->input('tag_ids'));
+        try {
+            $product = Product::create([
+                'name'          => $request->input('name'),
+                'description'   => $request->input('description') ?: null,
+                'price'         => max(0, (int) $request->input('price')),
+                'img'           => $imgRef,
+                'download_file' => $downloadRef,
+                'download_name' => $downloadName,
+                'rating'        => 0.00,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('[Admin] Product create failed: ' . $e->getMessage());
+            return response()->json(['message' => 'Ошибка при создании товара: ' . $e->getMessage()], 500);
+        }
+
+        try {
+            if ($request->filled('category_id')) {
+                $product->categories()->sync([$request->input('category_id')]);
+            }
+            if ($request->filled('tag_ids')) {
+                $product->tags()->sync($request->input('tag_ids'));
+            }
+        } catch (\Exception $e) {
+            Log::error('[Admin] Category/tag sync failed: ' . $e->getMessage());
         }
 
         Log::info('[Admin] Product created: id=' . $product->id . ' name=' . $product->name);
