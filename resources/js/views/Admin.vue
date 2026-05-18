@@ -449,7 +449,17 @@ async function deleteNews(id:number,title:string){
   })
 }
 
-onMounted(()=>{if(isAdmin.value){loadProducts();fetchCategories();fetchTags()}})
+onMounted(()=>{
+  if(!isAdmin.value) return;
+  // Загружаем данные для активной вкладки при старте
+  const tab = activeTab.value;
+  if(tab === 'products') { loadProducts(); fetchCategories(); fetchTags(); }
+  else if(tab === 'users') { loadUsers(); }
+  else if(tab === 'quests') { loadDailyQuests(); loadGamificationMetrics(); }
+  else if(tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetrics(); }
+  else if(tab === 'reviews') { loadReviews(); }
+  else if(tab === 'news') { loadNews(); }
+})
 </script>
 
 <style scoped>
