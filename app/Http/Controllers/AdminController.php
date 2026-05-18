@@ -6,12 +6,12 @@ use App\Models\News;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Review;
-use App\Services\B2DownloadStorage;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -62,57 +62,25 @@ class AdminController extends Controller
     }
 
     /**
-     * Presigned PUT для загрузки установщика в Backblaze B2 (S3-compatible API).
-     * ContentType не передаём — чтобы PUT из браузера был простым запросом без preflight (CORS).
+     * Заглушка: presigned-загрузка больше не используется.
+     * Фронт должен отправлять файл напрямую через /admin/products/upload-installer.
      */
     public function presignProductDownload(Request $request)
     {
         $this->requireAdmin($request);
-
-        if (! B2DownloadStorage::isEnabled()) {
-            return response()->json(['message' => 'Backblaze B2 не настроен (см. .env B2_*).'], 503);
-        }
-
-        $request->validate([
-            'filename'     => 'required|string|max:255',
-            'size_bytes'   => 'required|integer|min:1|max:524288000',
-        ], [
-            'size_bytes.max' => 'Максимальный размер файла — 500 МБ.',
-        ]);
-
-        $filename = $request->input('filename');
-        $ext      = strtolower(pathinfo($filename, PATHINFO_EXTENSION) ?: '');
-        if (! in_array($ext, ['exe', 'zip', 'rar', '7z'], true)) {
-            return response()->json(['message' => 'Допустимые расширения: exe, zip, rar, 7z.'], 422);
-        }
-
-        $base = preg_replace('/[^a-zA-Z0-9._-]+/', '_', basename($filename));
-        $base = mb_substr($base ?: 'installer', 0, 180);
-        $key  = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $base;
-
-        // ContentType не передаём — PUT из браузера не будет иметь заголовка,
-        // B2 сам определит тип, а CORS preflight не потребуется
-        $signed = B2DownloadStorage::presignPut($key, null, 1200);
-
         return response()->json([
-            'key'         => $key,
-            'upload_url'  => $signed['url'],
-            'headers'     => $signed['headers'],
-            'expires_in' => 1200,
-        ]);
+            'message' => 'Presigned-загрузка отключена. Используйте прямую загрузку файла.',
+            'use_direct_upload' => true,
+        ], 410);
     }
 
     /**
-     * Загрузить установщик в Backblaze B2 через сервер (без CORS и без лимита Vercel 4.5MB).
-     * Принимает файл, загружает напрямую в B2 через S3 SDK, возвращает ключ.
+     * Загрузить установщик на локальный диск (storage/app/downloads).
+     * Принимает файл через multipart/form-data, возвращает ключ для сохранения в БД.
      */
     public function uploadInstallerToB2(Request $request)
     {
         $this->requireAdmin($request);
-
-        if (! B2DownloadStorage::isEnabled()) {
-            return response()->json(['message' => 'Backblaze B2 не настроен (см. .env B2_*).'], 503);
-        }
 
         $request->validate([
             'file' => 'required|file|mimes:exe,zip,rar,7z|max:524288000',
@@ -125,27 +93,17 @@ class AdminController extends Controller
         $file = $request->file('file');
         $originalName = $file->getClientOriginalName();
         $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
-        $key = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $safeName;
-        $ext = strtolower($file->getClientOriginalExtension());
-        $mime = match ($ext) {
-            'exe' => 'application/x-msdownload',
-            'zip' => 'application/zip',
-            'rar' => 'application/x-rar-compressed',
-            '7z'  => 'application/x-7z-compressed',
-            default => 'application/octet-stream',
-        };
+        $diskName = Str::ulid() . '_' . $safeName;
+        $key = 'product-downloads/' . $diskName;
 
-        $uploaded = B2DownloadStorage::upload(
-            $key,
-            $file->getPathname(),
-            $mime
-        );
-
-        if (! $uploaded) {
-            return response()->json(['message' => 'Ошибка загрузки в Backblaze B2.'], 500);
+        $dir = storage_path('app/downloads');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
         }
 
-        Log::info('[Admin] Installer uploaded to B2: key=' . $key . ' name=' . $originalName . ' size=' . $file->getSize());
+        $file->move($dir, $diskName);
+
+        Log::info('[Admin] Installer uploaded locally: key=' . $key . ' name=' . $originalName . ' size=' . $file->getSize());
 
         return response()->json([
             'key'           => $key,
@@ -190,7 +148,7 @@ class AdminController extends Controller
         
         if ($hasLocalFile && $hasB2Key) {
             throw ValidationException::withMessages([
-                'download_file' => ['Укажите либо файл установщика, либо загрузку через Backblaze B2.'],
+                'download_file' => ['Укажите либо файл установщика, либо ключ уже загруженного файла.'],
             ]);
         }
 
@@ -198,12 +156,6 @@ class AdminController extends Controller
         $downloadName = null;
 
         if ($request->hasFile('download_file')) {
-            if (! B2DownloadStorage::isEnabled()) {
-                throw ValidationException::withMessages([
-                    'download_file' => ['Загрузка файлов временно недоступна (B2 не настроен).'],
-                ]);
-            }
-
             $file = $request->file('download_file');
             
             $maxFileSize = 500 * 1024 * 1024;
@@ -215,40 +167,27 @@ class AdminController extends Controller
 
             $originalName = $file->getClientOriginalName();
             $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
-            $key = B2DownloadStorage::KEY_PREFIX . Str::ulid() . '_' . $safeName;
+            $diskName = Str::ulid() . '_' . $safeName;
+            $key = 'product-downloads/' . $diskName;
 
-            $ext = strtolower($file->getClientOriginalExtension());
-            $mime = match ($ext) {
-                'exe' => 'application/x-msdownload',
-                'zip' => 'application/zip',
-                'rar' => 'application/x-rar-compressed',
-                '7z'  => 'application/x-7z-compressed',
-                default => 'application/octet-stream',
-            };
-
-            $uploaded = B2DownloadStorage::upload(
-                $key,
-                $file->getPathname(),
-                $mime
-            );
-
-            if (! $uploaded) {
-                throw ValidationException::withMessages([
-                    'download_file' => ['Ошибка загрузки в Backblaze B2.'],
-                ]);
+            $dir = storage_path('app/downloads');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
             }
 
-            $downloadRef  = 'b2:' . $key;
+            $file->move($dir, $diskName);
+
+            $downloadRef  = 'local:' . $key;
             $downloadName = $originalName;
         } elseif ($request->filled('download_b2_key')) {
             $key = $request->input('download_b2_key');
-            $fullRef = 'b2:' . $key;
+            $fullRef = 'local:' . $key;
             if (strlen($fullRef) > 500) {
                 $fullRef = substr($fullRef, 0, 500);
             }
             $downloadRef  = $fullRef;
             $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
-            Log::info('[Admin] Product with B2 key: ' . $key);
+            Log::info('[Admin] Product with local key: ' . $key);
         }
 
         try {

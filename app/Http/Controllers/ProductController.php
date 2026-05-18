@@ -99,7 +99,7 @@ class ProductController extends Controller
 
     /**
      * Download game installer — only for users who own the product in library.
-     * Полностью проксирует файл через Laravel (без presign URL на B2).
+     * Отдаёт файл с локального диска storage/app/downloads/.
      */
     public function download(Request $request, int $id)
     {
@@ -123,52 +123,28 @@ class ProductController extends Controller
         }
 
         $ref = $product->download_file;
-        if (str_starts_with($ref, 'b2:')) {
-            if (! B2DownloadStorage::isEnabled()) {
-                return response()->json(['message' => 'Скачивание временно недоступно.'], 503);
+        $filename = $product->download_name ?: ($product->name . '.zip');
+        $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.zip';
+
+        // Новый формат: local:product-downloads/имя_файла.zip
+        // Старый формат b2:product-downloads/имя_файла.zip — тоже поддерживаем, ищем по basename
+        if (str_starts_with($ref, 'b2:') || str_starts_with($ref, 'local:')) {
+            $key = substr($ref, strpos($ref, ':') + 1);
+            $diskName = basename(str_replace('\\', '/', $key));
+            $localPath = storage_path('app/downloads/' . $diskName);
+
+            if (!file_exists($localPath)) {
+                Log::error('[ProductDownload] File not found on disk: ' . $localPath);
+                return response()->json(['message' => 'Файл установщика не найден на сервере.'], 404);
             }
-            $key = substr($ref, 3);
-            if (! B2DownloadStorage::isValidKey($key)) {
-                return response()->json(['message' => 'Некорректная ссылка на файл.'], 404);
-            }
-            if (! B2DownloadStorage::head($key)) {
-                return response()->json(['message' => 'Файл не найден в хранилище.'], 404);
-            }
-            $filename = $product->download_name ?: ($product->name . '.exe');
-            $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.exe';
 
-            // Проксируем файл через Laravel вместо presign URL
-            try {
-                // Получаем presign URL с правильным download токеном
-                $downloadUrl = B2DownloadStorage::presignGet($key, $filename, 3600);
-                
-                if (empty($downloadUrl)) {
-                    Log::error('[ProductDownload] B2 presign failed');
-                    return response()->json(['message' => 'Ошибка получения ссылки на скачивание.'], 500);
-                }
-
-                Log::info('[ProductDownload] Fetching: ' . substr($downloadUrl, 0, 120) . '...');
-
-                $response = Http::timeout(300)->get($downloadUrl);
-
-                if (!$response->ok()) {
-                    Log::error('[ProductDownload] B2 failed: status=' . $response->status());
-                    return response()->json(['message' => 'Ошибка скачивания из B2: ' . $response->status()], 500);
-                }
-
-                return response($response->body(), 200, [
-                    'Content-Type' => $response->header('Content-Type') ?: 'application/octet-stream',
-                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-                    'Content-Length' => $response->header('Content-Length') ?: strlen($response->body()),
-                    'Cache-Control' => 'private, no-cache',
-                ]);
-            } catch (\Throwable $e) {
-                Log::error('[ProductDownload] Exception: ' . $e->getMessage());
-                return response()->json(['message' => 'Ошибка при скачивании: ' . $e->getMessage()], 500);
-            }
+            return response()->download($localPath, $filename, [
+                'Cache-Control' => 'private, no-cache',
+            ]);
         }
 
-        $blob = ImageStorage::resolveBlob($product->download_file);
+        // Старый формат (base64 в БД)
+        $blob = ImageStorage::resolveBlob($ref);
         if (!$blob) {
             return response()->json(['message' => 'Файл установщика недоступен.'], 404);
         }
@@ -177,9 +153,6 @@ class ProductController extends Controller
         if ($binary === false) {
             return response()->json(['message' => 'Ошибка чтения файла.'], 500);
         }
-
-        $filename = $product->download_name ?: ($product->name . '.exe');
-        $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.exe';
 
         return response($binary, 200, [
             'Content-Type'        => $blob->mime_type ?: 'application/octet-stream',

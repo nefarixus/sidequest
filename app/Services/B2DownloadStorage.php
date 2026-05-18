@@ -131,26 +131,86 @@ class B2DownloadStorage
     }
 
     /**
-     * Генерирует прямую download URL через B2 API.
-     * Используем основной authorization token (не download authorization).
+     * Получает download authorization токен через b2_get_download_authorization API.
      */
-    public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
+    private static function getDownloadAuthorization(string $fileNamePrefix, int $ttlSeconds = 3600): ?string
     {
         $auth = self::authorize();
         if (!$auth) {
-            Log::error('[B2] presignGet: auth failed');
-            return '';
+            Log::error('[B2] getDownloadAuthorization: auth failed');
+            return null;
         }
 
-        // Кодируем только имя файла, / остаётся разделителем (как хранится в B2)
-        $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => $auth['authorizationToken'],
+            ])->timeout(15)
+                ->post($auth['apiUrl'] . '/b2api/v2/b2_get_download_authorization', [
+                    'bucketId' => '8f423bf282a929e692ed021e',
+                    'fileNamePrefix' => $fileNamePrefix,
+                    'validDurationInSeconds' => $ttlSeconds,
+                ]);
 
-        // Используем основной auth token напрямую (не b2_get_download_authorization)
-        $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($auth['authorizationToken']);
-        
-        Log::info('[B2] presignGet: generated URL with main auth token');
-        
-        return $downloadUrl;
+            if (!$response->ok()) {
+                Log::error('[B2] getDownloadAuthorization failed: ' . $response->status() . ' ' . $response->body());
+                return null;
+            }
+
+            $data = $response->json();
+            $downloadToken = $data['authorizationToken'] ?? null;
+
+            if (!$downloadToken) {
+                Log::error('[B2] getDownloadAuthorization: no token in response');
+                return null;
+            }
+
+            Log::info('[B2] getDownloadAuthorization: token received for prefix=' . $fileNamePrefix);
+            return $downloadToken;
+        } catch (\Exception $e) {
+            Log::error('[B2] getDownloadAuthorization exception: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Генерирует прямую download URL через B2 API.
+     * Используем специальный download authorization токен.
+     * @deprecated Используйте getDownloadData() для передачи токена в заголовке
+     */
+    public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
+    {
+        $data = self::getDownloadData($key, $ttlSeconds);
+        if (empty($data['url'])) {
+            return '';
+        }
+        return $data['url'] . '?Authorization=' . urlencode($data['token']);
+    }
+
+    /**
+     * Возвращает URL для скачивания и токен отдельно.
+     * Токен должен передаваться в заголовке Authorization при запросе.
+     */
+    public static function getDownloadData(string $key, int $ttlSeconds = 3600): array
+    {
+        $downloadToken = self::getDownloadAuthorization(self::KEY_PREFIX, $ttlSeconds);
+
+        if (!$downloadToken) {
+            Log::error('[B2] getDownloadData: download authorization failed');
+            return ['url' => '', 'token' => ''];
+        }
+
+        $auth = self::authorize();
+        if (!$auth) {
+            Log::error('[B2] getDownloadData: auth failed');
+            return ['url' => '', 'token' => ''];
+        }
+
+        $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
+        $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey;
+
+        Log::info('[B2] getDownloadData: url=' . substr($downloadUrl, 0, 100) . ' token_len=' . strlen($downloadToken));
+
+        return ['url' => $downloadUrl, 'token' => $downloadToken];
     }
 
     /**
@@ -192,10 +252,10 @@ class B2DownloadStorage
                 Log::info('[B2] head: file[' . $i . '] name=' . ($file['fileName'] ?? 'null') . ' size=' . ($file['size'] ?? 'null'));
             }
             
-            $encodedKey = urlencode($key);
+            // Сравниваем с оригинальным ключом (B2 хранит имена как есть, без urlencode)
             foreach ($files as $file) {
                 $fileName = $file['fileName'] ?? '';
-                if ($fileName === $encodedKey || $fileName === $key) {
+                if ($fileName === $key) {
                     Log::info('[B2] head: MATCH found=' . $fileName);
                     return [
                         'ContentLength' => $file['size'] ?? 0,
@@ -204,7 +264,7 @@ class B2DownloadStorage
                 }
             }
 
-            Log::warning('[B2] head: no match for key=' . $key . ' encoded=' . $encodedKey);
+            Log::warning('[B2] head: no match for key=' . $key);
             return null;
         } catch (\Exception $e) {
             Log::error('[B2] Head exception: ' . $e->getMessage());

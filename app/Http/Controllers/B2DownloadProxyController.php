@@ -27,10 +27,10 @@ class B2DownloadProxyController extends Controller
 
         $downloadName = basename(str_replace('\\', '/', $key));
 
-        // Получаем подписанную ссылку на скачивание
-        $downloadUrl = B2DownloadStorage::presignGet($key, $downloadName, 3600);
+        // Получаем URL и токен отдельно (токен в заголовке)
+        $downloadData = B2DownloadStorage::getDownloadData($key, 3600);
 
-        if (empty($downloadUrl)) {
+        if (empty($downloadData['url']) || empty($downloadData['token'])) {
             return response()->json(['message' => 'Не удалось получить ссылку на файл.'], 500);
         }
 
@@ -39,11 +39,12 @@ class B2DownloadProxyController extends Controller
             $response = Http::timeout(300)
                 ->withHeaders([
                     'Accept' => 'application/octet-stream',
+                    'Authorization' => $downloadData['token'],
                 ])
-                ->get($downloadUrl);
+                ->get($downloadData['url']);
 
             if (!$response->ok()) {
-                Log::error('[B2DownloadProxy] Failed to download: ' . $downloadUrl);
+                Log::error('[B2DownloadProxy] Failed to download: ' . $downloadData['url']);
                 return response()->json(['message' => 'Ошибка скачивания файла.'], 500);
             }
 
