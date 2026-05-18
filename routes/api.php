@@ -127,6 +127,9 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
 
 Route::get('/b2-check', [AdminConfigController::class, 'publicCheckB2Config'])->withoutMiddleware($publicWithoutSession);
 
+Route::post('/password/reset', [AuthController::class, 'passwordReset'])->withoutMiddleware($publicWithoutSession);
+Route::post('/password/reset/confirm', [AuthController::class, 'resetPassword'])->withoutMiddleware($publicWithoutSession);
+
 Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
     ->where('key', '.*')
     ->withoutMiddleware($publicWithoutSession)
