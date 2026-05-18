@@ -136,7 +136,7 @@ async function ensureCsrfToken() {
   return csrfTokenPromise;
 }
 
-async function fetchWithCsrfRetry(url, init, retried = false) {
+async function fetchWithCsrfRetry(url, init, retried = false, useApiUrl = true) {
   const path = url.replace(/\?.*$/, '');
   if (isCircuitOpen() && !AUTH_PATH.test(path)) {
     return new Response(JSON.stringify({ message: 'API временно недоступен' }), {
@@ -145,15 +145,19 @@ async function fetchWithCsrfRetry(url, init, retried = false) {
     });
   }
 
+  const fetchUrl = useApiUrl ? apiUrl(url) : url;
+  const useCookies = !getBearerToken();
+
   if (getBearerToken()) {
-    return doFetch(apiUrl(url), {
+    return doFetch(fetchUrl, {
       ...init,
+      credentials: 'same-origin',
       headers: buildHeaders(init.headers || {}),
     });
   }
 
   const token = await ensureCsrfToken();
-  const response = await doFetch(apiUrl(url), {
+  const response = await doFetch(fetchUrl, {
     ...init,
     credentials: 'include',
     headers: {
@@ -168,7 +172,7 @@ async function fetchWithCsrfRetry(url, init, retried = false) {
     }
     csrfTokenPromise = null;
     await fetchCsrfToken();
-    return fetchWithCsrfRetry(url, init, true);
+    return fetchWithCsrfRetry(url, init, true, useApiUrl);
   }
 
   return response;
@@ -182,6 +186,7 @@ async function authPost(url, data, attempt = 0) {
       fetch(apiUrl(url), {
         method: 'POST',
         headers: buildHeaders({ 'Content-Type': 'application/json' }),
+        credentials: 'include',
         body: JSON.stringify(data),
       })
     );
@@ -221,7 +226,7 @@ export async function apiPost(url, data = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
-  });
+  }, false, true);
 }
 
 /**
@@ -302,11 +307,12 @@ function resolveMultipartPostUrl(pathOrUrl, formData) {
 
 export async function apiPostForm(url, formData) {
   const target = resolveMultipartPostUrl(url, formData);
-  return fetchWithCsrfRetry(target, {
+  const useProxy = !target.startsWith('http');
+  return fetchWithCsrfRetry(useProxy ? target : url, {
     method: 'POST',
     headers: buildHeaders(),
     body: formData,
-  });
+  }, false, useProxy);
 }
 
 export async function apiPut(url, data = {}) {
@@ -314,14 +320,16 @@ export async function apiPut(url, data = {}) {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
-  });
+  }, false, true);
 }
 
 export async function apiDelete(url) {
+  const useCookies = !getBearerToken();
   return fetchWithCsrfRetry(url, {
     method: 'DELETE',
     headers: buildHeaders(),
-  });
+    credentials: useCookies ? 'include' : 'same-origin',
+  }, false, true);
 }
 
 export async function apiDownload(url) {
