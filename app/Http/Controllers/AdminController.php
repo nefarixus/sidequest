@@ -127,9 +127,7 @@ class AdminController extends Controller
             'tag_ids'          => 'nullable|array',
             'tag_ids.*'        => 'exists:tags,id',
             'img_file'         => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
-            'download_file'    => $request->filled('download_b2_key') ? 'exclude' : 'nullable|file|mimes:exe,zip,rar,7z',
-            'download_b2_key'  => 'nullable|string|max:384',
-            'download_b2_size' => 'nullable|integer|min:0|max:524288000',
+            'download_file'    => 'required|file|mimes:exe,zip,rar,7z|max:524288000',
             'download_name'    => 'nullable|string|max:255',
         ], [
             'name.required'     => 'Укажите название товара.',
@@ -140,17 +138,10 @@ class AdminController extends Controller
             'img_file.image'    => 'Файл должен быть изображением.',
             'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
             'img_file.max'      => 'Максимальный размер файла — 5 МБ.',
+            'download_file.required' => 'Выберите файл установщика.',
             'download_file.mimes' => 'Установщик: exe, zip, rar или 7z.',
+            'download_file.max' => 'Максимальный размер файла — 500 МБ.',
         ]);
-
-        $hasLocalFile = $request->hasFile('download_file');
-        $hasB2Key = $request->filled('download_b2_key');
-        
-        if ($hasLocalFile && $hasB2Key) {
-            throw ValidationException::withMessages([
-                'download_file' => ['Укажите либо файл установщика, либо ключ уже загруженного файла.'],
-            ]);
-        }
 
         $downloadRef  = null;
         $downloadName = null;
@@ -179,15 +170,6 @@ class AdminController extends Controller
 
             $downloadRef  = 'local:' . $key;
             $downloadName = $originalName;
-        } elseif ($request->filled('download_b2_key')) {
-            $key = $request->input('download_b2_key');
-            $fullRef = 'local:' . $key;
-            if (strlen($fullRef) > 500) {
-                $fullRef = substr($fullRef, 0, 500);
-            }
-            $downloadRef  = $fullRef;
-            $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
-            Log::info('[Admin] Product with local key: ' . $key);
         }
 
         try {

@@ -14,32 +14,19 @@
         <p class="adm-subtitle">Добавление товаров в каталог.</p>
         <div class="adm-form">
           <h2>Новый товар</h2>
-
-          <div v-if="!b2UploadedKey" class="adm-section">
-            <h3>Шаг 1: Загрузите установщик в облако</h3>
-            <p style="font-size:13px;color:#9ca3af;margin:4px 0 8px">
-              Нажмите кнопку ниже, откроется новая вкладка. Выберите файл и нажмите "Загрузить". После загрузки вернитесь на эту страницу.
-            </p>
-            <a :href="uploadFormUrl" target="_blank" style="display:inline-block;padding:10px 24px;font-size:15px;text-decoration:none;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600">
-              Загрузить установщик
-            </a>
-          </div>
-
-          <div v-if="b2UploadedKey" class="adm-section">
-            <h3>Шаг 2: Заполните информацию о товаре</h3>
-            <form @submit.prevent="submitProduct">
-              <label>Название</label><input v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
-              <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
-              <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
-              <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
-              <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
-              <label>Обложка (изображение)</label><input type="file" accept="image/*" required @change="onFileChange">
-              <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
-              <button type="submit" :disabled="submitting" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
-              <div v-if="submitError" style="margin-top:8px;color:#f87171;font-size:13px">{{ submitError }}</div>
-            </form>
-          </div>
-
+          <form @submit.prevent="submitProduct">
+            <label>Название</label><input v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
+            <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
+            <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
+            <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
+            <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
+            <label>Обложка (изображение)</label><input type="file" accept="image/*" required @change="onFileChange">
+            <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
+            <label>Установщик (exe, zip, rar, 7z)</label><input type="file" accept=".exe,.zip,.rar,.7z" required @change="onDownloadFileChange">
+            <div v-if="downloadFile" style="margin-top:4px;font-size:13px;color:#4ade80">Выбран: {{ downloadFile.name }} ({{ formatFileSize(downloadFile.size) }})</div>
+            <button type="submit" :disabled="submitting" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
+            <div v-if="submitError" style="margin-top:8px;color:#f87171;font-size:13px">{{ submitError }}</div>
+          </form>
         </div>
         <div class="adm-filters">
           <input v-model="productFilter.search" type="text" placeholder="Поиск..." class="adm-filter-input" @input="loadProducts">
@@ -174,12 +161,22 @@ const { isAdmin } = useAuth()
 const toast = useToast()
 const route = useRoute()
 
-const uploadFormUrl = 'http://rxeltyi.beget.tech/api/admin/form-upload'
-const b2UploadedKey = ref<string | null>(null)
-const b2UploadedName = ref<string | null>(null)
 const submitError = ref<string | null>(null)
 const confirmModal = ref({ show: false, title: '', message: '', onConfirm: () => {} })
 const askConfirm = (title: string, message: string, fn: () => void) => { confirmModal.value = { show: true, title, message, onConfirm: fn } }
+
+const downloadFile = ref<File | null>(null)
+const onDownloadFileChange = (e: Event) => {
+  const i = e.target as HTMLInputElement
+  downloadFile.value = i.files?.[0] ?? null
+}
+const formatFileSize = (bytes: number) => {
+  if (bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
 
 const tabs = [
   { key: 'products', label: 'Товары' },
@@ -205,12 +202,8 @@ function switchTab(tab: string) {
   if (tab === 'news' && !newsList.value?.length) loadNews()
 }
 
-if (route?.query?.b2_key) {
-  b2UploadedKey.value = route.query.b2_key as string
-  b2UploadedName.value = route.query.b2_name as string || 'installer.exe'
-  window.history.replaceState({}, '', window.location.pathname)
-  toast.success('Файл загружен в облако! Заполните остальные поля.')
-}
+// Устаревшая двухшаговая загрузка через b2_key удалена.
+// Теперь установщик загружается прямо в форме создания товара.
 
 // ---- Categories & Tags ----
 const categories = ref<any[]>([]); const tags = ref<any[]>([])
@@ -235,7 +228,7 @@ const loadProducts = async () => {
 const submitProduct = async () => {
   submitError.value = null
   if (!imgFile.value) { toast.error('Выберите обложку.'); return }
-  if (!b2UploadedKey.value) { toast.error('Сначала загрузите установщик.'); return }
+  if (!downloadFile.value) { toast.error('Выберите файл установщика.'); return }
   submitting.value = true
   try {
     const fd = new FormData()
@@ -243,15 +236,13 @@ const submitProduct = async () => {
     if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
     fd.append('img_file', imgFile.value!)
-    fd.append('download_b2_key', b2UploadedKey.value!)
-    fd.append('download_name', b2UploadedName.value || 'installer.exe')
-    fd.append('download_b2_size', '0')
+    fd.append('download_file', downloadFile.value!)
     const r = await apiPostForm('/api/admin/products', fd)
     const d = await r.json().catch(() => ({}))
     if (r.ok) {
       toast.success(d?.message || 'Товар добавлен!')
       form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
-      imgFile.value = null; previewUrl.value = ''; b2UploadedKey.value = null; b2UploadedName.value = null
+      imgFile.value = null; previewUrl.value = ''; downloadFile.value = null
       invalidateGetCache(); await loadProducts()
     } else {
       const errors = d?.errors
