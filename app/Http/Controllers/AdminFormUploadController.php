@@ -13,6 +13,37 @@ class AdminFormUploadController extends Controller
      * Принимает файл через HTML-форму (обходит Mixed Content блокировку).
      * После загрузки редиректит обратно на Vercel с ключом B2 в URL.
      */
+
+    public function showForm()
+    {
+        $frontendUrl = env('FRONTEND_URL', 'https://sidequest-xi-seven.vercel.app');
+        echo '<!DOCTYPE html>
+<html><head><title>Загрузка файла в B2</title>
+<meta charset="utf-8">
+<style>
+body{background:#111;color:#fff;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}
+.card{background:#222;padding:40px;border-radius:16px;text-align:center;max-width:400px}
+h2{color:#4ade80}
+input[type=file]{display:block;margin:20px auto;color:#fff}
+button{background:#4ade80;color:#111;border:none;padding:12px 30px;border-radius:30px;font-size:16px;font-weight:bold;cursor:pointer}
+button:hover{background:#22c55e}
+.status{color:#9ca3af;margin-top:12px;font-size:13px}
+</style>
+</head><body>
+<div class="card">
+<h2>📤 Загрузка установщика</h2>
+<p style="color:#9ca3af">Файл будет загружен в Backblaze B2</p>
+<form method="POST" action="' . url('/api/admin/form-upload') . '" enctype="multipart/form-data">
+<input type="file" name="file" accept=".exe,.zip,.rar,.7z" required>
+<input type="hidden" name="redirect_url" value="' . htmlspecialchars($frontendUrl) . '">
+<button type="submit">Загрузить</button>
+</form>
+<p class="status">Размер файла до 500 MB</p>
+</div>
+</body></html>';
+        exit;
+    }
+
     public function uploadForm(Request $request)
     {
         if (! B2DownloadStorage::isEnabled()) {
