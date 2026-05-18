@@ -20,7 +20,7 @@
       <button type="submit" :disabled="submitting" class="reset-btn">
         {{ submitting ? 'Отправка...' : 'Отправить ссылку' }}
       </button>
-      <RouterLink to="/password/reset/confirm" class="reset-alt-link">Или смените пароль напрямую →</RouterLink>
+      <RouterLink to="/password/reset/confirm" class="reset-btn">Смените пароль напрямую</RouterLink>
       <RouterLink to="/login" class="reset-link">← Вернуться ко входу</RouterLink>
     </form>
   </main>
