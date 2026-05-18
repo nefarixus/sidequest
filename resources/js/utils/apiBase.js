@@ -1,6 +1,7 @@
 /**
- * Базовый URL API (Beget). На Vercel в Environment: VITE_API_BASE_URL=https://api.ваш-домен.ru
- * Локально и на Beget (монолит) — пусто, запросы идут на тот же origin (/api/...).
+ * Базовый URL API.
+ * На Vercel (HTTPS) с HTTP бэкендом → используем Vercel прокси (/api/beget).
+ * Локально и на Beget (монолит) → относительные URL (/api/...).
  */
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
@@ -10,5 +11,13 @@ export function apiUrl(path) {
     return path;
   }
   const p = path.startsWith('/') ? path : `/${path}`;
+  
+  // Если HTTP бэкенд с HTTPS фронтенда → используем прокси /api/beget
+  if (API_BASE && API_BASE.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    // Превращаем /api/admin/news/8 → /api/beget?target=api&path=admin/news/8
+    const apiPath = p.replace(/^\/api\//, '');
+    return `/api/beget?target=api&path=${apiPath}`;
+  }
+  
   return API_BASE ? `${API_BASE}${p}` : p;
 }
