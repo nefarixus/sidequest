@@ -139,24 +139,20 @@ class ProductController extends Controller
 
             // Проксируем файл через Laravel вместо presign URL
             try {
-                $auth = B2DownloadStorage::getAuthorization();
-                if (!$auth) {
-                    Log::error('[ProductDownload] B2 auth failed');
-                    return response()->json(['message' => 'Ошибка авторизации B2.'], 500);
+                // Получаем presign URL с правильным download токеном
+                $downloadUrl = B2DownloadStorage::presignGet($key, $filename, 3600);
+                
+                if (empty($downloadUrl)) {
+                    Log::error('[ProductDownload] B2 presign failed');
+                    return response()->json(['message' => 'Ошибка получения ссылки на скачивание.'], 500);
                 }
 
-                // Правильно кодируем путь (только символы вне ASCII, но не /)
-                $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
-                $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey;
-                
-                Log::info('[ProductDownload] Fetching: ' . $downloadUrl);
+                Log::info('[ProductDownload] Fetching: ' . substr($downloadUrl, 0, 120) . '...');
 
-                $response = Http::withHeaders([
-                    'Authorization' => $auth['authorizationToken'],
-                ])->timeout(300)->get($downloadUrl);
+                $response = Http::timeout(300)->get($downloadUrl);
 
                 if (!$response->ok()) {
-                    Log::error('[ProductDownload] B2 failed: status=' . $response->status() . ' body=' . substr($response->body(), 0, 500));
+                    Log::error('[ProductDownload] B2 failed: status=' . $response->status());
                     return response()->json(['message' => 'Ошибка скачивания из B2: ' . $response->status()], 500);
                 }
 
@@ -167,7 +163,7 @@ class ProductController extends Controller
                     'Cache-Control' => 'private, no-cache',
                 ]);
             } catch (\Throwable $e) {
-                Log::error('[ProductDownload] Exception: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+                Log::error('[ProductDownload] Exception: ' . $e->getMessage());
                 return response()->json(['message' => 'Ошибка при скачивании: ' . $e->getMessage()], 500);
             }
         }
