@@ -182,6 +182,25 @@ export default async function handler(req, res) {
       useDuplexStream = true;
     }
   }
+
+  const fetchUpstream = async (attempt = 0) => {
+    const controller = new AbortController();
+    const timeoutMs = isReadOnly ? readTimeoutMs : uploadTimeoutMs;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const init = {
+      method: req.method,
+      headers,
+      redirect: 'manual',
+      signal: controller.signal,
+    };
+    if (wantsBody) {
+      if (useDuplexStream) {
+        init.body = Readable.toWeb(req);
+        init.duplex = 'half';
+      } else if (bufferedBody && bufferedBody.length > 0) {
+        init.body = bufferedBody;
+      }
+    }
     try {
       return await fetch(url, init);
     } catch (err) {
