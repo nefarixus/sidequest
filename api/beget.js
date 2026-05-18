@@ -53,6 +53,8 @@ function filterCookieHeader(cookieHeader) {
   const kept = parts.filter((part) => {
     const name = part.split('=')[0]?.trim() || '';
     return !name.startsWith('remember_web_');
+    // Не фильтруем куки сессии Laravel (санктуум)
+    return true;
   });
   return kept.join('; ');
 }
@@ -93,19 +95,24 @@ function forwardRequestHeaders(req) {
 function forwardResponseHeaders(upstream, res) {
   upstream.headers.forEach((value, key) => {
     if (HOP_BY_HOP.has(key.toLowerCase())) return;
-    if (key.toLowerCase() === 'set-cookie') return;
     res.setHeader(key, value);
   });
-  const cookies =
-    typeof upstream.headers.getSetCookie === 'function'
-      ? upstream.headers.getSetCookie()
-      : [];
+  
+  // Особая обработка Set-Cookie для прокси HTTPS→HTTP
+  const cookies = upstream.headers.getSetCookie?.() || [];
   if (cookies.length > 0) {
-    res.setHeader('set-cookie', cookies);
+    // Убираем Secure из куков если проксируем HTTP
+    const processedCookies = cookies.map(cookie => {
+      // Заменяем Secure; на Secure (без точки) если это конец строки
+      return cookie.replace(/;\s*Secure\s*$/i, '');
+    });
+    res.setHeader('set-cookie', processedCookies);
     return;
   }
   const single = upstream.headers.get('set-cookie');
-  if (single) res.setHeader('set-cookie', single);
+  if (single) {
+    res.setHeader('set-cookie', single.replace(/;\s*Secure\s*$/i, ''));
+  }
 }
 
 function hasWritableRequestBody(method) {
