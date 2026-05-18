@@ -1,0 +1,26 @@
+{
+  "bucketName": "sidequestproto",
+  "corsRules": [
+    {
+      "corsRuleName": "allowVercelDownload",
+      "allowedOrigins": [
+        "https://sidequest-xi-seven.vercel.app",
+        "http://localhost:5173"
+      ],
+      "allowedOperations": [
+        "b2-download-file-by-name",
+        "b2-download-file-by-id",
+        "b2-get-file-url"
+      ],
+      "allowedHeaders": [
+        "*"
+      ],
+      "exposeHeaders": [
+        "Content-Length",
+        "Content-Type",
+        "Content-Disposition"
+      ],
+      "maxAgeSeconds": 3600
+    }
+  ]
+}
