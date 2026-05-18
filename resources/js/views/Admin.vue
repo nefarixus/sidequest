@@ -22,9 +22,10 @@
             <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
             <label>Обложка (изображение)</label><input type="file" accept="image/*" required @change="onFileChange">
             <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
-            <label>Установщик (exe, zip, rar, 7z)</label><input type="file" accept=".exe,.zip,.rar,.7z" required @change="onDownloadFileChange">
-            <div v-if="downloadFile" style="margin-top:4px;font-size:13px;color:#4ade80">Выбран: {{ downloadFile.name }} ({{ formatFileSize(downloadFile.size) }})</div>
-            <button type="submit" :disabled="submitting" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
+            <label>Установщик (exe, zip, rar, 7z)</label><input type="file" accept=".exe,.zip,.rar,.7z" required @change="onDownloadFileChange" :disabled="downloadFileUploading">
+            <div v-if="downloadFileUploading" style="margin-top:4px;font-size:13px;color:#fbbf24">Загрузка установщика на сервер... {{ downloadFile ? formatFileSize(downloadFile.size) : '' }}</div>
+            <div v-else-if="downloadFileKey" style="margin-top:4px;font-size:13px;color:#4ade80">Готово: {{ downloadFileName || downloadFile?.name }} ({{ downloadFile ? formatFileSize(downloadFile.size) : '' }})</div>
+            <button type="submit" :disabled="submitting || downloadFileUploading || !downloadFileKey" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
             <div v-if="submitError" style="margin-top:8px;color:#f87171;font-size:13px">{{ submitError }}</div>
           </form>
         </div>
@@ -163,12 +164,51 @@ const route = useRoute()
 
 const submitError = ref<string | null>(null)
 const confirmModal = ref({ show: false, title: '', message: '', onConfirm: () => {} })
-const askConfirm = (title: string, message: string, fn: () => void) => { confirmModal.value = { show: true, title, message, onConfirm: fn } }
+const askConfirm = (title: string, message: string, fn: () => void) => {
+  confirmModal.value.show = true
+  confirmModal.value.title = title
+  confirmModal.value.message = message
+  confirmModal.value.onConfirm = fn
+}
 
 const downloadFile = ref<File | null>(null)
-const onDownloadFileChange = (e: Event) => {
+const downloadFileUploading = ref(false)
+const downloadFileKey = ref<string | null>(null)
+const downloadFileName = ref<string | null>(null)
+const onDownloadFileChange = async (e: Event) => {
   const i = e.target as HTMLInputElement
-  downloadFile.value = i.files?.[0] ?? null
+  const file = i.files?.[0] ?? null
+  if (!file) return
+  downloadFile.value = file
+  downloadFileUploading.value = true
+  downloadFileKey.value = null
+  try {
+    // Загружаем файл напрямую на Beget (минуя Vercel, чтобы обойти лимит 4.5MB)
+    const fd = new FormData()
+    fd.append('file', file)
+    const r = await fetch('http://rxeltyi.beget.tech/api/admin/products/b2/upload', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: fd,
+    })
+    const d = await r.json()
+    if (r.ok && d.key) {
+      downloadFileKey.value = d.key
+      downloadFileName.value = d.original_name
+      toast.success('Установщик загружен: ' + (d.original_name || file.name))
+    } else {
+      throw new Error(d?.message || 'Ошибка загрузки')
+    }
+  } catch (err) {
+    toast.error('Ошибка загрузки установщика: ' + (err instanceof Error ? err.message : String(err)))
+    downloadFile.value = null
+  } finally {
+    downloadFileUploading.value = false
+  }
 }
 const formatFileSize = (bytes: number) => {
   if (bytes === 0) return '0 B'
@@ -228,7 +268,7 @@ const loadProducts = async () => {
 const submitProduct = async () => {
   submitError.value = null
   if (!imgFile.value) { toast.error('Выберите обложку.'); return }
-  if (!downloadFile.value) { toast.error('Выберите файл установщика.'); return }
+  if (!downloadFileKey.value) { toast.error('Дождитесь загрузки установщика.'); return }
   submitting.value = true
   try {
     const fd = new FormData()
@@ -236,13 +276,15 @@ const submitProduct = async () => {
     if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
     fd.append('img_file', imgFile.value!)
-    fd.append('download_file', downloadFile.value!)
+    fd.append('download_b2_key', downloadFileKey.value ?? '')
+    fd.append('download_name', downloadFileName.value ?? 'installer.exe')
     const r = await apiPostForm('/api/admin/products', fd)
     const d = await r.json().catch(() => ({}))
     if (r.ok) {
       toast.success(d?.message || 'Товар добавлен!')
       form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
-      imgFile.value = null; previewUrl.value = ''; downloadFile.value = null
+      imgFile.value = null; previewUrl.value = ''
+      downloadFile.value = null; downloadFileKey.value = null; downloadFileName.value = null
       invalidateGetCache(); await loadProducts()
     } else {
       const errors = d?.errors
