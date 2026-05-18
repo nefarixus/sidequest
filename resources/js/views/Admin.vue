@@ -16,53 +16,35 @@
         <div class="adm-form">
           <h2>Новый товар</h2>
           <form @submit.prevent="submitProduct">
-
-            <!-- ШАГ A: Основная информация о товаре -->
             <div class="adm-section">
               <h3>📋 Шаг A: Информация о товаре</h3>
-              <label for="adm-name">Название</label>
-              <input id="adm-name" v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
-              <label for="adm-desc">Описание</label>
-              <textarea id="adm-desc" v-model="form.description" placeholder="Необязательно"></textarea>
-              <label for="adm-price">Стоимость (баллы)</label>
-              <input id="adm-price" v-model.number="form.price" type="number" min="0" step="1" required>
-              <label for="adm-category">Категория</label>
-              <select id="adm-category" v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
-              <label for="adm-tags">Теги</label>
-              <select id="adm-tags" v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
+              <label>Название</label><input v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
+              <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
+              <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
+              <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
+              <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
             </div>
-
-            <!-- ШАГ B: Обложка -->
             <div class="adm-section">
               <h3>🖼️ Шаг B: Обложка</h3>
-              <label for="adm-img">Изображение</label>
-              <input id="adm-img" type="file" accept="image/*" required @change="onFileChange">
-              <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt="Превью"></div>
+              <label>Изображение</label><input type="file" accept="image/*" required @change="onFileChange">
+              <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
             </div>
-
-            <!-- ШАГ C: Установщик (появляется после заполнения Шага A и B) -->
             <div v-if="stepReady" class="adm-section">
               <h3>📦 Шаг C: Установщик игры</h3>
-              <p style="font-size:13px;opacity:.85;margin:4px 0 8px;color:#9ca3af">
-                Загрузи установщик (.exe, .zip, .rar, .7z) в облако. После загрузки ключ подставится автоматически.
-              </p>
+              <p style="font-size:13px;opacity:.85;margin:4px 0 8px;color:#9ca3af">Файл загружается напрямую в облако (до 500 MB). Прогресс виден ниже.</p>
               <input type="file" accept=".exe,.zip,.rar,.7z" @change="onDownloadFileChange">
-              <div v-if="!b2UploadedKey && downloadFile" style="margin-top:10px;">
-                <a :href="uploadFormUrl" target="_blank" class="adm-btn adm-btn-restore" style="display:inline-block;padding:10px 24px;font-size:15px;text-decoration:none" @click="saveFormToSession">
+              <div v-if="downloadFile && !b2UploadedKey && !uploadingToB2" style="margin-top:10px;">
+                <button type="button" class="adm-btn adm-btn-restore" @click="uploadToB2ViaIframe" style="padding:10px 24px;font-size:15px;border:none;cursor:pointer">
                   📤 Загрузить установщик в облако ({{ (downloadFile.size / 1024 / 1024).toFixed(1) }} MB)
-                </a>
-                <p style="font-size:12px;color:#9ca3af;margin-top:4px">Нажми → выбери файл → Загрузить в B2 → Вернуться в админку</p>
+                </button>
               </div>
+              <div v-if="uploadingToB2" style="margin-top:10px;"><span style="color:#fbbf24;font-size:13px;">⏳ Загрузка файла...</span></div>
               <div v-if="b2UploadedKey" style="margin:10px 0;color:#4ade80;font-size:14px;font-weight:600">✅ Файл загружен в B2!</div>
               <div v-if="b2UploadError" style="margin:10px 0;color:#f87171;font-size:13px">❌ {{ b2UploadError }}</div>
+              <div v-if="b2UploadedKey" style="margin:4px 0;color:#9ca3af;font-size:12px">Ключ: {{ b2UploadedKey.substring(0,40) }}...</div>
             </div>
-
-            <!-- Кнопка отправки -->
-            <button type="submit" :disabled="submitting || !stepReady" style="margin-top:24px;">
-              {{ submitting ? 'Добавление...' : '📦 Готово: Добавить в каталог' }}
-            </button>
+            <button type="submit" :disabled="submitting || !stepReady" style="margin-top:24px;">{{ submitting ? 'Добавление...' : '📦 Готово: Добавить в каталог' }}</button>
             <div v-if="submitError" style="margin-top:8px;color:#f87171;font-size:13px">❌ {{ submitError }}</div>
-
           </form>
         </div>
         <div class="adm-filters" style="margin-top:16px">
@@ -78,11 +60,13 @@
       </div>
     </template>
     </div>
+    <!-- Скрытый iframe для загрузки файла -->
+    <iframe ref="uploadIframeRef" name="b2_upload_iframe" style="display:none"></iframe>
   </main>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiGet, apiPost, apiPostForm, apiDelete } from '../utils/api'
 import { imgSrc } from '../utils/images'
@@ -94,34 +78,54 @@ const { isAdmin } = useAuth()
 const toast = useToast()
 const route = useRoute()
 
-const uploadFormUrl = 'http://rxeltyi.beget.tech/api/admin/form-upload'
+// B2 state
 const b2UploadedKey = ref<string | null>(null)
 const b2UploadedName = ref<string | null>(null)
 const b2UploadError = ref<string | null>(null)
 const settingUpCors = ref(false)
 const submitError = ref<string | null>(null)
+const uploadingToB2 = ref(false)
+const uploadIframeRef = ref<HTMLIFrameElement | null>(null)
 
-// Шаг C становится доступен только когда заполнены основные поля
-const stepReady = computed(() => {
-  return form.value.name.length > 0 && imgFile.value !== null
+// Открытая форма для отправки файла в iframe (создаётся динамически)
+let uploadFormEl: HTMLFormElement | null = null
+let iframeListener: ((event: MessageEvent) => void) | null = null
+
+const stepReady = computed(() => form.value.name.length > 0 && imgFile.value !== null)
+
+// Слушаем postMessage от callback-страницы в iframe
+function handleMessage(event: MessageEvent) {
+  if (event.data?.type === 'b2_upload_result') {
+    uploadingToB2.value = false
+    if (event.data.success) {
+      b2UploadedKey.value = event.data.key
+      b2UploadedName.value = event.data.name || 'installer.exe'
+      toast.success('✅ Файл загружен в B2!')
+    } else {
+      b2UploadError.value = event.data.message || 'Ошибка загрузки'
+      toast.error('❌ ' + (event.data.message || 'Ошибка'))
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('message', handleMessage)
+  if (isAdmin.value) { loadProducts(); fetchCategories(); fetchTags() }
+})
+onUnmounted(() => {
+  window.removeEventListener('message', handleMessage)
+  // Cleanup
+  if (uploadFormEl && uploadFormEl.parentNode) {
+    uploadFormEl.parentNode.removeChild(uploadFormEl)
+  }
 })
 
-// Восстанавливаем форму из sessionStorage
-const saved = sessionStorage.getItem('admin_form_data')
-const restoredForm = saved ? JSON.parse(saved) : null
-
+// Fallback: читаем b2_key из URL (если открыли через ссылку в новой вкладке)
 if (route?.query?.b2_key) {
   b2UploadedKey.value = route.query.b2_key as string
   b2UploadedName.value = route.query.b2_name as string || 'installer.exe'
   window.history.replaceState({}, '', window.location.pathname)
-  if (restoredForm) {
-    form.value.name = restoredForm.name || ''
-    form.value.description = restoredForm.description || ''
-    form.value.price = restoredForm.price || 0
-    form.value.category_id = restoredForm.category_id || ''
-    form.value.tag_ids = restoredForm.tag_ids || []
-  }
-  toast.success('✅ Файл загружен в B2! Нажми "Готово: Добавить в каталог".')
+  toast.success('✅ Файл загружен! Нажми "Готово: Добавить в каталог".')
 }
 
 const confirmModal = ref({ show: false, title: '', message: '', onConfirm: () => {} })
@@ -143,27 +147,52 @@ const fetchCategories = async () => { try { const r=await apiGet('/api/categorie
 const fetchTags = async () => { try { const r=await apiGet('/api/tags'); if(r.ok) tags.value=await r.json() } catch {} }
 
 const products = ref<any[]>([]); const loadingProducts = ref(true)
-const form = ref({
-  name: restoredForm?.name || '',
-  description: restoredForm?.description || '',
-  price: restoredForm?.price || 0,
-  category_id: restoredForm?.category_id || '',
-  tag_ids: (restoredForm?.tag_ids || []) as number[]
-})
+const form = ref({ name:'', description:'', price:0, category_id:'', tag_ids:[] as number[] })
 const imgFile = ref<File|null>(null); const downloadFile = ref<File|null>(null)
 const previewUrl = ref(''); const submitting = ref(false)
 const productFilter = ref({ search:'', status:'', sort:'id_desc' })
 const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(p||0)
 
 const onFileChange = (e:Event) => { const i=e.target as HTMLInputElement; imgFile.value=i.files?.[0]??null; previewUrl.value=imgFile.value?URL.createObjectURL(imgFile.value):'' }
-const onDownloadFileChange = (e:Event) => { const i=e.target as HTMLInputElement; downloadFile.value=i.files?.[0]??null }
+const onDownloadFileChange = (e:Event) => { const i=e.target as HTMLInputElement; downloadFile.value=i.files?.[0]??null; b2UploadedKey.value=null; b2UploadError.value=null }
 const onImgError = (e:Event) => { (e.target as HTMLImageElement).style.display='none' }
 
-function saveFormToSession() {
-  sessionStorage.setItem('admin_form_data', JSON.stringify({
-    name: form.value.name, description: form.value.description, price: form.value.price,
-    category_id: form.value.category_id, tag_ids: form.value.tag_ids,
-  }))
+function uploadToB2ViaIframe() {
+  if (!downloadFile.value) { toast.error('Выбери файл'); return }
+  uploadingToB2.value = true
+  b2UploadError.value = null
+
+  // Создаём форму для отправки в iframe
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = 'http://rxeltyi.beget.tech/api/admin/form-upload'
+  form.enctype = 'multipart/form-data'
+  form.target = 'b2_upload_iframe'
+
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.name = 'file'
+  const dt = new DataTransfer()
+  dt.items.add(downloadFile.value)
+  input.files = dt.files
+  form.appendChild(input)
+
+  document.body.appendChild(form)
+  uploadFormEl = form
+
+  form.submit()
+
+  // Удаляем форму после отправки
+  setTimeout(() => { if (form.parentNode) form.parentNode.removeChild(form) }, 100)
+
+  // Таймаут на 3 минуты
+  setTimeout(() => {
+    if (uploadingToB2.value) {
+      uploadingToB2.value = false
+      b2UploadError.value = 'Таймаут загрузки. Попробуй ещё раз.'
+      toast.error('Таймаут загрузки')
+    }
+  }, 180000)
 }
 
 const loadProducts = async () => {
@@ -178,7 +207,6 @@ const submitProduct = async () => {
   submitError.value = null
   if (!imgFile.value) { toast.error('Выбери обложку.'); return }
   if (!form.value.name) { toast.error('Введи название.'); return }
-
   submitting.value = true
   try {
     const fd = new FormData()
@@ -188,22 +216,18 @@ const submitProduct = async () => {
     if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
     fd.append('img_file', imgFile.value!)
-
     if (b2UploadedKey.value) {
       fd.append('download_b2_key', b2UploadedKey.value)
       fd.append('download_name', b2UploadedName.value || downloadFile.value?.name || 'installer.exe')
       fd.append('download_b2_size', String(downloadFile.value?.size || 0))
     }
-
     const r = await apiPostForm('/api/admin/products', fd)
     const d = await r.json().catch(() => ({}))
-
     if (r.ok) {
       toast.success(d?.message || 'Товар добавлен!')
       form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
       imgFile.value = null; downloadFile.value = null; previewUrl.value = ''
-      b2UploadedKey.value = null
-      sessionStorage.removeItem('admin_form_data')
+      b2UploadedKey.value = null; b2UploadedName.value = null
       const fi = document.getElementById('adm-img') as HTMLInputElement; if(fi) fi.value = ''
       const dl = document.getElementById('adm-download') as HTMLInputElement; if(dl) dl.value = ''
       await loadProducts()

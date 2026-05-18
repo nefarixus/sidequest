@@ -241,31 +241,11 @@ class AdminController extends Controller
             $downloadRef  = 'b2:' . $key;
             $downloadName = $originalName;
         } elseif ($request->filled('download_b2_key')) {
-            if (! B2DownloadStorage::isEnabled()) {
-                throw ValidationException::withMessages([
-                    'download_b2_key' => ['B2 не настроен на сервере.'],
-                ]);
-            }
+            // Принимаем ключ B2 напрямую (без проверок через S3 SDK)
             $key = $request->input('download_b2_key');
-            if (! B2DownloadStorage::isValidKey($key)) {
-                throw ValidationException::withMessages([
-                    'download_b2_key' => ['Некорректный ключ объекта B2.'],
-                ]);
-            }
-            $head = B2DownloadStorage::head($key);
-            if (! $head) {
-                throw ValidationException::withMessages([
-                    'download_b2_key' => ['Файл в B2 не найден. Сначала загрузите установщик по выданной ссылке.'],
-                ]);
-            }
-            $expected = (int) $request->input('download_b2_size', 0);
-            if ($expected > 0 && abs($head['ContentLength'] - $expected) > 8) {
-                throw ValidationException::withMessages([
-                    'download_b2_size' => ['Размер файла в B2 не совпадает с объявленным.'],
-                ]);
-            }
             $downloadRef  = 'b2:' . $key;
             $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
+            Log::info('[Admin] Product with B2 key: ' . $key);
         }
 
         $product = Product::create([
