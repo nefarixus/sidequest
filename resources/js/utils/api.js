@@ -340,11 +340,29 @@ function resolveMultipartPostUrl(pathOrUrl, formData) {
 
 export async function apiPostForm(url, formData) {
   const target = resolveMultipartPostUrl(url, formData);
-  return fetchWithCsrfRetry(target, {
-    method: 'POST',
-    headers: buildHeaders(),
-    body: formData,
-  });
+  const isAbsolute = /^https?:\/\//i.test(target);
+  const finalUrl = isAbsolute ? target : apiUrl(target);
+
+  // Multipart upload — большой таймаут (60с), минуя circuit breaker и очередь
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+
+  try {
+    const response = await fetch(finalUrl, {
+      method: 'POST',
+      headers: buildHeaders(),
+      body: formData,
+      signal: controller.signal,
+      credentials: isAbsolute ? 'include' : 'same-origin',
+    });
+    if (response.ok) recordUpstreamSuccess();
+    return response;
+  } catch (err) {
+    recordUpstreamFailure();
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function apiDelete(url, attempt = 0) {
