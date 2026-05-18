@@ -26,6 +26,7 @@ use App\Http\Controllers\AdminFormUploadController;
 use App\Http\Controllers\AdminCorsController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
+/** Публичный каталог без сессии */
 $publicWithoutSession = [
     EnsureFrontendRequestsAreStateful::class,
     \App\Http\Middleware\RecoverInvalidSessionCookie::class,
@@ -56,10 +57,11 @@ Route::get('/products/{id}', [ProductController::class, 'show'])->withoutMiddlew
 Route::get('/products/{id}/reviews', [ReviewController::class, 'index'])->withoutMiddleware($publicWithoutSession);
 Route::get('/products/{id}/similar', [ProductController::class, 'similar'])->withoutMiddleware($publicWithoutSession);
 
-// HTML-форма загрузки на Beget (обходит Mixed Content)
+// Форма загрузки на Beget (public — открывается в новой вкладке)
 Route::get('/admin/form-upload', [AdminFormUploadController::class, 'showForm'])->withoutMiddleware($publicWithoutSession);
 Route::post('/admin/form-upload', [AdminFormUploadController::class, 'uploadForm'])->withoutMiddleware($publicWithoutSession);
 
+// Аутентифицированные маршруты
 Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->group(function () {
     Route::get('/user', [UserController::class, 'show']);
     Route::get('/user/avatar', [UserController::class, 'avatar']);
@@ -92,6 +94,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::prefix('admin')->group(function () {
         Route::get('/b2/check', [AdminConfigController::class, 'checkB2Config']);
         Route::post('/b2/clear-cache', [AdminConfigController::class, 'clearConfig']);
+        Route::post('/b2/setup-cors', [AdminCorsController::class, 'setupB2Cors']);
         Route::get('/products', [AdminController::class, 'products']);
         Route::post('/products/b2/presign-upload', [AdminController::class, 'presignProductDownload']);
         Route::post('/products', [AdminController::class, 'storeProduct']);
@@ -121,8 +124,6 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
 });
 
 Route::get('/b2-check', [AdminConfigController::class, 'publicCheckB2Config'])->withoutMiddleware($publicWithoutSession);
-
-Route::post('/admin/b2/setup-cors', [\App\Http\Controllers\AdminCorsController::class, 'setupB2Cors']);
 
 Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
     ->where('key', '.*')
