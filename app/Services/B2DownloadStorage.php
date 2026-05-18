@@ -22,10 +22,6 @@ class B2DownloadStorage
         );
     }
 
-    /**
-     * Авторизация в Backblaze B2.
-     * @return array{authorizationToken: string, apiUrl: string, downloadUrl: string}|null
-     */
     private static function authorize(): ?array
     {
         $keyId = Config::get('services.b2.key_id');
@@ -53,10 +49,6 @@ class B2DownloadStorage
         }
     }
 
-    /**
-     * Получить URL для загрузки в B2.
-     * @return array{uploadUrl: string, authorizationToken: string}|null
-     */
     private static function getUploadUrl(string $apiUrl, string $authToken): ?array
     {
         $bucketId = '8f423bf282a929e692ed021e';
@@ -85,10 +77,6 @@ class B2DownloadStorage
         }
     }
 
-    /**
-     * Загрузить файл напрямую в Backblaze B2 через HTTP API (без S3 SDK).
-     * Использует b2_upload_file — прямой HTTP upload.
-     */
     public static function upload(string $key, string $sourcePath, string $contentType = 'application/octet-stream'): bool
     {
         if (!file_exists($sourcePath)) {
@@ -96,19 +84,12 @@ class B2DownloadStorage
             return false;
         }
 
-        // Шаг 1: Авторизация
         $auth = self::authorize();
-        if (!$auth) {
-            return false;
-        }
+        if (!$auth) return false;
 
-        // Шаг 2: Получение upload URL
         $uploadInfo = self::getUploadUrl($auth['apiUrl'], $auth['authorizationToken']);
-        if (!$uploadInfo) {
-            return false;
-        }
+        if (!$uploadInfo) return false;
 
-        // Шаг 3: Загрузка файла напрямую через HTTP
         try {
             $fileContent = file_get_contents($sourcePath);
             if ($fileContent === false) {
@@ -124,7 +105,7 @@ class B2DownloadStorage
                 'Content-Type' => $contentType,
                 'X-Bz-Content-Sha1' => $sha1,
                 'Content-Length' => strlen($fileContent),
-            ])->timeout(300) // 5 минут на загрузку 500MB
+            ])->timeout(300)
                 ->withBody($fileContent, $contentType)
                 ->post($uploadInfo['uploadUrl']);
 
@@ -142,60 +123,52 @@ class B2DownloadStorage
     }
 
     /**
-     * Получить presigned URL для PUT из браузера.
-     */
-    public static function presignPut(string $key, ?string $contentType = null, int $ttlSeconds = 1200): array
-    {
-        $bucket = Config::get('services.b2.bucket');
-
-        $params = [
-            'Bucket' => $bucket,
-            'Key' => $key,
-        ];
-        if ($contentType) {
-            $params['ContentType'] = $contentType;
-        }
-
-        $client = self::s3Client();
-        $cmd = $client->getCommand('PutObject', $params);
-        $req = $client->createPresignedRequest($cmd, '+' . max(60, $ttlSeconds) . ' seconds');
-
-        return [
-            'url' => (string) $req->getUri(),
-            'headers' => [],
-        ];
-    }
-
-    /**
-     * Получить presigned URL для GET (скачивание).
+     * Генерирует прямую download URL через B2 API (без S3 SDK).
      */
     public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
     {
-        $bucket = Config::get('services.b2.bucket');
-        $client = self::s3Client();
+        $auth = self::authorize();
+        if (!$auth) return '';
 
         $safe = preg_replace('/["\r\n]/', '', $attachmentFilename) ?: 'download.bin';
 
-        $cmd = $client->getCommand('GetObject', [
-            'Bucket' => $bucket,
-            'Key' => $key,
-            'ResponseContentDisposition' => 'attachment; filename="' . $safe . '"',
-        ]);
+        try {
+            // Используем b2_get_download_authorization для получения временного токена
+            $response = Http::withHeaders([
+                'Authorization' => $auth['authorizationToken'],
+            ])->timeout(15)
+                ->post($auth['apiUrl'] . '/b2api/v2/b2_get_download_authorization', [
+                    'bucketId' => '8f423bf282a929e692ed021e',
+                    'fileNamePrefix' => $key,
+                    'validDurationInSeconds' => max(60, $ttlSeconds),
+                ]);
 
-        $req = $client->createPresignedRequest($cmd, '+' . max(60, $ttlSeconds) . ' seconds');
+            if (!$response->ok()) {
+                Log::error('[B2] GetDownloadAuth failed: ' . $response->body());
+                return $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key) . '?Authorization=' . urlencode($auth['authorizationToken']);
+            }
 
-        return (string) $req->getUri();
+            $data = $response->json();
+            return $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key) . '?Authorization=' . urlencode($data['authorizationToken']);
+        } catch (\Exception $e) {
+            Log::error('[B2] presignGet exception: ' . $e->getMessage());
+            // Fallback: прямая ссылка
+            return $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key);
+        }
     }
 
     /**
-     * Проверка существования файла в B2.
+     * presignPut — больше не используется, т.к. загрузка через сервер.
      */
+    public static function presignPut(string $key, ?string $contentType = null, int $ttlSeconds = 1200): array
+    {
+        return ['url' => '', 'headers' => []];
+    }
+
     public static function head(string $key): ?array
     {
         $auth = self::authorize();
         if (!$auth) return null;
-
-        $bucket = Config::get('services.b2.bucket');
 
         try {
             $response = Http::withHeaders([
@@ -228,29 +201,8 @@ class B2DownloadStorage
 
     public static function isValidKey(string $key): bool
     {
-        if (!str_starts_with($key, self::KEY_PREFIX)) {
-            return false;
-        }
-        if (strlen($key) > 384 || str_contains($key, '..')) {
-            return false;
-        }
-
+        if (!str_starts_with($key, self::KEY_PREFIX)) return false;
+        if (strlen($key) > 384 || str_contains($key, '..')) return false;
         return (bool) preg_match('#^product-downloads/[a-zA-Z0-9._-]+$#', $key);
-    }
-
-    private static function s3Client(): \Aws\S3\S3Client
-    {
-        $c = Config::get('services.b2');
-
-        return new \Aws\S3\S3Client([
-            'version' => 'latest',
-            'region' => $c['region'],
-            'endpoint' => $c['endpoint'],
-            'use_path_style_endpoint' => true,
-            'credentials' => [
-                'key' => $c['key_id'],
-                'secret' => $c['application_key'],
-            ],
-        ]);
     }
 }

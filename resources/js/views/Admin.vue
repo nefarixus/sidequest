@@ -144,7 +144,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { apiGet, apiPost, apiPostForm, apiDelete, apiPut } from '../utils/api'
+import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, invalidateGetCache } from '../utils/api'
 import { imgSrc } from '../utils/images'
 import { useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
@@ -230,6 +230,7 @@ const submitProduct = async () => {
       toast.success(d?.message || 'Товар добавлен!'); form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }; imgFile.value = null; downloadFile.value = null; previewUrl.value = ''; b2UploadedKey.value = null; b2UploadedName.value = null
       sessionStorage.removeItem('admin_form_data')
       const fi = document.getElementById('adm-img') as HTMLInputElement; if(fi) fi.value = ''; const dl = document.getElementById('adm-download') as HTMLInputElement; if(dl) dl.value = ''
+      invalidateGetCache()
       await loadProducts()
     } else { const errors = d?.errors; if (errors) { const first = Object.values(errors)[0] as string[]; submitError.value = Array.isArray(first) ? first[0] : String(first) } else submitError.value = d?.message || `Ошибка ${r.status}`; toast.error(submitError.value) }
   } catch(e) { submitError.value = 'Ошибка: '+(e instanceof Error?e.message:String(e)); toast.error(submitError.value) }
