@@ -27,6 +27,9 @@ Route::get('/password/reset/{token}', function ($token) {
     return redirect()->away($url);
 })->name('password.reset');
 
+// Popup загрузка аватара (обход Vercel лимита ~4.5 МБ для GIF)
+Route::get('/avatar-upload', [App\Http\Controllers\UserController::class, 'avatarUploadPage']);
+
 // Admin routes for filters
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/filters', [App\Http\Controllers\Admin\FilterController::class, 'index'])->name('admin.filters.index');

@@ -159,6 +159,81 @@ class UserController extends Controller
     }
 
     /**
+     * HTML-форма загрузки аватара для popup (обход Vercel лимита ~4.5 МБ).
+     */
+    public function avatarUploadPage()
+    {
+        echo '<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Загрузка аватара</title>
+<style>
+body{background:#111;color:#fff;font-family:sans-serif;margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center}
+.card{background:#1a1a2e;padding:30px;border-radius:16px;text-align:center;max-width:450px;width:90%}
+h2{color:#a78bfa;margin-top:0}
+.info{color:#9ca3af;font-size:13px;margin:12px 0}
+input[type=file]{display:block;margin:16px auto;color:#ccc;font-size:14px;width:100%;box-sizing:border-box}
+button{background:#7c3aed;color:#fff;border:none;padding:14px 40px;border-radius:30px;font-size:16px;font-weight:bold;cursor:pointer;width:100%}
+button:hover{background:#6d28d9}
+.loading{display:none;color:#fbbf24;margin-top:12px}.loading.active{display:block}
+.error{color:#f87171;margin-top:12px}
+.success{color:#4ade80;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Загрузка аватара</h2>
+<p class="info">Допустимые форматы: jpg, jpeg, png, webp, gif (до 5 МБ)</p>
+<form id="upform" enctype="multipart/form-data">
+<input type="file" name="avatar" accept="image/*" required>
+<button type="submit">Загрузить</button>
+<div class="loading" id="loading">Загрузка...</div>
+<div class="error" id="err"></div>
+<div class="success" id="ok"></div>
+</form>
+<script>
+let token = "";
+try {
+  const data = JSON.parse(window.name || "{}");
+  token = data.token || "";
+} catch(e) {}
+if (!token) {
+  document.getElementById("err").textContent = "Ошибка авторизации. Закройте окно и попробуйте снова.";
+}
+document.getElementById("upform").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const fd = new FormData(this);
+  document.getElementById("loading").classList.add("active");
+  document.getElementById("err").textContent = "";
+  try {
+    const res = await fetch("/api/user/avatar", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
+      body: fd
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById("ok").textContent = "Аватар обновлён!";
+      try { window.opener.postMessage({type:"avatar-uploaded", avatar_url: data.avatar_url}, "*"); } catch(e) {}
+      setTimeout(() => window.close(), 1200);
+    } else {
+      document.getElementById("err").textContent = data.message || "Ошибка загрузки";
+    }
+  } catch(err) {
+    document.getElementById("err").textContent = "Сетевая ошибка. Попробуйте ещё раз.";
+  } finally {
+    document.getElementById("loading").classList.remove("active");
+  }
+});
+</script>
+</div>
+</body>
+</html>';
+        exit;
+    }
+
+    /**
      * Get user order history.
      */
     public function orders(Request $request)

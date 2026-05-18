@@ -96,6 +96,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm } from '../utils/api';
+import { getBearerToken } from '../utils/authToken';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
@@ -210,13 +211,44 @@ const onAvatarChange = async (e: Event) => {
   let uploadName = file.name;
   const isGif = file.type === 'image/gif';
 
-  if (isGif) {
-    // GIF не сжимаем — иначе потеряем анимацию
-    if (file.size > MAX_GIF_BYTES) {
-      toast.error('GIF-аватар максимум 4 МБ. Попробуйте уменьшить файл или используйте статичное изображение.');
+  if (isGif && file.size > MAX_GIF_BYTES) {
+    // GIF >4 МБ — загружаем напрямую на Beget через popup (обход Vercel лимита)
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+    if (!apiBase) {
+      toast.error('Невозможно загрузить большой GIF. Попробуйте файл меньше 4 МБ.');
       input.value = '';
       return;
     }
+    const popupUrl = apiBase + '/avatar-upload';
+    const token = getBearerToken();
+    if (!token) {
+      toast.error('Требуется авторизация.');
+      input.value = '';
+      return;
+    }
+
+    // Ждём ответа от popup через postMessage
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'avatar-uploaded' && event.data.avatar_url) {
+        user.value.avatar_url = event.data.avatar_url;
+        toast.success('Аватар обновлён!');
+        window.removeEventListener('message', onMessage);
+      }
+    };
+    window.addEventListener('message', onMessage);
+
+    // Передаём токен через window.name
+    const popup = window.open(popupUrl, JSON.stringify({ token }));
+    if (!popup) {
+      toast.error('Разрешите всплывающие окна для загрузки аватара.');
+      window.removeEventListener('message', onMessage);
+    }
+    input.value = '';
+    return;
+  }
+  
+  if (isGif) {
+    // GIF ≤4 МБ — грузим как есть
   } else if (file.size > 1.5 * 1024 * 1024) {
     // Статичные изображения > 1.5 МБ — сжимаем
     toast.info('Сжимаем изображение...');
