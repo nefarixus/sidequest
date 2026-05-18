@@ -7,7 +7,6 @@
       <p class="reset-hint">Проверьте почту (включая спам).</p>
       <p class="reset-hint">Если письмо не пришло через 5 минут — обратитесь в поддержку.</p>
       <div class="reset-actions">
-        <RouterLink to="/password/reset/confirm" class="reset-alt-link">Или смените пароль напрямую →</RouterLink>
         <RouterLink to="/login" class="reset-link">← Вернуться ко входу</RouterLink>
       </div>
     </div>
@@ -21,7 +20,7 @@
       <button type="submit" :disabled="submitting" class="reset-btn">
         {{ submitting ? 'Отправка...' : 'Отправить ссылку' }}
       </button>
-
+      <RouterLink to="/password/reset/confirm" class="reset-btn" style="display: block; width: 100%; text-decoration: none; text-align: center;">Смените пароль напрямую</RouterLink>
       <RouterLink to="/login" class="reset-link">← Вернуться ко входу</RouterLink>
     </form>
   </main>
