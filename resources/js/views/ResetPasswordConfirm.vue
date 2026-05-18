@@ -9,7 +9,7 @@
 
     <form v-else @submit.prevent="resetPassword" class="reset-form">
       <label>Email</label>
-      <input v-model="email" type="email" required placeholder="example@mail.ru">
+      <input v-model="email" type="email" required placeholder="example@mail.ru" :readonly="!!route.query.email" :style="route.query.email ? 'opacity:0.7;cursor:not-allowed' : ''">
 
       <label>Новый пароль</label>
       <input v-model="password" type="password" required minlength="6" placeholder="Минимум 6 символов">
@@ -29,24 +29,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { apiPost } from '../utils/api';
 import { useToast } from '../stores/toast';
 
 const router = useRouter();
+const route = useRoute();
 const toast = useToast();
 
 const email = ref('');
+const token = ref('');
 const password = ref('');
 const passwordConfirmation = ref('');
 const submitting = ref(false);
 const success = ref(false);
 const error = ref('');
 
+onMounted(() => {
+  // Читаем токен и email из URL query параметров
+  const queryToken = route.query.token as string;
+  const queryEmail = route.query.email as string;
+  if (queryToken) token.value = queryToken;
+  if (queryEmail) email.value = decodeURIComponent(queryEmail);
+});
+
 const resetPassword = async () => {
   if (password.value !== passwordConfirmation.value) {
     error.value = 'Пароли не совпадают.';
+    return;
+  }
+
+  if (!token.value) {
+    error.value = 'Токен не найден. Перейдите по ссылке из письма.';
+    toast.error(error.value);
+    return;
+  }
+
+  if (!email.value) {
+    error.value = 'Email не указан.';
+    toast.error(error.value);
     return;
   }
 
@@ -58,7 +80,7 @@ const resetPassword = async () => {
       email: email.value,
       password: password.value,
       password_confirmation: passwordConfirmation.value,
-      token: 'manual-reset', // Временное решение
+      token: token.value,
     });
     const data = await response.json();
 
