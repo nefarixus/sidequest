@@ -136,7 +136,7 @@ async function ensureCsrfToken() {
   return csrfTokenPromise;
 }
 
-async function fetchWithCsrfRetry(url, init, retried = false, useApiUrl = true) {
+async function fetchWithCsrfRetry(url, init, retried = false) {
   const path = url.replace(/\?.*$/, '');
   if (isCircuitOpen() && !AUTH_PATH.test(path)) {
     return new Response(JSON.stringify({ message: 'API временно недоступен' }), {
@@ -145,11 +145,10 @@ async function fetchWithCsrfRetry(url, init, retried = false, useApiUrl = true) 
     });
   }
 
-  const fetchUrl = useApiUrl ? apiUrl(url) : url;
   const useCookies = !getBearerToken();
 
   if (getBearerToken()) {
-    return doFetch(fetchUrl, {
+    return doFetch(apiUrl(url), {
       ...init,
       credentials: 'same-origin',
       headers: buildHeaders(init.headers || {}),
@@ -157,7 +156,7 @@ async function fetchWithCsrfRetry(url, init, retried = false, useApiUrl = true) 
   }
 
   const token = await ensureCsrfToken();
-  const response = await doFetch(fetchUrl, {
+  const response = await doFetch(apiUrl(url), {
     ...init,
     credentials: 'include',
     headers: {
@@ -172,7 +171,7 @@ async function fetchWithCsrfRetry(url, init, retried = false, useApiUrl = true) 
     }
     csrfTokenPromise = null;
     await fetchCsrfToken();
-    return fetchWithCsrfRetry(url, init, true, useApiUrl);
+    return fetchWithCsrfRetry(url, init, true);
   }
 
   return response;
@@ -226,7 +225,7 @@ export async function apiPost(url, data = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
-  }, false, true);
+  });
 }
 
 /**
@@ -315,21 +314,21 @@ export async function apiPostForm(url, formData) {
   }, false, useProxy);
 }
 
-export async function apiPut(url, data = {}) {
-  return fetchWithCsrfRetry(url, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  }, false, true);
-}
-
 export async function apiDelete(url) {
   const useCookies = !getBearerToken();
   return fetchWithCsrfRetry(url, {
     method: 'DELETE',
     headers: buildHeaders(),
     credentials: useCookies ? 'include' : 'same-origin',
-  }, false, true);
+  });
+}
+
+export async function apiPut(url, data = {}) {
+  return fetchWithCsrfRetry(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
 }
 
 export async function apiDownload(url) {

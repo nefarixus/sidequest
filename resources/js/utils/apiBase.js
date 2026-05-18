@@ -1,7 +1,7 @@
 /**
- * Базовый URL API.
- * Если HTTP бэкенд с HTTPS фронтенда → используем Vercel прокси (/api/beget).
- * Локально и на Beget (монолит) → относительные URL (/api/...).
+ * Базовый URL API (Beget).
+ * Локально (localhost) — относительные URL (/api/...)
+ * Vercel проксирует /api/* через vercel.json → beget.js → HTTP Beget
  */
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
@@ -11,18 +11,10 @@ export function apiUrl(path) {
     return path;
   }
   const p = path.startsWith('/') ? path : `/${path}`;
-  
-  // Если HTTP бэкенд с HTTPS фронтенда → используем прокси /api/beget
-  if (API_BASE && API_BASE.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:') {
-    // Превращаем /api/admin/news/8 → /api/beget?target=api&path=admin/news/8
-    const apiPath = p.replace(/^\/api\//, '');
-    return `/api/beget?target=api&path=${apiPath}`;
-  }
-  
   return API_BASE ? `${API_BASE}${p}` : p;
 }
 
-/** Проверяем Mixed Content: HTTPS страница + HTTP API */
+/** Проверяем, нужен ли прокси (HTTPS фронт + HTTP бэк) */
 export function needsProxy() {
   return API_BASE && API_BASE.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:';
 }
