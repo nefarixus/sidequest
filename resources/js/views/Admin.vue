@@ -233,14 +233,41 @@ const submitProduct = async () => {
   finally { submitting.value = false }
 }
 
-const deleteProduct = (id:number,name:string)=>{askConfirm('Удалить?','«'+name+'»',async()=>{const r=await apiDelete(`/api/admin/products/${id}`);if(r.ok){toast.info('Удалён.');await loadProducts()}})}
-const restoreProduct = async (id:number,name:string)=>{const r=await apiPostForm(`/api/admin/products/${id}/restore`,new FormData());if(r.ok){toast.success('Восстановлен.');await loadProducts()}}
+// Convert const declarations to function declarations to fix hoisting issues
+function deleteProduct(id:number, name:string) {
+  askConfirm('Удалить?', '«'+name+'»', async()=>{
+    const r = await apiDelete(`/api/admin/products/${id}`)
+    if(r.ok) {
+      toast.info('Удалён.')
+      await loadProducts()
+      invalidateGetCache()
+    }
+  })
+}
+
+async function restoreProduct(id:number, name:string) {
+  const r = await apiPostForm(`/api/admin/products/${id}/restore`, new FormData())
+  if(r.ok) {
+    toast.success('Восстановлен.')
+    await loadProducts()
+    invalidateGetCache()
+  }
+}
 
 // ---- Users ----
 const users=ref<any[]>([]); const loadingUsers=ref(false); const userFilter=ref({search:'',role:'',sort:'id_desc'})
 async function loadUsers(){loadingUsers.value=true;try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`);if(r.ok)users.value=await r.json()}finally{loadingUsers.value=false}}
-async function changeUserRole(id:number,login:string,role:string){try{const fd=new FormData();fd.append('role',role);const r=await apiPostForm(`/api/admin/users/${id}/role`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Роль «'+login+'» изменена.');await loadUsers()}}catch{toast.error('Ошибка')}}
-function deleteUser(id:number,login:string){askConfirm('Удалить?','«'+login+'»',async()=>{const r=await apiDelete(`/api/admin/users/${id}`);if(r.ok){toast.info('Удалён.');await loadUsers()}})}
+async function changeUserRole(id:number,login:string,role:string){try{const fd=new FormData();fd.append('role',role);const r=await apiPostForm(`/api/admin/users/${id}/role`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Роль «'+login+'» изменена.');await loadUsers();invalidateGetCache()}}catch{toast.error('Ошибка')}}
+function deleteUser(id:number,login:string){
+  askConfirm('Удалить?','«'+login+'»',async()=>{
+    const r=await apiDelete(`/api/admin/users/${id}`)
+    if(r.ok){
+      toast.info('Удалён.')
+      await loadUsers()
+      invalidateGetCache()
+    }
+  })
+}
 
 // ---- Gamification ----
 const gamificationMetrics=ref<string[]>([]); const dailyQuests=ref<any[]>([]); const achievementsAdmin=ref<any[]>([]); const loadingQuests=ref(false); const loadingAchievements=ref(false)
@@ -250,16 +277,43 @@ const achievementForm=ref({code:'',title:'',description:'',metric:'library_count
 const loadGamificationMetrics=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics');if(r.ok)gamificationMetrics.value=await r.json()}catch{}}
 const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests');if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
 const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements');if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
-const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
-const deleteQuest=(id:number)=>{askConfirm('Удалить задание?','',async()=>{const r=await apiDelete(`/api/admin/daily-quests/${id}`);if(r.ok){toast.info('Удалено');await loadDailyQuests()}})}
-const submitAchievement=async()=>{achievementSubmitting.value=true;try{const p={...achievementForm.value,reward_product_id:achievementForm.value.reward_product_id||null};const r=await apiPost('/api/admin/achievements',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');achievementForm.value={code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null,is_active:true};await loadAchievementsAdmin()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{achievementSubmitting.value=false}}
-const deleteAchievement=(id:number)=>{askConfirm('Удалить достижение?','',async()=>{const r=await apiDelete(`/api/admin/achievements/${id}`);if(r.ok){toast.info('Удалено');await loadAchievementsAdmin()}})}
+const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
+function deleteQuest(id:number){
+  askConfirm('Удалить задание?','',async()=>{
+    const r=await apiDelete(`/api/admin/daily-quests/${id}`)
+    if(r.ok){
+      toast.info('Удалено')
+      await loadDailyQuests()
+      invalidateGetCache()
+    }
+  })
+}
+const submitAchievement=async()=>{achievementSubmitting.value=true;try{const p={...achievementForm.value,reward_product_id:achievementForm.value.reward_product_id||null};const r=await apiPost('/api/admin/achievements',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');achievementForm.value={code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null,is_active:true};await loadAchievementsAdmin();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{achievementSubmitting.value=false}}
+function deleteAchievement(id:number){
+  askConfirm('Удалить достижение?','',async()=>{
+    const r=await apiDelete(`/api/admin/achievements/${id}`)
+    if(r.ok){
+      toast.info('Удалено')
+      await loadAchievementsAdmin()
+      invalidateGetCache()
+    }
+  })
+}
 
 // ---- Reviews ----
 const reviews=ref<any[]>([]); const loadingReviews=ref(false); const reviewFilter=ref({search:'',status:'',rating:''})
 const loadReviews=async()=>{loadingReviews.value=true;try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`);if(r.ok)reviews.value=await r.json()}finally{loadingReviews.value=false}}
-const changeReviewStatus=async(id:number,status:string)=>{try{const fd=new FormData();fd.append('status',status);const r=await apiPostForm(`/api/admin/reviews/${id}/status`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Статус #'+id+' обновлён.');await loadReviews()}}catch{toast.error('Ошибка')}}
-const deleteReview=(id:number)=>{askConfirm('Удалить отзыв?','',async()=>{const r=await apiDelete(`/api/admin/reviews/${id}`);if(r.ok){toast.info('Удалён.');await loadReviews()}})}
+const changeReviewStatus=async(id:number,status:string)=>{try{const fd=new FormData();fd.append('status',status);const r=await apiPostForm(`/api/admin/reviews/${id}/status`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Статус #'+id+' обновлён.');await loadReviews();invalidateGetCache()}}catch{toast.error('Ошибка')}}
+function deleteReview(id:number){
+  askConfirm('Удалить отзыв?','',async()=>{
+    const r=await apiDelete(`/api/admin/reviews/${id}`)
+    if(r.ok){
+      toast.info('Удалён.')
+      await loadReviews()
+      invalidateGetCache()
+    }
+  })
+}
 const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 
 // ---- News ----
@@ -267,9 +321,24 @@ const newsList=ref<any[]>([]); const loadingNews=ref(false); const actionNewsId=
 const newsForm=ref({title:'',body:'',is_published:false}); const newsImgFile=ref<File|null>(null); const newsPreviewUrl=ref(''); const newsSubmitting=ref(false)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
-const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
-const toggleNews=async(id:number)=>{const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData());if(r.ok)await loadNews()}
-const deleteNews=(id:number,title:string)=>{askConfirm('Удалить?','«'+title+'»',async()=>{const r=await apiDelete(`/api/admin/news/${id}`);if(r.ok)toast.info('Удалена.');await loadNews()})}
+const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
+async function toggleNews(id:number){
+  const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData())
+  if(r.ok){
+    await loadNews()
+    invalidateGetCache()
+  }
+}
+function deleteNews(id:number,title:string){
+  askConfirm('Удалить?','«'+title+'»',async()=>{
+    const r=await apiDelete(`/api/admin/news/${id}`)
+    if(r.ok){
+      toast.info('Удалена.')
+      await loadNews()
+      invalidateGetCache()
+    }
+  })
+}
 
 onMounted(()=>{if(isAdmin.value){loadProducts();fetchCategories();fetchTags()}})
 </script>

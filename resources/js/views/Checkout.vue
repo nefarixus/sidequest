@@ -14,7 +14,7 @@
 
       <div class="checkout-card">
         <div class="checkout-card__media">
-          <img :src="imgSrc(product.img)" :alt="product.name">
+          <img :src="imgSrc(product.img)" :alt="product.name" style="object-fit: cover; width: 100%; height: 220px;">
         </div>
         <div class="checkout-card__divider"></div>
         <div class="checkout-card__body">
@@ -56,7 +56,7 @@ import { ref, onMounted } from 'vue';
 
 import { imgSrc } from '../utils/images';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
-import { apiPost, apiGet } from '../utils/api';
+import { apiPost, apiGet, invalidateGetCache } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 
@@ -101,7 +101,18 @@ const completePayment = async () => {
       paid.value = true;
       paidMessage.value = data.message || 'Игра успешно получена за баллы.';
       toast.success('Игра получена за баллы!');
+      
+      // Refresh user's points balance and invalidate caches
       await refreshPointsBalance();
+      
+      // Invalidate caches for library and related data to ensure dynamic updates
+      invalidateGetCache();
+      invalidateGetCache('GET:/api/user');
+      invalidateGetCache('GET:/api/user/library');
+      invalidateGetCache('GET:/api/favorites');
+      invalidateGetCache('GET:/api/favorites/ids');
+      
+      // Navigate to library after a delay
       setTimeout(() => router.push('/library'), 2000);
     } else {
       error.value = data.message || 'Ошибка при обработке платежа.';
