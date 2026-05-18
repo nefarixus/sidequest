@@ -141,17 +141,23 @@ class ProductController extends Controller
             try {
                 $auth = B2DownloadStorage::getAuthorization();
                 if (!$auth) {
+                    Log::error('[ProductDownload] B2 auth failed');
                     return response()->json(['message' => 'Ошибка авторизации B2.'], 500);
                 }
 
-                $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key);
+                // Правильно кодируем путь (только символы вне ASCII, но не /)
+                $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
+                $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey;
+                
+                Log::info('[ProductDownload] Fetching: ' . $downloadUrl);
+
                 $response = Http::withHeaders([
                     'Authorization' => $auth['authorizationToken'],
                 ])->timeout(300)->get($downloadUrl);
 
                 if (!$response->ok()) {
-                    Log::error('[ProductDownload] B2 failed: ' . $response->status());
-                    return response()->json(['message' => 'Ошибка скачивания из B2.'], 500);
+                    Log::error('[ProductDownload] B2 failed: status=' . $response->status() . ' body=' . substr($response->body(), 0, 500));
+                    return response()->json(['message' => 'Ошибка скачивания из B2: ' . $response->status()], 500);
                 }
 
                 return response($response->body(), 200, [
@@ -160,8 +166,8 @@ class ProductController extends Controller
                     'Content-Length' => $response->header('Content-Length') ?: strlen($response->body()),
                     'Cache-Control' => 'private, no-cache',
                 ]);
-            } catch (\Exception $e) {
-                Log::error('[ProductDownload] Exception: ' . $e->getMessage());
+            } catch (\Throwable $e) {
+                Log::error('[ProductDownload] Exception: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
                 return response()->json(['message' => 'Ошибка при скачивании: ' . $e->getMessage()], 500);
             }
         }
