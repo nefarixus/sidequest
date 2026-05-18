@@ -14,7 +14,7 @@ const ORIGIN = (process.env.BEGET_ORIGIN || 'http://rxeltyi.beget.tech').replace
 
 /** Тела меньше лимита читаем в Buffer: undici/streaming duplex к HTTP часто даёт fetch failed только на POST (GET /health при этом жив). */
 const BUFFER_BODY_MAX_BYTES = Number(
-  process.env.BEGET_PROXY_BUFFER_BODY_MAX_BYTES || 512 * 1024,
+  process.env.BEGET_PROXY_BUFFER_BODY_MAX_BYTES || 5 * 1024 * 1024,
 );
 
 const HOP_BY_HOP = new Set([
