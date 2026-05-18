@@ -92,7 +92,7 @@
           <button type="submit" :disabled="questSubmitting">{{ questSubmitting?'...':'Создать' }}</button></form></div>
         <div v-if="loadingQuests" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
-          <tbody><tr v-for="q in (dailyQuests||[])" :key="q?.id"><td>{{ q.id }}</td><td class="adm-filename">{{ q.code }}</td><td>{{ q.title }}</td><td>{{ q.metric }}</td><td>{{ q.target }}</td><td>{{ q.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteQuest(q.id)">Удал.</button></td></tr></tbody>
+          <tbody><tr v-for="q in (dailyQuests||[])" :key="q?.id"><td>{{ q.id }}</td><td class="adm-filename">{{ q.code }}</td><td>{{ q.title }}</td><td>{{ q.metric }}</td><td>{{ q.target }}</td><td>{{ q.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteQuest(q.id)" :disabled="questDeleteId === q.id">{{ questDeleteId === q.id ? 'Удаление...' : 'Удал.' }}</button></td></tr></tbody>
         </table>
       </div>
 
@@ -110,7 +110,7 @@
           <button type="submit" :disabled="achievementSubmitting">{{ achievementSubmitting?'...':'Создать' }}</button></form></div>
         <div v-if="loadingAchievements" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
-          <tbody><tr v-for="a in (achievementsAdmin||[])" :key="a?.id"><td>{{ a.id }}</td><td class="adm-filename">{{ a.code }}</td><td>{{ a.title }}</td><td>{{ a.metric }}</td><td>{{ a.target }}</td><td>{{ a.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteAchievement(a.id)">Удал.</button></td></tr></tbody>
+          <tbody><tr v-for="a in (achievementsAdmin||[])" :key="a?.id"><td>{{ a.id }}</td><td class="adm-filename">{{ a.code }}</td><td>{{ a.title }}</td><td>{{ a.metric }}</td><td>{{ a.target }}</td><td>{{ a.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteAchievement(a.id)" :disabled="achievementDeleteId === a.id">{{ achievementDeleteId === a.id ? 'Удаление...' : 'Удал.' }}</button></td></tr></tbody>
         </table>
       </div>
 
@@ -333,11 +333,13 @@ const gamificationMetrics=ref<string[]>([]); const dailyQuests=ref<any[]>([]); c
 const questSubmitting=ref(false); const achievementSubmitting=ref(false)
 const questForm=ref({code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true})
 const achievementForm=ref({code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null as number|null,is_active:true})
+const questDeleteId=ref<number|null>(null); const achievementDeleteId=ref<number|null>(null)
 const loadGamificationMetrics=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics');if(r.ok)gamificationMetrics.value=await r.json()}catch{}}
 const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests');if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
 const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements');if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
 const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
 async function deleteQuest(id:number){
+  questDeleteId.value = id
   askConfirm('Удалить задание?','',async()=>{
     try {
       const r=await apiDelete(`/api/admin/daily-quests/${id}`)
@@ -351,11 +353,14 @@ async function deleteQuest(id:number){
       }
     } catch(error) {
       toast.error('Ошибка при удалении задания')
+    } finally {
+      questDeleteId.value = null
     }
   })
 }
 const submitAchievement=async()=>{achievementSubmitting.value=true;try{const p={...achievementForm.value,reward_product_id:achievementForm.value.reward_product_id||null};const r=await apiPost('/api/admin/achievements',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');achievementForm.value={code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null,is_active:true};await loadAchievementsAdmin();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{achievementSubmitting.value=false}}
 async function deleteAchievement(id:number){
+  achievementDeleteId.value = id
   askConfirm('Удалить достижение?','',async()=>{
     try {
       const r=await apiDelete(`/api/admin/achievements/${id}`)
@@ -369,6 +374,8 @@ async function deleteAchievement(id:number){
       }
     } catch(error) {
       toast.error('Ошибка при удалении достижения')
+    } finally {
+      achievementDeleteId.value = null
     }
   })
 }
@@ -405,6 +412,7 @@ const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgF
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 async function toggleNews(id:number){
+  actionNewsId.value = id
   try {
     const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData())
     if(r.ok){
@@ -416,6 +424,8 @@ async function toggleNews(id:number){
     }
   } catch(error) {
     toast.error('Ошибка при переключении новости')
+  } finally {
+    actionNewsId.value = null
   }
 }
 async function deleteNews(id:number,title:string){
