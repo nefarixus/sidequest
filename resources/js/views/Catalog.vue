@@ -235,7 +235,7 @@ onMounted(() => {
 
 .catalog-card__media img {
   width: 100%;
-  height: 160px;
+  height: 130px;
   object-fit: cover;
   display: block;
 }

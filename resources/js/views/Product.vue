@@ -397,6 +397,24 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Hero image */
+.pd-hero {
+  width: 100%;
+  max-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #0e0e0e;
+}
+.pd-hero img {
+  width: 100%;
+  max-height: 280px;
+  display: block;
+  object-fit: cover;
+  object-position: center top;
+}
+
 /* Similar products */
 .similar-section { margin-top: 48px; }
 .similar-title {
