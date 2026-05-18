@@ -137,7 +137,10 @@ class B2DownloadStorage
     public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
     {
         $auth = self::authorize();
-        if (!$auth) return '';
+        if (!$auth) {
+            Log::error('[B2] presignGet: auth failed');
+            return '';
+        }
 
         // Кодируем точно так же как при загрузке
         $encodedKey = urlencode($key);
@@ -153,14 +156,19 @@ class B2DownloadStorage
                     'validDurationInSeconds' => max(60, $ttlSeconds),
                 ]);
 
+            Log::info('[B2] presignGet: auth status=' . $response->status() . ' key=' . $key);
+
             if (!$response->ok()) {
-                Log::error('[B2] GetDownloadAuth failed: ' . $response->body());
-                // Fallback: используем API токен (может не сработать для private bucket)
+                Log::error('[B2] presignGet: GetDownloadAuth failed status=' . $response->status() . ' body=' . $response->body());
+                // Fallback: используем API токен
                 return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($auth['authorizationToken']);
             }
 
             $data = $response->json();
-            return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($data['authorizationToken']);
+            $downloadToken = $data['authorizationToken'] ?? '';
+            Log::info('[B2] presignGet: got token len=' . strlen($downloadToken));
+            
+            return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($downloadToken);
         } catch (\Exception $e) {
             Log::error('[B2] presignGet exception: ' . $e->getMessage());
             return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey;
@@ -178,7 +186,10 @@ class B2DownloadStorage
     public static function head(string $key): ?array
     {
         $auth = self::authorize();
-        if (!$auth) return null;
+        if (!$auth) {
+            Log::error('[B2] head: auth failed');
+            return null;
+        }
 
         try {
             $response = Http::withHeaders([
@@ -187,16 +198,27 @@ class B2DownloadStorage
                 ->post($auth['apiUrl'] . '/b2api/v2/b2_list_file_names', [
                     'bucketId' => '8f423bf282a929e692ed021e',
                     'prefix' => $key,
-                    'maxFileCount' => 1,
+                    'maxFileCount' => 10,
                 ]);
 
-            if (!$response->ok()) return null;
+            if (!$response->ok()) {
+                Log::error('[B2] head: list failed status=' . $response->status() . ' body=' . $response->body());
+                return null;
+            }
 
-            $files = $response->json()['files'] ?? [];
+            $data = $response->json();
+            $files = $data['files'] ?? [];
+            
+            Log::info('[B2] head: searching for key=' . $key . ' found=' . count($files) . ' files');
+            foreach ($files as $i => $file) {
+                Log::info('[B2] head: file[' . $i . '] name=' . ($file['fileName'] ?? 'null') . ' size=' . ($file['size'] ?? 'null'));
+            }
+            
             $encodedKey = urlencode($key);
             foreach ($files as $file) {
-                // Сравниваем с закодированным именем (как хранится в B2)
-                if ($file['fileName'] === $encodedKey || $file['fileName'] === $key) {
+                $fileName = $file['fileName'] ?? '';
+                if ($fileName === $encodedKey || $fileName === $key) {
+                    Log::info('[B2] head: MATCH found=' . $fileName);
                     return [
                         'ContentLength' => $file['size'] ?? 0,
                         'ContentType' => $file['contentType'] ?? 'application/octet-stream',
@@ -204,6 +226,7 @@ class B2DownloadStorage
                 }
             }
 
+            Log::warning('[B2] head: no match for key=' . $key . ' encoded=' . $encodedKey);
             return null;
         } catch (\Exception $e) {
             Log::error('[B2] Head exception: ' . $e->getMessage());
