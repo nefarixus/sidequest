@@ -76,10 +76,14 @@ async function claimDailyQuest(id) {
     const data = await res.json();
     if (res.ok) {
       toast.success(data.message || 'Награда получена');
-      invalidateGetCache('GET:/api/gamification');
+      // Мгновенно обновляем локальное состояние из ответа сервера
+      if (data.quests) {
+        state.quests = data.quests;
+      }
+      // Обновляем баланс баллов
       const auth = useAuth();
-      await auth.refreshPointsBalance();
-      await loadAll(true);
+      auth.refreshPointsBalance();
+      invalidateGetCache('GET:/api/gamification');
     } else {
       toast.error(data.message || 'Не удалось получить награду');
     }
@@ -95,10 +99,14 @@ async function claimAchievement(id) {
     const data = await res.json();
     if (res.ok) {
       toast.success(data.message || 'Награда получена');
-      invalidateGetCache('GET:/api/gamification');
+      // Мгновенно обновляем локальное состояние из ответа сервера
+      if (data.achievements) {
+        state.achievements = data.achievements;
+      }
+      // Обновляем баланс баллов
       const auth = useAuth();
-      await auth.refreshPointsBalance();
-      await loadAll(true);
+      auth.refreshPointsBalance();
+      invalidateGetCache('GET:/api/gamification');
     } else {
       toast.error(data.message || 'Не удалось получить награду');
     }
