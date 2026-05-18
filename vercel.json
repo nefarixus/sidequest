@@ -18,19 +18,24 @@
       "destination": "/api/beget?target=sanctum&path=:path*"
     },
     {
-      "source": "/password/reset/:token",
-      "destination": "/password/reset/confirm?token=:token"
+      "source": "/build/(.*)",
+      "destination": "/build/$1"
+    },
+    {
+      "source": "/styles/(.*)",
+      "destination": "/styles/$1"
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": "/images/$1"
+    },
+    {
+      "source": "/logo.ico",
+      "destination": "/logo.ico"
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html",
-      "has": [
-        {
-          "type": "header",
-          "key": "Accept",
-          "value": "text/html"
-        }
-      ]
+      "destination": "/index.html"
     }
   ],
   "headers": [

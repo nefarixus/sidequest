@@ -29,6 +29,13 @@ const routes = [
   { path: '/login', component: Login },
   { path: '/register', component: Register },
   { path: '/password/reset', component: ResetPassword },
+  { 
+    path: '/password/reset/:token', 
+    redirect: to => ({
+      path: '/password/reset/confirm',
+      query: { token: to.params.token, email: to.query.email }
+    })
+  },
   { path: '/password/reset/confirm', component: ResetPasswordConfirm },
   { path: '/checkout/:id', component: Checkout, props: true },
   { path: '/admin', component: Admin },
