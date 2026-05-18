@@ -23,7 +23,7 @@
           <input v-model="password" type="password" id="password" name="password" required class="auth-input login-input">
         </div>
 
-        <a href="#" class="forgot-password">Забыли пароль?</a>
+        <RouterLink to="/password/reset" class="forgot-password">Забыли пароль?</RouterLink>
 
         <div class="btn-group">
           <button type="submit" class="btn-login" :disabled="loading">

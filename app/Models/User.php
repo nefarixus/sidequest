@@ -26,6 +26,7 @@ class User extends Authenticatable
         'vk_id',
         'avatar',
         'bio',
+        'last_active_at',
     ];
 
     protected $hidden = [
@@ -37,6 +38,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'last_active_at' => 'datetime',
     ];
 
     /**

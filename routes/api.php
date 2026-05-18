@@ -39,6 +39,7 @@ Route::get('/health', [HealthController::class, 'show'])->withoutMiddleware($pub
 Route::get('/csrf-cookie', [CsrfCookieController::class, 'show']);
 Route::post('/login', [AuthController::class, 'login'])->withoutMiddleware($publicWithoutSession);
 Route::post('/register', [AuthController::class, 'register'])->withoutMiddleware($publicWithoutSession);
+Route::post('/password/reset', [AuthController::class, 'passwordReset'])->withoutMiddleware($publicWithoutSession);
 Route::post('/logout', [UserController::class, 'logout'])->withoutMiddleware($publicWithoutSession);
 Route::get('/auth/vk', [SocialAuthController::class, 'redirectToVk']);
 Route::get('/auth/vk/callback', [SocialAuthController::class, 'handleVkCallback']);

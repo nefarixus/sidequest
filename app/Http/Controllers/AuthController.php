@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -87,5 +88,23 @@ class AuthController extends Controller
                 'points_balance' => (int) ($user->points_balance ?? 0),
             ],
         ];
+    }
+
+    /**
+     * Отправить ссылку для восстановления пароля.
+     */
+    public function passwordReset(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:users,email',
+        ]);
+
+        $status = Password::broker()->sendResetLink(
+            $request->only('email')
+        );
+
+        return response()->json([
+            'message' => __($status),
+        ], $status === Password::RESET_LINK_SENT ? 200 : 422);
     }
 }
