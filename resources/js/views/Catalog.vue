@@ -209,46 +209,60 @@ onMounted(() => {
 
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
 }
 
 .catalog-card {
   background: #141414;
   border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   text-decoration: none;
   transition: transform 0.2s, box-shadow 0.2s;
-  display: block;
+  display: flex;
+  flex-direction: row;
+  min-height: 100px;
 }
 
 .catalog-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .catalog-card__media {
-  width: 100%;
+  width: 100px;
+  min-width: 100px;
+  height: 100px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .catalog-card__media img {
   width: 100%;
-  height: 130px;
+  height: 100%;
   object-fit: cover;
   display: block;
 }
 
 .catalog-card__body {
-  padding: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
 }
 
 .catalog-card__title {
   font-size: 15px;
   font-weight: 600;
   color: #f9fafb;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .catalog-card__price {
@@ -257,26 +271,25 @@ onMounted(() => {
   color: #fbbf24;
   border: 1px solid rgba(251, 191, 36, 0.25);
   border-radius: 999px;
-  padding: 4px 12px;
+  padding: 2px 10px;
   font-size: 12px;
   font-weight: 700;
-  margin-bottom: 8px;
+  width: fit-content;
 }
 
 .catalog-card__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 4px;
+  margin-top: 6px;
 }
 
 .catalog-card__tag {
-  padding: 4px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: white;
-  position: relative;
   animation: blinkShadow 2s infinite alternate;
 }
 
@@ -285,7 +298,18 @@ onMounted(() => {
     box-shadow: 0 0 4px 1px var(--tag-color);
   }
   100% {
-    box-shadow: 0 0 12px 4px var(--tag-color);
+    box-shadow: 0 0 10px 3px var(--tag-color);
+  }
+}
+
+@media (max-width: 640px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+  .catalog-card__media {
+    width: 80px;
+    min-width: 80px;
+    height: 80px;
   }
 }
 </style>

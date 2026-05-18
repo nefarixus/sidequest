@@ -397,22 +397,39 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Hero image */
-.pd-hero {
-  width: 100%;
-  max-height: 280px;
+/* Hero image - квадратная слева, текст справа */
+.pd-card {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  max-width: 800px;
+  margin: 0 auto;
+  background: rgba(20,20,20,0.72);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.pd-hero {
+  width: 280px;
+  min-width: 280px;
+  height: 280px;
   overflow: hidden;
   background: #0e0e0e;
+  flex-shrink: 0;
 }
 .pd-hero img {
   width: 100%;
-  max-height: 280px;
-  display: block;
+  height: 100%;
   object-fit: cover;
-  object-position: center top;
+  display: block;
+}
+.pd-divider { display: none; }
+.pd-panel {
+  flex: 1;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Similar products */
