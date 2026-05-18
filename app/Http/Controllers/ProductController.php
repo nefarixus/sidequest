@@ -46,6 +46,15 @@ class ProductController extends Controller
             });
         }
 
+        // Hide products already in user's library (works even on public routes via Bearer token)
+        $user = auth('sanctum')->user();
+        if ($user) {
+            $ownedIds = $user->products()->pluck('products.id')->all();
+            if (!empty($ownedIds)) {
+                $query->whereNotIn('id', $ownedIds);
+            }
+        }
+
         $sort = $request->get('sort');
         if ($sort === 'rating_desc') {
             $query->orderByDesc('rating')->orderBy('name');
@@ -82,7 +91,7 @@ class ProductController extends Controller
     /**
      * Get similar products for a given product.
      */
-    public function similar($id)
+    public function similar(Request $request, $id)
     {
         $product = Product::find($id);
 
@@ -90,11 +99,19 @@ class ProductController extends Controller
             return response()->json(['message' => 'Product not found.'], 404);
         }
 
-        $similar = Product::select('id', 'name', 'img', 'price', 'rating')
-            ->similar($product)
-            ->get();
+        $query = Product::select('id', 'name', 'img', 'price', 'rating')
+            ->similar($product);
 
-        return response()->json($similar);
+        // Hide products already in user's library (works even on public routes via Bearer token)
+        $user = auth('sanctum')->user();
+        if ($user) {
+            $ownedIds = $user->products()->pluck('products.id')->all();
+            if (!empty($ownedIds)) {
+                $query->whereNotIn('id', $ownedIds);
+            }
+        }
+
+        return response()->json($query->get());
     }
 
     /**

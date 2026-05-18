@@ -87,7 +87,7 @@
                     </button>
                     <RouterLink :to="`/product/${product.id}`" class="catalog-card__link">
                       <div class="catalog-card__media">
-                        <img :src="imgSrc(product.img)" :alt="product.name">
+                        <img :src="imgSrc(product.img)" :alt="product.name" loading="lazy">
                       </div>
                       <div class="catalog-card__divider"></div>
                       <div class="catalog-card__body">

@@ -54,7 +54,7 @@
         class="search-card"
       >
         <div class="search-card__media">
-          <img :src="imgSrc(product.img)" :alt="product.name" @error="onImgError">
+          <img :src="imgSrc(product.img)" :alt="product.name" @error="onImgError" loading="lazy">
         </div>
         <div class="search-card__body">
           <h3 class="search-card__title">{{ product.name }}</h3>

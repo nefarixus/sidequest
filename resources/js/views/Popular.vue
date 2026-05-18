@@ -10,7 +10,7 @@
 
     <section v-else class="pop-grid">
       <RouterLink v-for="p in products" :key="p.id" :to="`/product/${p.id}`" class="pop-card">
-        <img :src="imgSrc(p.img)" :alt="p.name" class="pop-card__img" @error="onImgError">
+        <img :src="imgSrc(p.img)" :alt="p.name" class="pop-card__img" @error="onImgError" loading="lazy">
         <div class="pop-card__body">
           <h3>{{ p.name }}</h3>
           <div class="pop-meta">

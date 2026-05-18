@@ -11,7 +11,7 @@
 
     <article v-else-if="product" class="pd-card">
       <div class="pd-hero">
-        <img :src="imgSrc(product.img)" :alt="product.name">
+        <img :src="imgSrc(product.img)" :alt="product.name" loading="eager">
       </div>
       <div class="pd-divider"></div>
       <div class="pd-panel">
@@ -159,7 +159,7 @@
             :to="`/product/${sp.id}`"
             class="similar-card"
           >
-            <img :src="imgSrc(sp.img)" :alt="sp.name" class="similar-card__img">
+            <img :src="imgSrc(sp.img)" :alt="sp.name" class="similar-card__img" loading="lazy">
             <div class="similar-card__body">
               <h3 class="similar-card__name">{{ sp.name }}</h3>
               <span class="similar-card__price">{{ formatPointsNum(sp.price) }} баллов</span>
@@ -392,6 +392,10 @@ watch(() => route.params.id, () => {
 });
 
 onMounted(() => {
+  // Prefetch API для ускорения загрузки
+  if (isLoggedIn.value) {
+    apiGet('/api/user/library');
+  }
   loadAll();
 });
 </script>
@@ -411,21 +415,26 @@ onMounted(() => {
   overflow: hidden;
 }
 .pd-hero {
-  width: 280px;
-  min-width: 280px;
-  height: 280px;
+  width: 340px;
+  min-width: 340px;
+  height: 340px;
   overflow: hidden;
-  background: #0e0e0e;
+  background: linear-gradient(135deg, #0e0e0e 0%, #1a1a2e 100%);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 16px 0 0 16px;
 }
 .pd-hero img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
+  transition: transform 0.4s ease;
+}
+.pd-card:hover .pd-hero img {
+  transform: scale(1.03);
 }
 .pd-divider { display: none; }
 .pd-panel {

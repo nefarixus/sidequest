@@ -14,7 +14,7 @@
 
       <div class="checkout-card">
         <div class="checkout-card__media">
-          <img :src="imgSrc(product.img)" :alt="product.name" style="object-fit: cover; width: 100%; height: 220px;">
+          <img :src="imgSrc(product.img)" :alt="product.name" loading="eager">
         </div>
         <div class="checkout-card__divider"></div>
         <div class="checkout-card__body">
@@ -130,6 +130,11 @@ onMounted(async () => {
   await fetchProduct();
   loading.value = false;
 });
+
+// Prefetch library data while user is viewing checkout
+if (isLoggedIn.value) {
+  apiGet('/api/user/library');
+}
 </script>
 
 <style scoped>
@@ -158,18 +163,20 @@ onMounted(async () => {
 
 .checkout-card__media {
   width: 100%;
-  height: 280px;
-  background: #1a1a1a;
+  height: 200px;
+  background: linear-gradient(135deg, #0e0e0e 0%, #1a1a2e 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  border-radius: 18px 18px 0 0;
 }
 
 .checkout-card__media img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  display: block;
 }
 
 .checkout-card__divider {

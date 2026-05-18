@@ -48,7 +48,7 @@
         class="catalog-card"
       >
         <div class="catalog-card__media">
-          <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError">
+          <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError" loading="lazy">
         </div>
         <div class="catalog-card__body">
           <h3 class="catalog-card__title">{{ p.name }}</h3>
