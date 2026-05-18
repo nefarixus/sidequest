@@ -97,6 +97,7 @@ class ProductController extends Controller
 
     /**
      * Download game installer — only for users who own the product in library.
+     * Полностью проксирует файл через Laravel (без presign URL на B2).
      */
     public function download(Request $request, int $id)
     {
@@ -131,16 +132,36 @@ class ProductController extends Controller
             if (! B2DownloadStorage::head($key)) {
                 return response()->json(['message' => 'Файл не найден в хранилище.'], 404);
             }
-            $filename = $product->download_name ?: ($product->name . '.zip');
-            $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.zip';
-            
-            // Используем route helper для генерации URL прокси-маршрута
-            $proxyUrl = route('b2-download', ['key' => $key]);
+            $filename = $product->download_name ?: ($product->name . '.exe');
+            $filename = preg_replace('/[^\w\.\-()\s]/u', '_', $filename) ?: 'game-installer.exe';
 
-            return response()->json([
-                'url'         => $proxyUrl,
-                'filename'    => $filename,
-            ]);
+            // Проксируем файл через Laravel вместо presign URL
+            try {
+                $auth = B2DownloadStorage::authorize();
+                if (!$auth) {
+                    return response()->json(['message' => 'Ошибка авторизации B2.'], 500);
+                }
+
+                $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key);
+                $response = Http::withHeaders([
+                    'Authorization' => $auth['authorizationToken'],
+                ])->timeout(300)->get($downloadUrl);
+
+                if (!$response->ok()) {
+                    Log::error('[ProductDownload] B2 failed: ' . $response->status());
+                    return response()->json(['message' => 'Ошибка скачивания из B2.'], 500);
+                }
+
+                return response($response->body(), 200, [
+                    'Content-Type' => $response->header('Content-Type') ?: 'application/octet-stream',
+                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                    'Content-Length' => $response->header('Content-Length') ?: strlen($response->body()),
+                    'Cache-Control' => 'private, no-cache',
+                ]);
+            } catch (\Exception $e) {
+                Log::error('[ProductDownload] Exception: ' . $e->getMessage());
+                return response()->json(['message' => 'Ошибка при скачивании: ' . $e->getMessage()], 500);
+            }
         }
 
         $blob = ImageStorage::resolveBlob($product->download_file);
