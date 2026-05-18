@@ -142,11 +142,26 @@ const saveProfile = async () => {
   } finally { savingProfile.value = false; }
 };
 
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
 const onAvatarChange = async (e: Event) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
 
+  // Фронт-валидация перед отправкой
+  if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+    toast.error('Допустимые форматы: jpg, jpeg, png, webp, gif.');
+    input.value = '';
+    return;
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    toast.error('Максимальный размер аватара — 5 МБ.');
+    input.value = '';
+    return;
+  }
+  
   const fd = new FormData();
   fd.append('avatar', file);
   try {
@@ -160,6 +175,7 @@ const onAvatarChange = async (e: Event) => {
       toast.error(err.message || 'Не удалось загрузить аватар.');
     }
   } catch { toast.error('Ошибка при загрузке аватара.'); }
+  finally { input.value = ''; }
 };
 
 const formatPoints = (p: number) =>

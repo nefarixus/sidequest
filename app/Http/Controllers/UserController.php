@@ -126,12 +126,12 @@ class UserController extends Controller
         $user = $request->user();
 
         $request->validate([
-            'avatar' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+            'avatar' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ], [
             'avatar.required' => 'Выберите изображение.',
             'avatar.image'    => 'Файл должен быть изображением.',
             'avatar.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
-            'avatar.max'      => 'Максимальный размер аватара — 2 МБ.',
+            'avatar.max'      => 'Максимальный размер аватара — 5 МБ.',
         ]);
 
         $ref = ImageStorage::storeFromUpload($request->file('avatar'));
