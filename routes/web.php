@@ -17,6 +17,16 @@ use Laravel\Sanctum\Http\Controllers\CsrfCookieController;
 // До catch-all: иначе на Beget /sanctum/csrf-cookie → view('app') → 500
 Route::get('/sanctum/csrf-cookie', [CsrfCookieController::class, 'show']);
 
+// Именованный маршрут для Laravel Password Reset (требуется для Password::broker())
+Route::get('/password/reset/{token}', function ($token) {
+    $email = request()->query('email', '');
+    $url = config('app.frontend_url') . '/password/reset/confirm?token=' . $token;
+    if ($email) {
+        $url .= '&email=' . urlencode($email);
+    }
+    return redirect()->away($url);
+})->name('password.reset');
+
 // Admin routes for filters
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/filters', [App\Http\Controllers\Admin\FilterController::class, 'index'])->name('admin.filters.index');

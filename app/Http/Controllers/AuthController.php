@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
@@ -120,7 +121,29 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email|exists:users,email',
             'password' => 'required|min:6|confirmed',
+            'token' => 'required|string',
         ]);
+
+        // Проверяем токен в таблице password_reset_tokens
+        $resetToken = DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->where('token', $request->token)
+            ->first();
+
+        if (!$resetToken) {
+            return response()->json([
+                'message' => 'Неверный или устаревший токен.',
+            ], 422);
+        }
+
+        // Проверяем что токен не истёк (2 часа)
+        $tokenAge = strtotime($resetToken->created_at);
+        if (time() - $tokenAge > 7200) {
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            return response()->json([
+                'message' => 'Срок действия токена истёк.',
+            ], 422);
+        }
 
         $user = User::where('email', $request->email)->first();
 
@@ -134,7 +157,10 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
         ])->save();
 
-        \Log::info('Password reset directly for user: ' . $user->id);
+        // Удаляем использованный токен
+        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+        \Log::info('Password reset for user: ' . $user->id . ' email: ' . $request->email);
 
         return response()->json([
             'message' => 'Пароль успешно изменён.',

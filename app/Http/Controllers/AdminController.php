@@ -63,20 +63,20 @@ class AdminController extends Controller
 
     /**
      * Заглушка: presigned-загрузка больше не используется.
-     * Фронт должен отправлять файл напрямую через /admin/products/upload-installer.
      */
     public function presignProductDownload(Request $request)
     {
         $this->requireAdmin($request);
         return response()->json([
-            'message' => 'Presigned-загрузка отключена. Используйте прямую загрузку файла.',
+            'message' => 'Используйте прямую загрузку файла на сервер.',
             'use_direct_upload' => true,
         ], 410);
     }
 
     /**
      * Загрузить установщик на локальный диск (storage/app/downloads).
-     * Принимает файл через multipart/form-data, возвращает ключ для сохранения в БД.
+     * Вызывается напрямую с фронта на Beget (минуя Vercel), чтобы обойти лимит 4.5MB.
+     * Возвращает ключ для сохранения в БД через storeProduct.
      */
     public function uploadInstallerToB2(Request $request)
     {
@@ -127,7 +127,8 @@ class AdminController extends Controller
             'tag_ids'          => 'nullable|array',
             'tag_ids.*'        => 'exists:tags,id',
             'img_file'         => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
-            'download_file'    => 'required|file|mimes:exe,zip,rar,7z|max:524288000',
+            'download_file'    => 'nullable|file|mimes:exe,zip,rar,7z|max:524288000',
+            'download_b2_key'  => 'nullable|string|max:384',
             'download_name'    => 'nullable|string|max:255',
         ], [
             'name.required'     => 'Укажите название товара.',
@@ -138,10 +139,18 @@ class AdminController extends Controller
             'img_file.image'    => 'Файл должен быть изображением.',
             'img_file.mimes'    => 'Допустимые форматы: jpg, jpeg, png, webp, gif.',
             'img_file.max'      => 'Максимальный размер файла — 5 МБ.',
-            'download_file.required' => 'Выберите файл установщика.',
             'download_file.mimes' => 'Установщик: exe, zip, rar или 7z.',
             'download_file.max' => 'Максимальный размер файла — 500 МБ.',
         ]);
+
+        $hasLocalFile = $request->hasFile('download_file');
+        $hasB2Key = $request->filled('download_b2_key');
+
+        if (!$hasLocalFile && !$hasB2Key) {
+            throw ValidationException::withMessages([
+                'download_file' => ['Выберите файл установщика или загрузите его заранее.'],
+            ]);
+        }
 
         $downloadRef  = null;
         $downloadName = null;
@@ -170,6 +179,15 @@ class AdminController extends Controller
 
             $downloadRef  = 'local:' . $key;
             $downloadName = $originalName;
+        } elseif ($request->filled('download_b2_key')) {
+            $key = $request->input('download_b2_key');
+            $fullRef = 'local:' . $key;
+            if (strlen($fullRef) > 500) {
+                $fullRef = substr($fullRef, 0, 500);
+            }
+            $downloadRef  = $fullRef;
+            $downloadName = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
+            Log::info('[Admin] Product with pre-uploaded key: ' . $key);
         }
 
         try {

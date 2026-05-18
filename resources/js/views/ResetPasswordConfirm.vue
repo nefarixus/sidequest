@@ -9,7 +9,7 @@
 
     <form v-else @submit.prevent="resetPassword" class="reset-form">
       <label>Email</label>
-      <input v-model="email" type="email" required placeholder="example@mail.ru" :readonly="!!route.query.email" :style="route.query.email ? 'opacity:0.7;cursor:not-allowed' : ''">
+      <input v-model="email" type="email" required placeholder="example@mail.ru" :readonly="hasEmailFromQuery" :style="hasEmailFromQuery ? 'opacity:0.7;cursor:not-allowed' : ''">
 
       <label>Новый пароль</label>
       <input v-model="password" type="password" required minlength="6" placeholder="Минимум 6 символов">
@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { apiPost } from '../utils/api';
 import { useToast } from '../stores/toast';
@@ -46,12 +46,15 @@ const submitting = ref(false);
 const success = ref(false);
 const error = ref('');
 
+const hasEmailFromQuery = computed(() => !!route.query.email);
+
 onMounted(() => {
   // Читаем токен и email из URL query параметров
   const queryToken = route.query.token as string;
   const queryEmail = route.query.email as string;
   if (queryToken) token.value = queryToken;
   if (queryEmail) email.value = decodeURIComponent(queryEmail);
+  console.log('[ResetPassword] token:', token.value, 'email:', email.value);
 });
 
 const resetPassword = async () => {
