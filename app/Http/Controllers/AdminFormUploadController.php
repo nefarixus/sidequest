@@ -36,7 +36,7 @@ button:hover{background:#22c55e}
 <h2>📤 Загрузка установщика</h2>
 <p class="info">Выбери установщик игры и нажми «Загрузить»</p>
 <p class="info">Допустимые форматы: .exe, .zip, .rar, .7z (до 500 MB)</p>
-<form method="POST" action="' . url('/api/admin/form-upload') . '" enctype="multipart/form-data">
+<form method="POST" action="http://rxeltyi.beget.tech/api/admin/form-upload" enctype="multipart/form-data">
 <input type="file" name="file" accept=".exe,.zip,.rar,.7z" required>
 <button type="submit" onclick="this.disabled=true;document.querySelector(\'.loading\').classList.add(\'active\');this.form.submit()">Загрузить в B2</button>
 <div class="loading">⏳ Файл загружается... Не закрывай страницу</div>
