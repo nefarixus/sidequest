@@ -417,14 +417,6 @@ onMounted(() => {
   overflow: hidden;
   background: #0e0e0e;
   flex-shrink: 0;
-}
-.pd-hero {
-  width: 280px;
-  min-width: 280px;
-  height: 280px;
-  overflow: hidden;
-  background: #0e0e0e;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
