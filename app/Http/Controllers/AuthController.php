@@ -99,10 +99,44 @@ class AuthController extends Controller
             'email' => 'required|email|exists:users,email',
         ]);
 
-        // Временное решение: просто возвращаем success
-        // Реальную отправку email нужно настроить через .env MAIL_*
+        $status = Password::broker()->sendResetLink(
+            $request->only('email')
+        );
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return response()->json([
+                'message' => 'Ссылка для восстановления пароля отправлена на ваш email.',
+            ], 200);
+        }
+
         return response()->json([
-            'message' => 'Если аккаунт с этим email существует, на него отправлена ссылка для восстановления.',
+            'message' => 'Не удалось отправить ссылку для восстановления.',
+        ], 422);
+    }
+    
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:users,email',
+            'password' => 'required|min:6|confirmed',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json([
+                'message' => 'Пользователь не найден.',
+            ], 404);
+        }
+
+        $user->forceFill([
+            'password' => Hash::make($request->password),
+        ])->save();
+
+        \Log::info('Password reset directly for user: ' . $user->id);
+
+        return response()->json([
+            'message' => 'Пароль успешно изменён.',
         ], 200);
     }
 }
