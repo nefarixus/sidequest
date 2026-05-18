@@ -2,10 +2,12 @@ import {
   isCircuitOpen,
   recordUpstreamFailure,
   recordUpstreamSuccess,
+  startCircuitProbe,
 } from './apiCircuit';
+import { apiUrl } from './apiBase';
 import { loadPersistedResponse, persistResponse } from './apiPersistCache';
 
-const MAX_CONCURRENT = 1;
+const MAX_CONCURRENT = 3;
 let active = 0;
 const waitQueue = [];
 
@@ -51,15 +53,12 @@ export function dedupeGet(key, factory, ttlMs = 20000) {
     return Promise.resolve(mem.response.clone());
   }
 
+  // Если circuit открыт — пробуем fallback (кеш), затем всё равно пробуем запрос
   if (isCircuitOpen()) {
     const fallback = getFallbackResponse(key);
     if (fallback) return Promise.resolve(fallback);
-    return Promise.resolve(
-      new Response(JSON.stringify({ message: 'API временно недоступен' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    );
+    // Запускаем probe в фоне, но не блокируем — пробуем запрос
+    startCircuitProbe(apiUrl);
   }
 
   const p = factory()
@@ -81,6 +80,12 @@ export function dedupeGet(key, factory, ttlMs = 20000) {
       }
 
       return response;
+    })
+    .catch((err) => {
+      recordUpstreamFailure();
+      const fallback = getFallbackResponse(key);
+      if (fallback) return fallback;
+      throw err;
     })
     .finally(() => inflightGet.delete(key));
 

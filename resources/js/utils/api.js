@@ -4,6 +4,7 @@ import {
   recordUpstreamFailure,
   recordUpstreamSuccess,
   resetCircuit,
+  startCircuitProbe,
 } from './apiCircuit';
 import { dedupeGet, enqueueApi, invalidateGetCache } from './apiQueue';
 import { getBearerToken } from './authToken';
@@ -37,18 +38,40 @@ function getCsrfTokenFromMeta() {
   return meta ? meta.getAttribute('content') : null;
 }
 
-/** Один запрос, без retry на 502 — иначе лавина в консоли */
-async function fetchOnce(url, init) {
+const FETCH_TIMEOUT_MS = 12000;
+
+function fetchWithTimeout(url, init) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timeout));
+}
+
+/** Один запрос с retry для GET при 502/503 */
+async function fetchOnce(url, init, attempt = 0) {
   try {
-    const response = await fetch(url, init);
+    const response = await fetchWithTimeout(url, init);
     if (response.status === 502 || response.status === 503) {
       recordUpstreamFailure();
+      startCircuitProbe(apiUrl);
+      // GET-запросы безопасны — retry с backoff
+      const isGet = !init.method || init.method === 'GET';
+      if (isGet && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+        return fetchOnce(url, init, attempt + 1);
+      }
     } else if (response.ok) {
       recordUpstreamSuccess();
     }
     return response;
   } catch (err) {
     recordUpstreamFailure();
+    startCircuitProbe(apiUrl);
+    // GET-запросы — retry с backoff
+    const isGet = !init.method || init.method === 'GET';
+    if (isGet && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      return fetchOnce(url, init, attempt + 1);
+    }
     throw err;
   }
 }
@@ -138,7 +161,11 @@ async function ensureCsrfToken() {
 
 async function fetchWithCsrfRetry(url, init, retried = false) {
   const path = url.replace(/\?.*$/, '');
-  if (isCircuitOpen() && !AUTH_PATH.test(path)) {
+  const isGet = !init.method || init.method === 'GET';
+
+  // Circuit breaker блокирует только mutating запросы (POST/PUT/DELETE).
+  // GET-запросы безопасны для повторения — пускаем их всегда.
+  if (!isGet && isCircuitOpen() && !AUTH_PATH.test(path)) {
     return new Response(JSON.stringify({ message: 'API временно недоступен' }), {
       status: 503,
       headers: { 'Content-Type': 'application/json' },
@@ -215,17 +242,24 @@ async function authPost(url, data, attempt = 0) {
   return response;
 }
 
-export async function apiPost(url, data = {}) {
+export async function apiPost(url, data = {}, attempt = 0) {
   const path = url.replace(/\?.*$/, '');
   if (AUTH_PATH.test(path)) {
     return authPost(url, data);
   }
 
-  return fetchWithCsrfRetry(url, {
+  const response = await fetchWithCsrfRetry(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
+
+  if ((response.status === 502 || response.status === 503) && attempt < 2) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    return apiPost(url, data, attempt + 1);
+  }
+
+  return response;
 }
 
 /**
@@ -306,29 +340,38 @@ function resolveMultipartPostUrl(pathOrUrl, formData) {
 
 export async function apiPostForm(url, formData) {
   const target = resolveMultipartPostUrl(url, formData);
-  const useProxy = !target.startsWith('http');
-  return fetchWithCsrfRetry(useProxy ? target : url, {
+  return fetchWithCsrfRetry(target, {
     method: 'POST',
     headers: buildHeaders(),
     body: formData,
-  }, false, useProxy);
+  });
 }
 
-export async function apiDelete(url) {
+export async function apiDelete(url, attempt = 0) {
   const useCookies = !getBearerToken();
-  return fetchWithCsrfRetry(url, {
+  const response = await fetchWithCsrfRetry(url, {
     method: 'DELETE',
     headers: buildHeaders(),
     credentials: useCookies ? 'include' : 'same-origin',
   });
+  if ((response.status === 502 || response.status === 503) && attempt < 2) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    return apiDelete(url, attempt + 1);
+  }
+  return response;
 }
 
-export async function apiPut(url, data = {}) {
-  return fetchWithCsrfRetry(url, {
+export async function apiPut(url, data = {}, attempt = 0) {
+  const response = await fetchWithCsrfRetry(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
+  if ((response.status === 502 || response.status === 503) && attempt < 2) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    return apiPut(url, data, attempt + 1);
+  }
+  return response;
 }
 
 export async function apiDownload(url) {

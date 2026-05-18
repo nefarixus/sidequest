@@ -1,6 +1,9 @@
 const CB_KEY = 'api_circuit_open_until';
-/** После 502 — пауза, чтобы не спамить Beget и консоль */
-const COOLDOWN_MS = 90000;
+/** После 502/503 — короткая пауза, но сервер быстро восстанавливается */
+const COOLDOWN_MS = 6000;
+const PROBE_INTERVAL_MS = 3000;
+let probeTimer = null;
+let probeInFlight = false;
 
 export function isCircuitOpen() {
   try {
@@ -24,6 +27,10 @@ export function recordUpstreamFailure() {
 export function recordUpstreamSuccess() {
   try {
     sessionStorage.removeItem(CB_KEY);
+    if (probeTimer) {
+      clearTimeout(probeTimer);
+      probeTimer = null;
+    }
   } catch {
     // ignore
   }
@@ -42,7 +49,46 @@ export function circuitCooldownRemainingMs() {
 export function resetCircuit() {
   try {
     sessionStorage.removeItem(CB_KEY);
+    if (probeTimer) {
+      clearTimeout(probeTimer);
+      probeTimer = null;
+    }
   } catch {
     // ignore
   }
+}
+
+/**
+ * Пробует lightweight health-check.
+ * При успехе — сбрасывает circuit breaker.
+ */
+export async function probeCircuit(apiUrlFn) {
+  if (!isCircuitOpen() || probeInFlight) return;
+  probeInFlight = true;
+  try {
+    const res = await fetch(apiUrlFn('/api/products/count'), {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      recordUpstreamSuccess();
+    }
+  } catch {
+    // still down
+  } finally {
+    probeInFlight = false;
+  }
+}
+
+/** Запускает периодический probe пока circuit открыт */
+export function startCircuitProbe(apiUrlFn) {
+  if (probeTimer) clearTimeout(probeTimer);
+  if (!isCircuitOpen()) return;
+  probeTimer = setTimeout(() => {
+    probeTimer = null;
+    probeCircuit(apiUrlFn).then(() => {
+      if (isCircuitOpen()) startCircuitProbe(apiUrlFn);
+    });
+  }, PROBE_INTERVAL_MS);
 }
