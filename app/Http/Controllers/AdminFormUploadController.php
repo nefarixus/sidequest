@@ -10,15 +10,13 @@ use Illuminate\Support\Facades\Log;
 class AdminFormUploadController extends Controller
 {
     /**
-     * Принимает файл через HTML-форму (обходит Mixed Content блокировку).
-     * После загрузки редиректит обратно на Vercel с ключом B2 в URL.
+     * Показывает HTML-форму для ручной загрузки
      */
-
     public function showForm()
     {
         $frontendUrl = env('FRONTEND_URL', 'https://sidequest-xi-seven.vercel.app');
         echo '<!DOCTYPE html>
-<html><head><title>Загрузка файла в B2</title>
+<html><head><title>Загрузка в B2</title>
 <meta charset="utf-8">
 <style>
 body{background:#111;color:#fff;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}
@@ -27,33 +25,37 @@ h2{color:#4ade80}
 input[type=file]{display:block;margin:20px auto;color:#fff}
 button{background:#4ade80;color:#111;border:none;padding:12px 30px;border-radius:30px;font-size:16px;font-weight:bold;cursor:pointer}
 button:hover{background:#22c55e}
-.status{color:#9ca3af;margin-top:12px;font-size:13px}
 </style>
 </head><body>
 <div class="card">
 <h2>📤 Загрузка установщика</h2>
 <p style="color:#9ca3af">Файл будет загружен в Backblaze B2</p>
-<form method="POST" action="' . url('/api/admin/form-upload') . '" enctype="multipart/form-data">
+<form method="POST" action="' . url('/api/admin/form-upload') . '" enctype="multipart/form-data" target="_blank">
 <input type="file" name="file" accept=".exe,.zip,.rar,.7z" required>
-<input type="hidden" name="redirect_url" value="' . htmlspecialchars($frontendUrl) . '">
 <button type="submit">Загрузить</button>
 </form>
-<p class="status">Размер файла до 500 MB</p>
 </div>
 </body></html>';
         exit;
     }
 
+    /**
+     * Принимает файл через HTML-форму (обходит Mixed Content + CORS).
+     * Загружает файл в B2 через сервер, затем редиректит на Vercel callback
+     * (HTTPS страница, которая может отправлять postMessage).
+     */
     public function uploadForm(Request $request)
     {
+        $frontendUrl = env('FRONTEND_URL', 'https://sidequest-xi-seven.vercel.app');
+        
         if (! B2DownloadStorage::isEnabled()) {
-            echo '<html><body><script>alert("B2 не настроен"); window.close();</script></body></html>';
-            return;
+            header('Location: ' . $frontendUrl . '/api/b2-callback?error=' . urlencode('B2 не настроен'));
+            exit;
         }
 
         if (!$request->hasFile('file')) {
-            echo '<html><body><script>alert("Файл не выбран"); window.close();</script></body></html>';
-            return;
+            header('Location: ' . $frontendUrl . '/api/b2-callback?error=' . urlencode('Файл не выбран'));
+            exit;
         }
 
         $file = $request->file('file');
@@ -61,13 +63,13 @@ button:hover{background:#22c55e}
         // Валидация
         $ext = strtolower($file->getClientOriginalExtension());
         if (!in_array($ext, ['exe', 'zip', 'rar', '7z'], true)) {
-            echo '<html><body><script>alert("Недопустимый формат"); window.close();</script></body></html>';
-            return;
+            header('Location: ' . $frontendUrl . '/api/b2-callback?error=' . urlencode('Недопустимый формат'));
+            exit;
         }
         
         if ($file->getSize() > 524288000) {
-            echo '<html><body><script>alert("Файл слишком большой (макс 500MB)"); window.close();</script></body></html>';
-            return;
+            header('Location: ' . $frontendUrl . '/api/b2-callback?error=' . urlencode('Файл слишком большой (макс 500MB)'));
+            exit;
         }
 
         $originalName = $file->getClientOriginalName();
@@ -84,17 +86,18 @@ button:hover{background:#22c55e}
 
         $uploaded = B2DownloadStorage::upload($key, $file->getPathname(), $mime);
         if (!$uploaded) {
-            echo '<html><body><script>alert("Ошибка загрузки в B2"); window.close();</script></body></html>';
-            return;
+            header('Location: ' . $frontendUrl . '/api/b2-callback?error=' . urlencode('Ошибка загрузки в B2'));
+            exit;
         }
 
         Log::info('[FormUpload] Uploaded: key=' . $key . ' name=' . $originalName);
 
-        $frontendUrl = env('FRONTEND_URL', 'https://sidequest-xi-seven.vercel.app');
-        $redirectUrl = rtrim($frontendUrl, '/') . '/admin?b2_key=' . urlencode($key) . '&b2_name=' . urlencode($originalName);
-
-        // Перенаправляем обратно на Vercel с ключом
-        header('Location: ' . $redirectUrl);
+        // Редиректим на Vercel callback (HTTPS → может отправлять postMessage)
+        $callbackUrl = rtrim($frontendUrl, '/')
+            . '/api/b2-callback?b2_key=' . urlencode($key)
+            . '&b2_name=' . urlencode($originalName);
+        
+        header('Location: ' . $callbackUrl);
         exit;
     }
 }

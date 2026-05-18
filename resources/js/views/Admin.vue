@@ -2,14 +2,15 @@
   <main class="adm-page">
     <div class="adm-wrap">
     <Modal v-model="confirmModal.show" type="confirm" :title="confirmModal.title" :message="confirmModal.message" confirm-text="Да, удалить" cancel-text="Отмена" :show-cancel="true" :close-on-overlay="false" @confirm="confirmModal.onConfirm" />
-    <div v-if="!isAdmin" class="adm-forbidden"><p>Доступ запрещён.</p></div>
+    <div v-if="!isAdmin" class="adm-forbidden"><p>Доступ запрещён. Эта страница только для администраторов.</p></div>
     <template v-else>
       <h1>Панель администратора</h1>
       <div class="adm-tabs">
         <button v-for="tab in tabs" :key="tab.key" class="adm-tab" :class="{ 'adm-tab--active': activeTab === tab.key }" @click="switchTab(tab.key)">{{ tab.label }}</button>
       </div>
+      <!-- ======================== TAB: PRODUCTS ======================== -->
       <div v-if="activeTab === 'products'">
-        <p class="adm-subtitle">Добавление товаров.</p>
+        <p class="adm-subtitle">Добавление товаров в каталог.</p>
         <div class="adm-form">
           <h2>Новый товар</h2>
           <form @submit.prevent="submitProduct">
@@ -28,35 +29,35 @@
             <select id="adm-tags" v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;">
               <option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option>
             </select>
-            <label>Установщик (.exe,.zip,.rar,.7z)</label>
-            <p class="adm-hint" style="font-size:13px;opacity:.85;margin:4px 0 8px;">
-              Файл загружается <strong>напрямую из браузера в Backblaze B2</strong> через защищённое HTTPS-соединение.
-            </p>
-            <input id="adm-download" type="file" accept=".exe,.zip,.rar,.7z" @change="onDownloadFileChange">
-            <div v-if="uploadProgress !== null" style="margin-top:8px;">
-              <div style="background:#333;border-radius:10px;height:20px;overflow:hidden;">
-                <div style="background:#4ade80;height:100%;transition:width .3s;border-radius:10px;" :style="{width: uploadProgress + '%'}"></div>
-              </div>
-              <span style="color:#9ca3af;font-size:13px;">{{ uploadProgress }}%</span>
-            </div>
-            <div v-if="b2UploadedKey" style="margin-top:8px;">
-              <span style="color:#4ade80;font-size:13px;">✅ Файл загружен в B2</span>
-            </div>
-            <div v-if="b2UploadStatus" style="margin-top:8px;">
-              <span style="color:#fbbf24;font-size:13px;">⏳ {{ b2UploadStatus }}</span>
-            </div>
             <label for="adm-img">Обложка (изображение)</label>
             <input id="adm-img" type="file" accept="image/*" required @change="onFileChange">
-            <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt="Превью"></div>
+            <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt="Превью обложки"></div>
+            
+            <label>Установщик (.exe,.zip,.rar,.7z)</label>
+            <p class="adm-hint" style="font-size:13px;opacity:.85;margin:4px 0 8px;">
+              Сначала выбери файл, затем нажми <strong>"📤 Загрузить через новую вкладку"</strong> →<br>
+              Откроется страница на сервере → выбери там тот же файл → нажми "Загрузить" →<br>
+              После загрузки вкладка покажет ✅ и её можно закрыть. Ключ B2 подставится автоматически.
+            </p>
+            <input id="adm-download" type="file" accept=".exe,.zip,.rar,.7z" @change="onDownloadFileChange">
+            
+            <div class="adm-upload-actions" v-if="downloadFile || b2UploadedKey">
+              <button v-if="!b2UploadedKey && downloadFile" type="button" class="adm-btn adm-btn-upload" @click="openUploadTab">
+                📤 Загрузить через новую вкладку ({{ (downloadFile.size / 1024 / 1024).toFixed(1) }} MB)
+              </button>
+              <span v-if="b2UploadedKey" class="adm-b2-ok">✅ Файл загружен в Backblaze B2</span>
+              <span v-if="b2UploadError" class="adm-b2-err">❌ {{ b2UploadError }}</span>
+            </div>
+            
             <button type="submit" :disabled="submitting">
               {{ submitting ? 'Добавление...' : 'Добавить в каталог' }}
             </button>
           </form>
         </div>
         <div class="adm-filters">
-          <input v-model="productFilter.search" type="text" placeholder="Поиск..." class="adm-filter-input" @input="loadProducts">
-          <select v-model="productFilter.status" class="adm-filter-select" @change="loadProducts"><option value="">Все</option><option value="active">Активные</option><option value="deleted">Удалённые</option></select>
-          <select v-model="productFilter.sort" class="adm-filter-select" @change="loadProducts"><option value="id_desc">По умолчанию</option><option value="name_asc">А-Я</option><option value="name_desc">Я-А</option><option value="price_asc">Цена ↑</option><option value="price_desc">Цена ↓</option><option value="rating_desc">Рейтинг ↓</option></select>
+          <input v-model="productFilter.search" type="text" placeholder="Поиск по названию..." class="adm-filter-input" @input="loadProducts">
+          <select v-model="productFilter.status" class="adm-filter-select" @change="loadProducts"><option value="">Все статусы</option><option value="active">Активные</option><option value="deleted">Удалённые</option></select>
+          <select v-model="productFilter.sort" class="adm-filter-select" @change="loadProducts"><option value="id_desc">По умолчанию</option><option value="name_asc">А-Я</option><option value="name_desc">Я-А</option><option value="price_asc">Цена ↑</option><option value="price_desc">Цена ↓</option></select>
         </div>
         <div class="adm-table-header"><h2>Товары</h2><span class="adm-count">{{ activeProducts.length }} активных · {{ deletedProducts.length }} удалённых</span></div>
         <div v-if="loadingProducts" class="adm-loading">Загрузка...</div>
@@ -76,12 +77,13 @@
           </tbody>
         </table>
       </div>
+      <!-- ======================== TAB: USERS ======================== -->
       <div v-if="activeTab === 'users'">
         <p class="adm-subtitle">Управление пользователями.</p>
         <div class="adm-filters">
           <input v-model="userFilter.search" type="text" placeholder="Поиск..." class="adm-filter-input" @input="loadUsers">
           <select v-model="userFilter.role" class="adm-filter-select" @change="loadUsers"><option value="">Все</option><option value="user">Пользователь</option><option value="admin">Админ</option></select>
-          <select v-model="userFilter.sort" class="adm-filter-select" @change="loadUsers"><option value="id_desc">По умолчанию</option><option value="login_asc">Логин А-Я</option><option value="login_desc">Логин Я-А</option><option value="date_asc">Дата ↑</option></select>
+          <select v-model="userFilter.sort" class="adm-filter-select" @change="loadUsers"><option value="id_desc">По умолчанию</option><option value="login_asc">А-Я</option><option value="login_desc">Я-А</option><option value="date_asc">Дата ↑</option></select>
         </div>
         <div v-if="loadingUsers" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table">
@@ -96,12 +98,13 @@
           </tbody>
         </table>
       </div>
+      <!-- ======================== TAB: REVIEWS ======================== -->
       <div v-if="activeTab === 'reviews'">
         <p class="adm-subtitle">Модерация отзывов.</p>
         <div class="adm-filters">
           <input v-model="reviewFilter.search" type="text" placeholder="Поиск..." class="adm-filter-input" @input="loadReviews">
           <select v-model="reviewFilter.status" class="adm-filter-select" @change="loadReviews"><option value="">Все</option><option value="pending">На модерации</option><option value="approved">Одобрены</option><option value="rejected">Отклонены</option></select>
-          <select v-model="reviewFilter.rating" class="adm-filter-select" @change="loadReviews"><option value="">Любой</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
+          <select v-model="reviewFilter.rating" class="adm-filter-select" @change="loadReviews"><option value="">Любой</option><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option><option value="2">2★</option><option value="1">1★</option></select>
         </div>
         <div v-if="loadingReviews" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table">
@@ -117,20 +120,21 @@
           </tbody>
         </table>
       </div>
+      <!-- ======================== TAB: NEWS ======================== -->
       <div v-if="activeTab === 'news'">
-        <p class="adm-subtitle">Новости.</p>
+        <p class="adm-subtitle">Создание и управление новостями.</p>
         <div class="adm-form">
           <h2>Новая новость</h2>
           <form @submit.prevent="submitNews">
-            <label>Заголовок</label><input v-model="newsForm.title" type="text" maxlength="255" required placeholder="Заголовок">
-            <label>Текст</label><textarea v-model="newsForm.body" required placeholder="Содержание..." style="min-height:160px"></textarea>
-            <label>Обложка</label><input type="file" accept="image/*" @change="onNewsFileChange">
+            <label>Заголовок</label><input v-model="newsForm.title" type="text" maxlength="255" required placeholder="Заголовок новости">
+            <label>Текст новости</label><textarea v-model="newsForm.body" required placeholder="Содержание новости..." style="min-height:160px"></textarea>
+            <label>Обложка (необязательно)</label><input type="file" accept="image/*" @change="onNewsFileChange">
             <div v-if="newsPreviewUrl" class="adm-preview"><img :src="newsPreviewUrl" alt=""></div>
             <label style="flex-direction:row;align-items:center;gap:10px;margin-top:16px;cursor:pointer"><input type="checkbox" v-model="newsForm.is_published" style="width:16px;height:16px;"><span>Опубликовать сразу</span></label>
-            <button type="submit" :disabled="newsSubmitting">{{ newsSubmitting ? 'Сохранение...' : 'Сохранить' }}</button>
+            <button type="submit" :disabled="newsSubmitting">{{ newsSubmitting ? 'Сохранение...' : 'Сохранить новость' }}</button>
           </form>
         </div>
-        <div class="adm-table-header"><h2>Новости</h2><span class="adm-count">{{ newsList.length }} записей</span></div>
+        <div class="adm-table-header"><h2>Все новости</h2><span class="adm-count">{{ newsList.length }} записей</span></div>
         <div v-if="loadingNews" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table">
           <thead><tr><th>ID</th><th>Заголовок</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead>
@@ -149,10 +153,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, multipartBlockedByVercelIngress } from '../utils/api';
+import { apiGet, apiPost, apiPostForm, apiDelete, apiPut } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -163,19 +167,32 @@ const toast = useToast();
 const router = useRouter();
 const route = useRoute();
 
-// ---- B2 upload state ----
+// ---- B2 upload state (получаем через postMessage из новой вкладки) ----
 const b2UploadedKey = ref<string | null>(null);
 const b2UploadedName = ref<string | null>(null);
-const uploadProgress = ref<number | null>(null);
-const b2UploadStatus = ref<string | null>(null);
+const b2UploadError = ref<string | null>(null);
 
-// Check URL params for b2_key (after redirect from old form upload as fallback)
-if (route.query.b2_key) {
-  b2UploadedKey.value = route.query.b2_key as string;
-  b2UploadedName.value = (route.query.b2_name as string) || 'installer.exe';
-  router.replace({ query: {} });
-  toast.success('✅ Файл загружен в B2! Теперь нажми "Добавить в каталог".');
+// Слушаем postMessage от Vercel callback-страницы (вкладка после загрузки)
+function handleB2Message(event: MessageEvent) {
+  if (event.data?.type === 'b2_upload_result') {
+    if (event.data.success) {
+      b2UploadedKey.value = event.data.key;
+      b2UploadedName.value = event.data.name;
+      b2UploadError.value = null;
+      toast.success('✅ Файл загружен в B2! Можешь закрыть ту вкладку и нажать "Добавить в каталог".');
+    } else {
+      b2UploadError.value = event.data.message || 'Ошибка загрузки';
+      b2UploadedKey.value = null;
+      toast.error('❌ ' + (event.data.message || 'Ошибка загрузки'));
+    }
+  }
 }
+
+onMounted(() => {
+  window.addEventListener('message', handleB2Message);
+  if (isAdmin.value) { loadProducts(); fetchCategories(); fetchTags(); }
+});
+onUnmounted(() => window.removeEventListener('message', handleB2Message));
 
 const confirmModal = ref({ show: false, title: '', message: '', onConfirm: () => {} });
 const askConfirm = (title: string, message: string, fn: () => void) => {
@@ -184,9 +201,9 @@ const askConfirm = (title: string, message: string, fn: () => void) => {
 
 const tabs = [
   { key: 'products', label: 'Товары' },
-  { key: 'users',    label: 'Пользователи' },
-  { key: 'reviews',  label: 'Отзывы' },
-  { key: 'news',     label: 'Новости' },
+  { key: 'users', label: 'Пользователи' },
+  { key: 'reviews', label: 'Отзывы' },
+  { key: 'news', label: 'Новости' },
 ];
 const activeTab = ref('products');
 const switchTab = (tab: string) => {
@@ -213,8 +230,8 @@ const previewUrl = ref('');
 const submitting = ref(false);
 const productFilter = ref({ search: '', status: '', sort: 'id_desc' });
 
-const activeProducts = computed(() => products.value.filter(p => !p.deleted_at));
-const deletedProducts = computed(() => products.value.filter(p => p.deleted_at));
+const activeProducts = computed(() => products.value.filter((p: any) => !p.deleted_at));
+const deletedProducts = computed(() => products.value.filter((p: any) => p.deleted_at));
 const formatPoints = (price: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(price || 0);
 
 const onFileChange = (e: Event) => {
@@ -225,11 +242,8 @@ const onFileChange = (e: Event) => {
 const onDownloadFileChange = (e: Event) => {
   const input = e.target as HTMLInputElement;
   downloadFile.value = input.files?.[0] ?? null;
-  // Reset B2 state when file changes
   b2UploadedKey.value = null;
-  b2UploadedName.value = null;
-  uploadProgress.value = null;
-  b2UploadStatus.value = null;
+  b2UploadError.value = null;
 };
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
@@ -247,91 +261,23 @@ const loadProducts = async () => {
 };
 
 /**
- * Загрузка файла напрямую из браузера в Backblaze B2 через presigned URL.
- * 
- * Схема:
- * 1. Запрашиваем у Beget presigned URL для PUT (маленький JSON-запрос)
- * 2. Beget возвращает upload_url (HTTPS endpoint B2)
- * 3. Браузер PUT-ит файл напрямую в B2 (HTTPS→HTTPS, нет Mixed Content)
- * 4. Сохраняем b2_key для создания товара
+ * Открывает новую вкладку с формой загрузки на Beget.
+ * Chrome разрешает target="_blank" с HTTPS на HTTP.
+ * После загрузки Beget редиректит на Vercel callback,
+ * который шлёт postMessage обратно в эту вкладку.
  */
-async function uploadToB2Directly(file: File): Promise<string | null> {
-  uploadProgress.value = 0;
-  b2UploadStatus.value = 'Запрос presigned URL...';
+function openUploadTab() {
+  if (!downloadFile.value) { toast.error('Сначала выбери файл установщика.'); return; }
   
-  try {
-    // Шаг 1: Получаем presigned URL от Beget
-    const presignRes = await apiPost('/api/admin/products/b2/presign-upload', {
-      filename: file.name,
-      content_type: file.type || undefined,
-      size_bytes: file.size,
-    });
-    
-    if (!presignRes.ok) {
-      let msg = 'Не удалось получить presigned URL.';
-      try { const d = await presignRes.json(); msg = d.message || d.errors?.filename?.[0] || msg; } catch {}
-      b2UploadStatus.value = null;
-      uploadProgress.value = null;
-      toast.error(msg);
-      return null;
-    }
-    
-    const presignData = await presignRes.json();
-    const uploadUrl = presignData.upload_url;
-    const key = presignData.key;
-    
-    // Шаг 2: PUT-запрос напрямую в B2
-    b2UploadStatus.value = 'Загрузка в Backblaze B2...';
-    
-    const xhr = new XMLHttpRequest();
-    
-    const result = await new Promise<string | null>((resolve) => {
-      xhr.upload.addEventListener('progress', (e) => {
-        if (e.lengthComputable) {
-          uploadProgress.value = Math.round((e.loaded / e.total) * 100);
-        }
-      });
-      
-      xhr.addEventListener('load', () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          // Успешно: B2 вернул 200
-          resolve(key);
-        } else {
-          // Ошибка CORS или другая
-          console.error('[B2] PUT failed:', xhr.status, xhr.statusText);
-          resolve(null);
-        }
-      });
-      
-      xhr.addEventListener('error', () => {
-        console.error('[B2] Network error during PUT');
-        resolve(null);
-      });
-      
-      xhr.addEventListener('abort', () => {
-        console.error('[B2] Upload aborted');
-        resolve(null);
-      });
-      
-      xhr.open('PUT', uploadUrl, true);
-      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-      // Не используем XSRF/Authorization токены — это прямая загрузка в B2
-      xhr.send(file);
-    });
-    
-    return result;
-  } catch (e) {
-    console.error('[B2] Upload failed:', e);
-    b2UploadStatus.value = null;
-    uploadProgress.value = null;
-    return null;
-  }
+  // Открываем страницу загрузки на Beget
+  const uploadUrl = 'http://rxeltyi.beget.tech/api/admin/form-upload';
+  window.open(uploadUrl, '_blank');
+  toast.info('Открыта новая вкладка. Выбери файл и нажми "Загрузить". После загрузки закрой её.');
 }
 
 const submitProduct = async () => {
   if (!imgFile.value) { toast.error('Выберите файл обложки.'); return; }
   submitting.value = true;
-  const showError = (msg: string) => { console.error(msg); toast.error(msg); };
 
   try {
     const fd = new FormData();
@@ -342,84 +288,59 @@ const submitProduct = async () => {
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)));
     fd.append('img_file', imgFile.value);
 
-    // Загружаем файл в B2 через presigned URL
-    if (downloadFile.value && !b2UploadedKey.value) {
-      b2UploadStatus.value = 'Загрузка файла в облако...';
-      const uploadedKey = await uploadToB2Directly(downloadFile.value);
-      if (!uploadedKey) {
-        showError('Не удалось загрузить файл в B2. Проверь консоль (F12).');
-        submitting.value = false;
-        b2UploadStatus.value = null;
-        return;
-      }
-      b2UploadedKey.value = uploadedKey;
-      b2UploadedName.value = downloadFile.value.name;
-      b2UploadStatus.value = null;
-    }
-    
-    // Если есть ключ B2 (через presigned или из URL)
+    // Если ключ B2 получен через postMessage из новой вкладки
     if (b2UploadedKey.value) {
       fd.append('download_b2_key', b2UploadedKey.value);
       fd.append('download_name', b2UploadedName.value || downloadFile.value?.name || 'installer.exe');
       fd.append('download_b2_size', downloadFile.value?.size?.toString() || '0');
-      b2UploadedKey.value = null;
-      b2UploadedName.value = null;
     }
-    // Если файл выбран, но маленький — через прокси Vercel
-    else if (downloadFile.value) {
-      try {
-        const uploadFd = new FormData(); uploadFd.append('file', downloadFile.value);
-        const uploadRes = await apiPostForm('/api/admin/products/b2/upload', uploadFd);
-        if (uploadRes.ok) {
-          const uploadData = await uploadRes.json();
-          fd.append('download_b2_key', uploadData.key);
-          fd.append('download_name', downloadFile.value.name);
-          fd.append('download_b2_size', downloadFile.value.size.toString());
-        } else {
-          showError('Не удалось загрузить файл. Файл слишком большой для Vercel.');
-          submitting.value = false; return;
-        }
-      } catch {
-        showError('Ошибка сети.');
-        submitting.value = false; return;
+    // Если файл не загружали через новую вкладку — отправляем маленький файл через прокси
+    else if (downloadFile.value && downloadFile.value.size < 4 * 1024 * 1024) {
+      const uploadFd = new FormData();
+      uploadFd.append('file', downloadFile.value);
+      const uploadRes = await apiPostForm('/api/admin/products/b2/upload', uploadFd);
+      if (uploadRes.ok) {
+        const uploadData = await uploadRes.json();
+        fd.append('download_b2_key', uploadData.key);
+        fd.append('download_name', downloadFile.value.name);
+        fd.append('download_b2_size', downloadFile.value.size.toString());
+      } else {
+        toast.error('Файл слишком большой. Нажми "Загрузить через новую вкладку".');
+        submitting.value = false;
+        return;
       }
-    }
-
-    if (multipartBlockedByVercelIngress(fd)) {
-      showError('Запрос слишком большой.');
-      submitting.value = false; return;
+    } else if (downloadFile.value) {
+      toast.error('Сначала нажми "Загрузить через новую вкладку".');
+      submitting.value = false;
+      return;
     }
 
     const res = await apiPostForm('/api/admin/products', fd);
     let data: Record<string, unknown> = {};
     try { data = await res.json(); } catch {}
 
-    if (res.status === 413) {
-      showError('413: Слишком большой запрос.');
-      submitting.value = false; return;
-    }
-
     if (res.ok) {
       toast.success((data.message as string) || 'Товар добавлен!');
       form.value = { name: '', description: '', price: 0, category_id: '', tag_ids: [] };
-      imgFile.value = null; downloadFile.value = null; previewUrl.value = '';
-      uploadProgress.value = null;
+      imgFile.value = null;
+      downloadFile.value = null;
+      previewUrl.value = '';
+      b2UploadedKey.value = null;
+      b2UploadedName.value = null;
       const fi = document.getElementById('adm-img') as HTMLInputElement;
       if (fi) fi.value = '';
-      const dl = document.getElementById('adm-download') as HTMLInputElement;
-      if (dl) dl.value = '';
       await loadProducts();
     } else {
-      if (data.errors) { const first = Object.values(data.errors)[0] as string[]; showError(Array.isArray(first) ? first[0] : String(first)); }
-      else showError((data.message as string) || `Ошибка ${res.status}`);
+      if (data.errors) { const first = Object.values(data.errors)[0] as string[]; toast.error(Array.isArray(first) ? first[0] : String(first)); }
+      else toast.error((data.message as string) || `Ошибка ${res.status}`);
     }
   } catch (e) {
-    showError('Ошибка: ' + (e instanceof Error ? e.message : String(e)));
-  } finally { submitting.value = false; b2UploadStatus.value = null; }
+    toast.error('Ошибка: ' + (e instanceof Error ? e.message : String(e)));
+  } finally { submitting.value = false; }
 };
 
 const deleteProduct = (id: number, name: string) => {
-  askConfirm('Удалить товар?', `«${name}» будет помечен как удалённый.`, async () => {
+  askConfirm('Удалить товар?', `«${name}» будет помечен как удалённый. Его можно будет восстановить.`, async () => {
     actionId.value = id;
     try { const res = await apiDelete(`/api/admin/products/${id}`); if (res.ok) { toast.info(`«${name}» удалён.`); await loadProducts(); } else toast.error('Не удалось удалить.'); }
     finally { actionId.value = null; }
@@ -442,13 +363,13 @@ const loadUsers = async () => {
   finally { loadingUsers.value = false; }
 };
 const changeUserRole = async (id: number, login: string, role: string) => {
-  try { const fd = new FormData(); fd.append('role', role); const res = await apiPostForm(`/api/admin/users/${id}/role`, fd); const data = await res.json(); if (!res.ok) toast.error(data.message || 'Ошибка.'); else { toast.success(`Роль «${login}» изменена.`); await loadUsers(); } }
-  catch { toast.error('Ошибка.'); }
+  try { const fd = new FormData(); fd.append('role', role); const res = await apiPostForm(`/api/admin/users/${id}/role`, fd); const data = await res.json(); if (!res.ok) toast.error(data.message || 'Не удалось изменить роль.'); else { toast.success(`Роль «${login}» изменена на «${role}».`); await loadUsers(); } }
+  catch { toast.error('Не удалось изменить роль.'); }
 };
 const deleteUser = (id: number, login: string) => {
-  askConfirm('Удалить пользователя?', `«${login}» будет удалён.`, async () => {
+  askConfirm('Удалить пользователя?', `Аккаунт «${login}» будет удалён безвозвратно.`, async () => {
     actionUserId.value = id;
-    try { const res = await apiDelete(`/api/admin/users/${id}`); if (res.ok) { toast.info(`«${login}» удалён.`); await loadUsers(); } else toast.error('Ошибка.'); }
+    try { const res = await apiDelete(`/api/admin/users/${id}`); if (res.ok) { toast.info(`«${login}» удалён.`); await loadUsers(); } else toast.error('Не удалось удалить.'); }
     finally { actionUserId.value = null; }
   });
 };
@@ -463,13 +384,12 @@ const loadReviews = async () => {
   try { const f = reviewFilter.value; const params = new URLSearchParams(); if (f.search) params.set('search', f.search); if (f.status) params.set('status', f.status); if (f.rating) params.set('rating', f.rating); const res = await apiGet(`/api/admin/reviews?${params}`); if (res.ok) reviews.value = await res.json(); }
   finally { loadingReviews.value = false; }
 };
-const statusLabel: Record<string, string> = { pending: 'на модерации', approved: 'одобрен', rejected: 'отклонён' };
 const changeReviewStatus = async (id: number, status: string) => {
-  try { const fd = new FormData(); fd.append('status', status); const res = await apiPostForm(`/api/admin/reviews/${id}/status`, fd); if (!res.ok) { const data = await res.json(); toast.error(data.message || 'Ошибка.'); } else { const s = statusLabel[status] || status; toast.success(`Отзыв #${id} — ${s}.`); await loadReviews(); } }
-  catch { toast.error('Ошибка.'); }
+  try { const fd = new FormData(); fd.append('status', status); const res = await apiPostForm(`/api/admin/reviews/${id}/status`, fd); if (!res.ok) { const data = await res.json(); toast.error(data.message || 'Не удалось изменить статус.'); } else { toast.success(`Статус отзыва #${id} обновлён.`); await loadReviews(); } }
+  catch { toast.error('Не удалось изменить статус.'); }
 };
 const deleteReview = (id: number) => {
-  askConfirm('Удалить отзыв?', '', async () => {
+  askConfirm('Удалить отзыв?', `Отзыв #${id} будет удалён безвозвратно.`, async () => {
     actionReviewId.value = id;
     try { const res = await apiDelete(`/api/admin/reviews/${id}`); if (res.ok) { toast.info(`Отзыв #${id} удалён.`); await loadReviews(); } }
     finally { actionReviewId.value = null; }
@@ -509,27 +429,23 @@ const submitNews = async () => {
       await loadNews();
     } else {
       if (data.errors) { const first = Object.values(data.errors)[0] as string[]; toast.error(Array.isArray(first) ? first[0] : String(first)); }
-      else toast.error(data.message || 'Ошибка.');
+      else toast.error(data.message || 'Ошибка при сохранении новости.');
     }
   } catch { toast.error('Сетевая ошибка.'); }
   finally { newsSubmitting.value = false; }
 };
 const toggleNews = async (id: number) => {
   actionNewsId.value = id;
-  try { const res = await apiPostForm(`/api/admin/news/${id}/toggle`, new FormData()); if (res.ok) { await loadNews(); } else toast.error('Ошибка.'); }
+  try { const res = await apiPostForm(`/api/admin/news/${id}/toggle`, new FormData()); if (res.ok) { await loadNews(); } else toast.error('Не удалось изменить статус.'); }
   finally { actionNewsId.value = null; }
 };
 const deleteNews = (id: number, title: string) => {
-  askConfirm('Удалить новость?', `«${title}» будет удалена.`, async () => {
+  askConfirm('Удалить новость?', `«${title}» будет удалена безвозвратно.`, async () => {
     actionNewsId.value = id;
     try { const res = await apiDelete(`/api/admin/news/${id}`); if (res.ok) toast.info('Новость удалена.'); await loadNews(); }
     finally { actionNewsId.value = null; }
   });
 };
-
-onMounted(() => {
-  if (isAdmin.value) { loadProducts(); fetchCategories(); fetchTags(); }
-});
 </script>
 
 <style scoped>
@@ -538,24 +454,30 @@ onMounted(() => {
 .adm-wrap h1 { font-size:26px; margin:0 0 16px; font-family:var(--font-display); }
 .adm-subtitle { color:#9ca3af; font-size:13px; margin-bottom:20px; }
 .adm-tabs { display:flex; gap:8px; margin-bottom:28px; flex-wrap:wrap; }
-.adm-tab { padding:8px 22px; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:#9ca3af; cursor:pointer; font-size:14px; font-weight:600; }
-.adm-tab:hover { color:#e5e7eb; }
+.adm-tab { padding:8px 22px; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:#9ca3af; cursor:pointer; font-size:14px; font-weight:600; transition:all .15s; }
+.adm-tab:hover { background:rgba(255,255,255,.08); color:#e5e7eb; }
 .adm-tab--active { background:rgba(255,255,255,.12); color:#fff; border-color:rgba(255,255,255,.30); }
 .adm-filters { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
 .adm-filter-input { flex:1; min-width:200px; padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.28); color:#e5e7eb; font-size:13px; }
 .adm-filter-input:focus { outline:none; border-color:rgba(255,255,255,.3); }
 .adm-filter-select { padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.28); color:#e5e7eb; font-size:13px; cursor:pointer; }
 .adm-form { background:rgba(20,20,20,.72); padding:12px 26px 26px; border-radius:18px; margin-bottom:24px; border:1px solid rgba(55,65,81,.9); box-shadow:0 28px 60px rgba(15,23,42,.9); }
-.adm-form h2 { margin:0 0 14px; font-size:18px; font-family:var(--font-display); font-weight:700; }
+.adm-form h2 { margin:0 0 14px; font-size:18px; font-family:var(--font-display); font-weight:700; padding:16px 50px 0; }
 .adm-form label { display:block; margin-top:14px; color:#9ca3af; font-size:13px; }
 .adm-form input[type="text"],.adm-form input[type="number"],.adm-form textarea { width:100%; box-sizing:border-box; margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.28); color:#e5e7eb; font-family:inherit; font-size:14px; }
 .adm-form input[type="file"] { display:block; margin-top:6px; color:#9ca3af; font-size:13px; }
 .adm-form textarea { min-height:90px; resize:vertical; }
+.adm-form input:focus,.adm-form textarea:focus { outline:none; border-color:rgba(255,255,255,.3); }
 .adm-preview { margin-top:12px; border-radius:10px; overflow:hidden; max-width:280px; }
 .adm-preview img { width:100%; max-height:160px; object-fit:cover; }
-.adm-form button { margin-top:22px; padding:12px 26px; border-radius:999px; border:none; background:#2a2a2a; color:#fff; cursor:pointer; font-size:15px; font-weight:600; }
-.adm-form button:hover:not(:disabled) { transform:translateY(-1px); }
+.adm-form button { margin-top:22px; padding:12px 26px; border-radius:999px; border:none; background:#2a2a2a; color:#fff; cursor:pointer; font-size:15px; font-weight:600; transition:box-shadow .2s, transform .2s; }
+.adm-form button:hover:not(:disabled) { box-shadow:0 20px 55px rgba(0,0,0,.55); transform:translateY(-1px); }
 .adm-form button:disabled { opacity:.6; cursor:not-allowed; }
+.adm-upload-actions { margin-top:12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.adm-btn-upload { background:rgba(251,191,36,.15); color:#fbbf24; border:1px solid rgba(251,191,36,.3); font-size:14px; padding:10px 20px; border-radius:999px; cursor:pointer; transition:all .15s; }
+.adm-btn-upload:hover { background:rgba(251,191,36,.25); }
+.adm-b2-ok { color:#4ade80; font-size:13px; font-weight:600; }
+.adm-b2-err { color:#f87171; font-size:13px; }
 .adm-table-header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px; }
 .adm-table-header h2 { font-size:18px; font-family:var(--font-display); font-weight:700; margin:0; }
 .adm-count { font-size:13px; color:#9ca3af; }
@@ -568,16 +490,19 @@ table.adm-table tbody tr { border-top:1px solid rgba(255,255,255,.06); }
 table.adm-table tbody tr:nth-child(odd) { background:rgba(0,0,0,.12); }
 table.adm-table tbody tr:nth-child(even) { background:rgba(0,0,0,.2); }
 .adm-row-deleted td { opacity:.45; }
-.adm-thumb { width:56px; height:36px; object-fit:cover; border-radius:6px; background:#1a1a1a; }
+.adm-thumb { width:56px; height:36px; object-fit:cover; border-radius:6px; display:block; background:#1a1a1a; }
 .adm-filename { font-size:12px; color:#6b7280; max-width:200px; word-break:break-all; }
 .adm-review-body { font-size:13px; color:#9ca3af; max-width:240px; }
 .adm-badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
 .adm-badge-active { background:rgba(34,197,94,.12); color:#4ade80; border:1px solid rgba(34,197,94,.25); }
 .adm-badge-deleted { background:rgba(239,68,68,.12); color:#f87171; border:1px solid rgba(239,68,68,.25); }
-.adm-btn { padding:5px 14px; border-radius:999px; border:none; font-size:13px; font-weight:600; cursor:pointer; }
+.adm-btn { padding:5px 14px; border-radius:999px; border:none; font-size:13px; font-weight:600; cursor:pointer; transition:opacity .15s, background .15s; }
 .adm-btn:disabled { opacity:.5; cursor:not-allowed; }
 .adm-btn-danger { background:rgba(239,68,68,.15); color:#f87171; border:1px solid rgba(239,68,68,.3); }
+.adm-btn-danger:hover:not(:disabled) { background:rgba(239,68,68,.25); }
 .adm-btn-restore { background:rgba(34,197,94,.12); color:#4ade80; border:1px solid rgba(34,197,94,.25); }
+.adm-btn-restore:hover:not(:disabled) { background:rgba(34,197,94,.22); }
 .adm-role-select { padding:4px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.28); color:#e5e7eb; font-size:13px; cursor:pointer; }
 .adm-link { color:#60a5fa; text-decoration:none; }
+.adm-link:hover { text-decoration:underline; }
 </style>
