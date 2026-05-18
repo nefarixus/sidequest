@@ -49,7 +49,14 @@
         <div class="adm-table-header"><h2>Товары</h2><span class="adm-count">{{ (products||[]).filter(p=>!p?.deleted_at).length }} активных · {{ (products||[]).filter(p=>p?.deleted_at).length }} удалённых</span></div>
         <div v-if="loadingProducts" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Обложка</th><th>Название</th><th>Баллы</th><th>Статус</th><th>Действия</th></tr></thead>
-          <tbody><tr v-for="p in (products||[])" :key="p?.id" :class="{'adm-row-deleted':p?.deleted_at}"><td>{{ p?.id }}</td><td><img :src="imgSrc(p?.img)" class="adm-thumb" @error="onImgError"></td><td>{{ p?.name }}</td><td>{{ (p?.price||0)>0 ? formatPoints(p?.price)+' баллов' : 'Бесплатно' }}</td><td><span :class="p?.deleted_at?'adm-badge-deleted':'adm-badge-active'" class="adm-badge">{{ p?.deleted_at?'Удалён':'Активен' }}</span></td><td><button v-if="!p?.deleted_at" class="adm-btn adm-btn-danger" @click="deleteProduct(p?.id,p?.name)">Удалить</button><button v-else class="adm-btn adm-btn-restore" @click="restoreProduct(p?.id,p?.name)">Восстановить</button></td></tr></tbody>
+          <tbody><tr v-for="p in (products||[])" :key="p?.id" :class="{'adm-row-deleted':p?.deleted_at}"><td>{{ p?.id }}</td><td><img :src="imgSrc(p?.img)" class="adm-thumb" @error="onImgError"></td><td>{{ p?.name }}</td><td>{{ (p?.price||0)>0 ? formatPoints(p?.price)+' баллов' : 'Бесплатно' }}</td><td><span :class="p?.deleted_at?'adm-badge-deleted':'adm-badge-active'" class="adm-badge">{{ p?.deleted_at?'Удалён':'Активен' }}</span></td><td>
+                <button v-if="!p.deleted_at" class="adm-btn adm-btn-danger" @click="deleteProduct(p.id, p.name)" :disabled="actionId === p.id">
+                  {{ actionId === p.id ? 'Удаление...' : 'Удалить' }}
+                </button>
+                <button v-else class="adm-btn adm-btn-restore" @click="restoreProduct(p.id, p.name)" :disabled="actionId === p.id">
+                  {{ actionId === p.id ? 'Восстановление...' : 'Восстановить' }}
+                </button>
+              </td></tr></tbody>
         </table>
       </div>
 
@@ -63,7 +70,12 @@
         </div>
         <div v-if="loadingUsers" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Логин</th><th>Email</th><th>Роль</th><th>В библиотеке</th><th>Действия</th></tr></thead>
-          <tbody><tr v-for="u in (users||[])" :key="u?.id"><td>{{ u?.id }}</td><td><strong>{{ u?.login }}</strong></td><td class="adm-filename">{{ u?.email }}</td><td><select class="adm-role-select" :value="u?.role" @change="changeUserRole(u?.id,u?.login,($event.target as HTMLSelectElement)?.value)"><option value="user">user</option><option value="admin">admin</option></select></td><td>{{ u?.library_count||0 }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteUser(u?.id,u?.login)">Удалить</button></td></tr></tbody>
+          <tbody><tr v-for="u in (users||[])" :key="u?.id"><td>{{ u?.id }}</td><td><strong>{{ u?.login }}</strong></td><td class="adm-filename">{{ u?.email }}</td><td><select class="adm-role-select" :value="u?.role" @change="changeUserRole(u?.id,u?.login,($event.target as HTMLSelectElement)?.value)"><option value="user">user</option><option value="admin">admin</option></select></td><td>{{ u?.library_count||0 }}</td><td>
+                <button class="adm-btn adm-btn-danger" @click="deleteUser(u.id, u.login)" :disabled="actionUserId === u.id">
+                  {{ actionUserId === u.id ? 'Удаление...' : 'Удалить' }}
+                </button>
+              </td>
+          </tr></tbody>
         </table>
       </div>
 
@@ -112,7 +124,11 @@
         </div>
         <div v-if="loadingReviews" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Товар</th><th>Автор</th><th>Оценка</th><th>Текст</th><th>Статус</th><th>Действия</th></tr></thead>
-          <tbody><tr v-for="r in (reviews||[])" :key="r?.id"><td>{{ r?.id }}</td><td class="adm-filename">{{ r?.product_name }}</td><td>{{ r?.user_login }}</td><td>{{ '★'.repeat(r?.rating||0) }}</td><td class="adm-review-body">{{ excerpt(r?.body||'') }}</td><td><select class="adm-role-select" :value="r?.status" @change="changeReviewStatus(r?.id,($event.target as HTMLSelectElement)?.value)"><option value="pending">pending</option><option value="approved">approved</option><option value="rejected">rejected</option></select></td><td><button class="adm-btn adm-btn-danger" @click="deleteReview(r?.id)">Удалить</button></td></tr></tbody>
+          <tbody><tr v-for="r in (reviews||[])" :key="r?.id"><td>{{ r?.id }}</td><td class="adm-filename">{{ r?.product_name }}</td><td>{{ r?.user_login }}</td><td>{{ '★'.repeat(r?.rating||0) }}</td><td class="adm-review-body">{{ excerpt(r?.body||'') }}</td><td><select class="adm-role-select" :value="r?.status" @change="changeReviewStatus(r?.id,($event.target as HTMLSelectElement)?.value)"><option value="pending">pending</option><option value="approved">approved</option><option value="rejected">rejected</option></select></td><td>
+                <button class="adm-btn adm-btn-danger" @click="deleteReview(r.id)" :disabled="deletingReview === r.id">
+                  {{ deletingReview === r.id ? 'Удаление...' : 'Удалить' }}
+                </button>
+              </td></tr></tbody>
         </table>
       </div>
 
@@ -129,7 +145,15 @@
         <div class="adm-table-header"><h2>Новости</h2><span class="adm-count">{{ (newsList||[]).length }} записей</span></div>
         <div v-if="loadingNews" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Заголовок</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead>
-          <tbody><tr v-for="n in (newsList||[])" :key="n?.id"><td>{{ n?.id }}</td><td>{{ n?.title }}</td><td>{{ n?.author }}</td><td><span :class="n?.is_published?'adm-badge-active':'adm-badge-deleted'" class="adm-badge">{{ n?.is_published?'Опубликована':'Черновик' }}</span></td><td><button class="adm-btn adm-btn-restore" @click="toggleNews(n?.id)">{{ n?.is_published?'Снять':'Опубликовать' }}</button><button class="adm-btn adm-btn-danger" @click="deleteNews(n?.id,n?.title)">Удалить</button></td></tr></tbody>
+          <tbody><tr v-for="n in (newsList||[])" :key="n?.id"><td>{{ n?.id }}</td><td>{{ n?.title }}</td><td>{{ n?.author }}</td><td><span :class="n?.is_published?'adm-badge-active':'adm-badge-deleted'" class="adm-badge">{{ n?.is_published?'Опубликована':'Черновик' }}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="adm-btn" :class="n.is_published ? 'adm-btn-restore' : 'adm-btn-danger'"
+                  @click="toggleNews(n.id, n.is_published)" :disabled="actionNewsId === n.id">
+                  {{ actionNewsId === n.id ? 'Обработка...' : (n.is_published ? 'Снять' : 'Опубликовать') }}
+                </button>
+                <button class="adm-btn adm-btn-danger" @click="deleteNews(n.id, n.title)" :disabled="actionNewsId === n.id">
+                  {{ actionNewsId === n.id ? 'Удаление...' : 'Удалить' }}
+                </button>
+              </td></tr></tbody>
         </table>
       </div>
     </template>
@@ -190,6 +214,7 @@ const fetchTags = async () => { try { const r=await apiGet('/api/tags'); if(r.ok
 
 // ---- Products ----
 const products = ref<any[]>([]); const loadingProducts = ref(true)
+const actionId = ref<number|null>(null)  // Track currently processing item
 const form = ref({ name:'', description:'', price:0, category_id:'', tag_ids:[] as number[] })
 const imgFile = ref<File|null>(null); const previewUrl = ref(''); const submitting = ref(false)
 const productFilter = ref({ search:'', status:'', sort:'id_desc' })
@@ -233,38 +258,67 @@ const submitProduct = async () => {
   finally { submitting.value = false }
 }
 
-// Convert const declarations to function declarations to fix hoisting issues
-function deleteProduct(id:number, name:string) {
+async function deleteProduct(id:number, name:string) {
   askConfirm('Удалить?', '«'+name+'»', async()=>{
-    const r = await apiDelete(`/api/admin/products/${id}`)
-    if(r.ok) {
-      toast.info('Удалён.')
-      await loadProducts()
-      invalidateGetCache()
+    actionId.value = id
+    try {
+      const r = await apiDelete(`/api/admin/products/${id}`)
+      if(r.ok) {
+        toast.info('Удалён.')
+        await loadProducts()
+        invalidateGetCache()
+      } else {
+        const data = await r.json().catch(() => ({}))
+        toast.error(data?.message || 'Ошибка при удалении продукта')
+      }
+    } catch(error) {
+      toast.error('Ошибка при удалении продукта')
+    } finally {
+      actionId.value = null
     }
   })
 }
 
 async function restoreProduct(id:number, name:string) {
-  const r = await apiPostForm(`/api/admin/products/${id}/restore`, new FormData())
-  if(r.ok) {
-    toast.success('Восстановлен.')
-    await loadProducts()
-    invalidateGetCache()
+  actionId.value = id
+  try {
+    const r = await apiPostForm(`/api/admin/products/${id}/restore`, new FormData())
+    if(r.ok) {
+      toast.success('Восстановлен.')
+      await loadProducts()
+      invalidateGetCache()
+    } else {
+      const data = await r.json().catch(() => ({}))
+      toast.error(data?.message || 'Ошибка при восстановлении продукта')
+    }
+  } catch(error) {
+    toast.error('Ошибка при восстановлении продукта')
+  } finally {
+    actionId.value = null
   }
 }
 
 // ---- Users ----
-const users=ref<any[]>([]); const loadingUsers=ref(false); const userFilter=ref({search:'',role:'',sort:'id_desc'})
+const users=ref<any[]>([]); const loadingUsers=ref(false); const userFilter=ref({search:'',role:'',sort:'id_desc'}); const actionUserId = ref<number|null>(null)
 async function loadUsers(){loadingUsers.value=true;try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`);if(r.ok)users.value=await r.json()}finally{loadingUsers.value=false}}
 async function changeUserRole(id:number,login:string,role:string){try{const fd=new FormData();fd.append('role',role);const r=await apiPostForm(`/api/admin/users/${id}/role`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Роль «'+login+'» изменена.');await loadUsers();invalidateGetCache()}}catch{toast.error('Ошибка')}}
-function deleteUser(id:number,login:string){
+async function deleteUser(id:number,login:string){
+  actionUserId.value = id
   askConfirm('Удалить?','«'+login+'»',async()=>{
-    const r=await apiDelete(`/api/admin/users/${id}`)
-    if(r.ok){
-      toast.info('Удалён.')
-      await loadUsers()
-      invalidateGetCache()
+    try {
+      const r=await apiDelete(`/api/admin/users/${id}`)
+      if(r.ok){
+        toast.info('Удалён.')
+        await loadUsers()
+        invalidateGetCache()
+      } else {
+        const data = await r.json().catch(() => ({}))
+        toast.error(data?.message || 'Ошибка при удалении пользователя')
+      }
+    } catch(error) {
+      toast.error('Ошибка при удалении пользователя')
+    } finally {
+      actionUserId.value = null
     }
   })
 }
@@ -278,24 +332,38 @@ const loadGamificationMetrics=async()=>{try{const r=await apiGet('/api/admin/gam
 const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests');if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
 const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements');if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
 const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
-function deleteQuest(id:number){
+async function deleteQuest(id:number){
   askConfirm('Удалить задание?','',async()=>{
-    const r=await apiDelete(`/api/admin/daily-quests/${id}`)
-    if(r.ok){
-      toast.info('Удалено')
-      await loadDailyQuests()
-      invalidateGetCache()
+    try {
+      const r=await apiDelete(`/api/admin/daily-quests/${id}`)
+      if(r.ok){
+        toast.info('Удалено')
+        await loadDailyQuests()
+        invalidateGetCache()
+      } else {
+        const data = await r.json().catch(() => ({}))
+        toast.error(data?.message || 'Ошибка при удалении задания')
+      }
+    } catch(error) {
+      toast.error('Ошибка при удалении задания')
     }
   })
 }
 const submitAchievement=async()=>{achievementSubmitting.value=true;try{const p={...achievementForm.value,reward_product_id:achievementForm.value.reward_product_id||null};const r=await apiPost('/api/admin/achievements',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');achievementForm.value={code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null,is_active:true};await loadAchievementsAdmin();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{achievementSubmitting.value=false}}
-function deleteAchievement(id:number){
+async function deleteAchievement(id:number){
   askConfirm('Удалить достижение?','',async()=>{
-    const r=await apiDelete(`/api/admin/achievements/${id}`)
-    if(r.ok){
-      toast.info('Удалено')
-      await loadAchievementsAdmin()
-      invalidateGetCache()
+    try {
+      const r=await apiDelete(`/api/admin/achievements/${id}`)
+      if(r.ok){
+        toast.info('Удалено')
+        await loadAchievementsAdmin()
+        invalidateGetCache()
+      } else {
+        const data = await r.json().catch(() => ({}))
+        toast.error(data?.message || 'Ошибка при удалении достижения')
+      }
+    } catch(error) {
+      toast.error('Ошибка при удалении достижения')
     }
   })
 }
@@ -304,15 +372,24 @@ function deleteAchievement(id:number){
 const reviews=ref<any[]>([]); const loadingReviews=ref(false); const reviewFilter=ref({search:'',status:'',rating:''})
 const loadReviews=async()=>{loadingReviews.value=true;try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`);if(r.ok)reviews.value=await r.json()}finally{loadingReviews.value=false}}
 const changeReviewStatus=async(id:number,status:string)=>{try{const fd=new FormData();fd.append('status',status);const r=await apiPostForm(`/api/admin/reviews/${id}/status`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Статус #'+id+' обновлён.');await loadReviews();invalidateGetCache()}}catch{toast.error('Ошибка')}}
-function deleteReview(id:number){
-  askConfirm('Удалить отзыв?','',async()=>{
-    const r=await apiDelete(`/api/admin/reviews/${id}`)
+const deletingReview = ref<number|null>(null)  // Track currently deleting review
+async function deleteReview(id:number){
+  deletingReview.value = id
+  try {
+    const r = await apiDelete(`/api/admin/reviews/${id}`)
     if(r.ok){
       toast.info('Удалён.')
       await loadReviews()
       invalidateGetCache()
+    } else {
+      const data = await r.json().catch(() => ({}))
+      toast.error(data?.message || 'Ошибка при удалении отзыва')
     }
-  })
+  } catch (error) {
+    toast.error('Ошибка при удалении отзыва')
+  } finally {
+    deletingReview.value = null
+  }
 }
 const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 
@@ -323,19 +400,33 @@ const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgF
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 async function toggleNews(id:number){
-  const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData())
-  if(r.ok){
-    await loadNews()
-    invalidateGetCache()
-  }
-}
-function deleteNews(id:number,title:string){
-  askConfirm('Удалить?','«'+title+'»',async()=>{
-    const r=await apiDelete(`/api/admin/news/${id}`)
+  try {
+    const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData())
     if(r.ok){
-      toast.info('Удалена.')
       await loadNews()
       invalidateGetCache()
+    } else {
+      const data = await r.json().catch(() => ({}))
+      toast.error(data?.message || 'Ошибка при переключении новости')
+    }
+  } catch(error) {
+    toast.error('Ошибка при переключении новости')
+  }
+}
+async function deleteNews(id:number,title:string){
+  askConfirm('Удалить?','«'+title+'»',async()=>{
+    try {
+      const r=await apiDelete(`/api/admin/news/${id}`)
+      if(r.ok){
+        toast.info('Удалена.')
+        await loadNews()
+        invalidateGetCache()
+      } else {
+        const data = await r.json().catch(() => ({}))
+        toast.error(data?.message || 'Ошибка при удалении новости')
+      }
+    } catch(error) {
+      toast.error('Ошибка при удалении новости')
     }
   })
 }

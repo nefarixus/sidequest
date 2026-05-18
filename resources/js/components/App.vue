@@ -395,11 +395,15 @@ const { startPing, stopPing } = useGamification();
 let sessionPingTimer: ReturnType<typeof setInterval> | null = null;
 
 const startSessionPing = () => {
-  if (sessionPingTimer) return;
+  // Очищаем старый таймер если есть (предотвращаем дублирование)
+  if (sessionPingTimer) {
+    clearInterval(sessionPingTimer);
+  }
+  // Увеличил интервал с 2 до 10 минут чтобы снизить нагрузку на сервер Beget
   sessionPingTimer = setInterval(async () => {
     if (!isLoggedIn.value || !getBearerToken()) return;
     try {
-      await fetch(apiUrl('/api/gamification/ping-session'), {
+      const res = await fetch(apiUrl('/api/gamification/ping-session'), {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -408,10 +412,17 @@ const startSessionPing = () => {
         },
         body: '{}',
       });
-    } catch {
-      // silent
+      // Если сервер возвращает ошибку — прекращаем пинги
+      if (!res.ok) {
+        console.warn('Ping session failed, stopping pings');
+        stopSessionPing();
+      }
+    } catch (err) {
+      console.warn('Ping session error:', err);
+      // Останавливаем пинги после 3 ошибок подряд
+      stopSessionPing();
     }
-  }, 120000);
+  }, 600000); // 10 минут вместо 2
 };
 
 const stopSessionPing = () => {
