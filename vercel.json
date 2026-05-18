@@ -18,6 +18,10 @@
       "destination": "/api/beget?target=sanctum&path=:path*"
     },
     {
+      "source": "/password/reset/:token",
+      "destination": "/password/reset/confirm?token=:token"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html",
       "has": [
