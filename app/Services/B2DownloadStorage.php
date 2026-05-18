@@ -49,6 +49,14 @@ class B2DownloadStorage
         }
     }
 
+    /**
+     * Публичный метод для получения авторизации B2.
+     */
+    public static function getAuthorization(): ?array
+    {
+        return self::authorize();
+    }
+
     private static function getUploadUrl(string $apiUrl, string $authToken): ?array
     {
         $bucketId = '8f423bf282a929e692ed021e';

@@ -139,7 +139,7 @@ class ProductController extends Controller
 
             // Проксируем файл через Laravel вместо presign URL
             try {
-                $auth = B2DownloadStorage::authorize();
+                $auth = B2DownloadStorage::getAuthorization();
                 if (!$auth) {
                     return response()->json(['message' => 'Ошибка авторизации B2.'], 500);
                 }

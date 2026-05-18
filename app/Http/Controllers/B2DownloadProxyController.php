@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\B2DownloadStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class B2DownloadProxyController extends Controller
 {
@@ -54,22 +55,5 @@ class B2DownloadProxyController extends Controller
             Log::error('[B2DownloadProxy] Exception: ' . $e->getMessage());
             return response()->json(['message' => 'Ошибка при скачивании: ' . $e->getMessage()], 500);
         }
-    }
-
-        if (!B2DownloadStorage::isValidKey($key)) {
-            return response()->json(['message' => 'Недопустимый ключ файла.'], 400);
-        }
-
-        $downloadName = basename(str_replace('\\', '/', $key));
-
-        // Получаем подписанную ссылку на скачивание
-        $downloadUrl = B2DownloadStorage::presignGet($key, $downloadName, 3600);
-
-        if (empty($downloadUrl)) {
-            return response()->json(['message' => 'Не удалось получить ссылку на файл.'], 500);
-        }
-
-        // Редиректим пользователя напрямую на B2 (с подписанной ссылкой)
-        return redirect()->away($downloadUrl);
     }
 }
