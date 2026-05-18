@@ -159,24 +159,6 @@ const uploadFormUrl = 'http://rxeltyi.beget.tech/api/admin/form-upload'
 const b2UploadedKey = ref<string | null>(null)
 const b2UploadedName = ref<string | null>(null)
 const submitError = ref<string | null>(null)
-
-const saved = sessionStorage.getItem('admin_form_data')
-const restoredForm = saved ? JSON.parse(saved) : null
-
-if (route?.query?.b2_key) {
-  b2UploadedKey.value = route.query.b2_key as string
-  b2UploadedName.value = route.query.b2_name as string || 'installer.exe'
-  window.history.replaceState({}, '', window.location.pathname)
-  if (restoredForm) {
-    form.value.name = restoredForm.name || ''
-    form.value.description = restoredForm.description || ''
-    form.value.price = restoredForm.price || 0
-    form.value.category_id = restoredForm.category_id || ''
-    form.value.tag_ids = restoredForm.tag_ids || []
-  }
-  toast.success('✅ Файл загружен в B2! Нажми "Добавить в каталог".')
-}
-
 const confirmModal = ref({ show: false, title: '', message: '', onConfirm: () => {} })
 const askConfirm = (title: string, message: string, fn: () => void) => { confirmModal.value = { show: true, title, message, onConfirm: fn } }
 
@@ -189,6 +171,24 @@ const tabs = [
   { key: 'news',     label: 'Новости' },
 ]
 const activeTab = ref('products')
+
+// Восстанавливаем форму из sessionStorage ПОСЛЕ объявления form
+const saved = sessionStorage.getItem('admin_form_data')
+const restoredForm = saved ? JSON.parse(saved) : null
+
+// ---- Products ----
+const products = ref<any[]>([]); const loadingProducts = ref(true)
+const form = ref({ name: restoredForm?.name||'', description: restoredForm?.description||'', price: restoredForm?.price||0, category_id: restoredForm?.category_id||'', tag_ids: (restoredForm?.tag_ids||[]) as number[] })
+
+// Читаем b2_key ПОСЛЕ объявления form
+if (route?.query?.b2_key) {
+  b2UploadedKey.value = route.query.b2_key as string
+  b2UploadedName.value = route.query.b2_name as string || 'installer.exe'
+  window.history.replaceState({}, '', window.location.pathname)
+  // Восстанавливаем из уже существующего restoredForm (не меняем form.value — он уже инициализирован)
+  toast.success('✅ Файл загружен в B2! Нажми "Добавить в каталог".')
+}
+
 function switchTab(tab: string) {
   activeTab.value = tab
   if (tab === 'products' && !products.value?.length) { loadProducts(); fetchCategories(); fetchTags() }
@@ -203,10 +203,6 @@ function switchTab(tab: string) {
 const categories = ref<any[]>([]); const tags = ref<any[]>([])
 const fetchCategories = async () => { try { const r=await apiGet('/api/categories'); if(r.ok) categories.value=await r.json() } catch {} }
 const fetchTags = async () => { try { const r=await apiGet('/api/tags'); if(r.ok) tags.value=await r.json() } catch {} }
-
-// ---- Products ----
-const products = ref<any[]>([]); const loadingProducts = ref(true)
-const form = ref({ name: restoredForm?.name||'', description: restoredForm?.description||'', price: restoredForm?.price||0, category_id: restoredForm?.category_id||'', tag_ids: (restoredForm?.tag_ids||[]) as number[] })
 const imgFile = ref<File|null>(null); const downloadFile = ref<File|null>(null); const previewUrl = ref(''); const submitting = ref(false)
 const productFilter = ref({ search:'', status:'', sort:'id_desc' })
 const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(p||0)

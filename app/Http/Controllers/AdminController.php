@@ -171,7 +171,7 @@ class AdminController extends Controller
             'img_file'         => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
             'download_file'    => $request->filled('download_b2_key') ? 'exclude' : 'nullable|file|mimes:exe,zip,rar,7z',
             'download_b2_key'  => 'nullable|string|max:384',
-            'download_b2_size' => 'nullable|integer|min:1|max:524288000',
+            'download_b2_size' => 'nullable|integer|min:0|max:524288000',
             'download_name'    => 'nullable|string|max:255',
         ], [
             'name.required'     => 'Укажите название товара.',
