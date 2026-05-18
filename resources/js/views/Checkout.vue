@@ -10,7 +10,7 @@
 
     <template v-else-if="product">
       <p v-if="error" class="checkout-err">{{ error }}</p>
-      <p v-if="paid" class="checkout-err" style="color:#86efac;">{{ paidMessage }}</p>
+      <p v-if="paid" class="checkout-success">{{ paidMessage }}</p>
 
       <div class="checkout-card">
         <div class="checkout-card__media">
@@ -255,6 +255,16 @@ onMounted(async () => {
   background: rgba(239, 68, 68, 0.1);
   border-radius: 8px;
   border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.checkout-success {
+  color: #86efac;
+  font-size: 14px;
+  margin: 0 0 16px;
+  padding: 12px;
+  background: rgba(34, 197, 94, 0.1);
+  border-radius: 8px;
+  border: 1px solid rgba(34, 197, 94, 0.2);
 }
 
 .checkout-back {

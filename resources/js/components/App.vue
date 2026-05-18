@@ -194,7 +194,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
@@ -220,9 +220,11 @@ const toast = useToast();
 const route = useRoute();
 
 const favoritesOpen = ref(false);
-const hasClaimableDaily = ref(false);
-const hasClaimableAchievements = ref(false);
 const hasUnreadNews = ref(false);
+
+// Реактивно отслеживаем изменения в gamification store
+const hasClaimableDaily = computed(() => isLoggedIn.value && questsHaveClaimable());
+const hasClaimableAchievements = computed(() => isLoggedIn.value && achievementsHaveClaimable());
 const newsPopupOpen = ref(false);
 const latestNews = ref<{ id: number; title: string; body: string; img?: string | null; published_at?: string } | null>(null);
 
@@ -335,17 +337,8 @@ const clearLoggedInTimers = () => {
 const { loadAll: loadGamification } = useGamification();
 
 const refreshIndicators = async () => {
-  if (!isLoggedIn.value) {
-    hasClaimableDaily.value = false;
-    hasClaimableAchievements.value = false;
-    return;
-  }
-
-  const result = await loadGamification();
-  if (result.ok) {
-    hasClaimableDaily.value = questsHaveClaimable();
-    hasClaimableAchievements.value = achievementsHaveClaimable();
-  }
+  if (!isLoggedIn.value) return;
+  await loadGamification();
 };
 
 const refreshNewsBadge = async () => {
@@ -366,8 +359,6 @@ watch(isLoggedIn, (val) => {
     clearLoggedInTimers();
     resetFavorites();
     favoritesOpen.value = false;
-    hasClaimableDaily.value = false;
-    hasClaimableAchievements.value = false;
     stopPing();
     stopSessionPing();
   } else {
@@ -380,13 +371,6 @@ watch(isLoggedIn, (val) => {
       gamificationLoadTimer = null;
       if (isLoggedIn.value) scheduleRefreshIndicators();
     }, 5500);
-  }
-});
-
-watch(() => route.path, () => {
-  if (isLoggedIn.value) {
-    hasClaimableDaily.value = questsHaveClaimable();
-    hasClaimableAchievements.value = achievementsHaveClaimable();
   }
 });
 

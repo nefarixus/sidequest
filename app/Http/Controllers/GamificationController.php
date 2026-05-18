@@ -21,11 +21,11 @@ class GamificationController extends Controller
 
     private function ensureSeeded(): void
     {
-        $this->deactivateUnsupportedQuests();
-
-        if (Cache::get('gamification_seeded_v1')) {
+        if (Cache::get('gamification_seeded_v2')) {
             return;
         }
+
+        $this->deactivateUnsupportedQuests();
 
         $now = now();
         $dailyQuests = [
@@ -87,7 +87,7 @@ class GamificationController extends Controller
             );
         }
 
-        Cache::forever('gamification_seeded_v1', true);
+        Cache::forever('gamification_seeded_v2', true);
     }
 
     /** Задания без реализации в коде — скрываем из ротации. */
@@ -155,6 +155,13 @@ class GamificationController extends Controller
     {
         if (isset($this->metricsByUser[$user->id])) {
             return $this->metricsByUser[$user->id];
+        }
+
+        $cacheKey = "gamification:metrics:{$user->id}";
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null) {
+            $this->metricsByUser[$user->id] = $cached;
+            return $cached;
         }
 
         $today = now()->toDateString();
@@ -358,6 +365,7 @@ class GamificationController extends Controller
         ];
 
         $this->metricsByUser[$user->id] = $metrics;
+        Cache::put($cacheKey, $metrics, 60);
 
         return $metrics;
     }
@@ -485,9 +493,11 @@ class GamificationController extends Controller
 
         $this->clearGamificationCache($user->id);
 
+        // Возвращаем обновлённый список квестов
         return response()->json([
             'message' => 'Награда за ежедневное задание получена!',
             'reward_points' => (int) $quest->reward_points,
+            'quests' => $this->dailyQuests($request)->getData(true),
         ]);
     }
 
@@ -715,10 +725,12 @@ class GamificationController extends Controller
 
         $this->clearGamificationCache($user->id);
 
+        // Возвращаем обновлённый список достижений
         return response()->json([
             'message' => 'Награда за достижение получена!',
             'reward_points' => (int) $achievement->reward_points,
             'reward_product_id' => $achievement->reward_product_id ? (int) $achievement->reward_product_id : null,
+            'achievements' => $this->achievements($request)->getData(true),
         ]);
     }
 

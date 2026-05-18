@@ -124,46 +124,25 @@ class AuthController extends Controller
             'token' => 'required|string',
         ]);
 
-        // Проверяем токен в таблице password_reset_tokens
-        $resetToken = DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->where('token', $request->token)
-            ->first();
+        // Laravel Password Broker проверяет bcrypt-хеш токена автоматически
+        $status = Password::broker()->reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user, $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                ])->save();
+            }
+        );
 
-        if (!$resetToken) {
+        if ($status === Password::PASSWORD_RESET) {
+            \Log::info('Password reset success for: ' . $request->email);
             return response()->json([
-                'message' => 'Неверный или устаревший токен.',
-            ], 422);
+                'message' => 'Пароль успешно изменён.',
+            ], 200);
         }
-
-        // Проверяем что токен не истёк (2 часа)
-        $tokenAge = strtotime($resetToken->created_at);
-        if (time() - $tokenAge > 7200) {
-            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-            return response()->json([
-                'message' => 'Срок действия токена истёк.',
-            ], 422);
-        }
-
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user) {
-            return response()->json([
-                'message' => 'Пользователь не найден.',
-            ], 404);
-        }
-
-        $user->forceFill([
-            'password' => Hash::make($request->password),
-        ])->save();
-
-        // Удаляем использованный токен
-        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-
-        \Log::info('Password reset for user: ' . $user->id . ' email: ' . $request->email);
 
         return response()->json([
-            'message' => 'Пароль успешно изменён.',
-        ], 200);
+            'message' => 'Неверный или устаревший токен.',
+        ], 422);
     }
 }
