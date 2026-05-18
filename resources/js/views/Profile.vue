@@ -145,6 +145,50 @@ const saveProfile = async () => {
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
+/** Сжимает изображение через canvas до targetBytes (~1 MB) */
+function compressImage(file: File, targetBytes = 900_000): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      const maxDim = 800;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { reject(new Error('Canvas не поддерживается')); return; }
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Бинарный поиск качества для достижения targetBytes
+      let quality = 0.92;
+      const tryBlob = (q: number) =>
+        new Promise<Blob | null>((r) => canvas.toBlob((b) => r(b), 'image/jpeg', q));
+
+      (async () => {
+        for (let i = 0; i < 6; i++) {
+          const blob = await tryBlob(quality);
+          if (!blob) { reject(new Error('Ошибка сжатия')); return; }
+          if (blob.size <= targetBytes) { resolve(blob); return; }
+          quality -= 0.15;
+          if (quality < 0.2) quality = 0.2;
+        }
+        const blob = await tryBlob(0.2);
+        if (blob) resolve(blob);
+        else reject(new Error('Не удалось сжать изображение'));
+      })();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ошибка чтения изображения')); };
+    img.src = url;
+  });
+}
+
 const onAvatarChange = async (e: Event) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -162,8 +206,25 @@ const onAvatarChange = async (e: Event) => {
     return;
   }
   
+  let uploadFile: Blob = file;
+  let uploadName = file.name;
+
+  // Сжимаем, если файл > 1.5 МБ (чтобы точно пройти Vercel лимит ~4.5 МБ)
+  if (file.size > 1.5 * 1024 * 1024) {
+    toast.info('Сжимаем изображение...');
+    try {
+      uploadFile = await compressImage(file);
+      uploadName = file.name.replace(/\.[^.]+$/, '.jpg');
+      toast.info(`Сжато до ${(uploadFile.size / 1024 / 1024).toFixed(2)} МБ`);
+    } catch {
+      toast.error('Не удалось сжать изображение. Попробуйте другое.');
+      input.value = '';
+      return;
+    }
+  }
+
   const fd = new FormData();
-  fd.append('avatar', file);
+  fd.append('avatar', uploadFile, uploadName);
   try {
     const res = await apiPostForm('/api/user/avatar', fd);
     if (res.ok) {
