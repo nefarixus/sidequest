@@ -147,11 +147,11 @@
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Заголовок</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="n in (newsList||[])" :key="n?.id"><td>{{ n?.id }}</td><td>{{ n?.title }}</td><td>{{ n?.author }}</td><td><span :class="n?.is_published?'adm-badge-active':'adm-badge-deleted'" class="adm-badge">{{ n?.is_published?'Опубликована':'Черновик' }}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap">
                 <button class="adm-btn" :class="n.is_published ? 'adm-btn-danger' : 'adm-btn-success'"
-                  @click="toggleNews(n.id, n.is_published)" :disabled="actionNewsId === n.id">
-                  {{ actionNewsId === n.id ? 'Обработка...' : (n.is_published ? 'Снять' : 'Опубликовать') }}
+                  @click="toggleNews(n.id, n.is_published)" :disabled="actionNewsIdToggle === n.id">
+                  {{ actionNewsIdToggle === n.id ? 'Обработка...' : (n.is_published ? 'Снять' : 'Опубликовать') }}
                 </button>
-                <button class="adm-btn adm-btn-danger" @click="deleteNews(n.id, n.title)" :disabled="actionNewsId === n.id">
-                  {{ actionNewsId === n.id ? 'Удаление...' : 'Удалить' }}
+                <button class="adm-btn adm-btn-danger" @click="deleteNews(n.id, n.title)" :disabled="actionNewsIdDelete === n.id">
+                  {{ actionNewsIdDelete === n.id ? 'Удаление...' : 'Удалить' }}
                 </button>
               </td></tr></tbody>
         </table>
@@ -406,13 +406,13 @@ async function deleteReview(id:number){
 const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 
 // ---- News ----
-const newsList=ref<any[]>([]); const loadingNews=ref(false); const actionNewsId=ref<number|null>(null)
+const newsList=ref<any[]>([]); const loadingNews=ref(false); const actionNewsIdToggle=ref<number|null>(null); const actionNewsIdDelete=ref<number|null>(null)
 const newsForm=ref({title:'',body:'',is_published:false}); const newsImgFile=ref<File|null>(null); const newsPreviewUrl=ref(''); const newsSubmitting=ref(false)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 async function toggleNews(id:number){
-  actionNewsId.value = id
+  actionNewsIdToggle.value = id
   try {
     const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData())
     if(r.ok){
@@ -425,12 +425,12 @@ async function toggleNews(id:number){
   } catch(error) {
     toast.error('Ошибка при переключении новости')
   } finally {
-    actionNewsId.value = null
+    actionNewsIdToggle.value = null
   }
 }
 async function deleteNews(id:number,title:string){
   askConfirm('Удалить?','«'+title+'»',async()=>{
-    actionNewsId.value = id
+    actionNewsIdDelete.value = id
     try {
       const r=await apiDelete(`/api/admin/news/${id}`)
       if(r.ok){
@@ -444,7 +444,7 @@ async function deleteNews(id:number,title:string){
     } catch(error) {
       toast.error('Ошибка при удалении новости')
     } finally {
-      actionNewsId.value = null
+      actionNewsIdDelete.value = null
     }
   })
 }
