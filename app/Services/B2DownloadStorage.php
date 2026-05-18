@@ -131,8 +131,8 @@ class B2DownloadStorage
     }
 
     /**
-     * Генерирует прямую download URL через B2 API (без S3 SDK).
-     * Кодируем ключ точно так же как при загрузке: urlencode($key).
+     * Генерирует прямую download URL через B2 API.
+     * Используем основной authorization token (не download authorization).
      */
     public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
     {
@@ -145,8 +145,21 @@ class B2DownloadStorage
         // Кодируем только имя файла, / остаётся разделителем (как хранится в B2)
         $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
 
+        // Используем основной auth token напрямую (не b2_get_download_authorization)
+        $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($auth['authorizationToken']);
+        
+        Log::info('[B2] presignGet: generated URL with main auth token');
+        
+        return $downloadUrl;
+    }
+
+        // Кодируем только имя файла, / остаётся разделителем (как хранится в B2)
+        $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
+
         try {
-            // Используем b2_get_download_authorization для получения временного токена
+            // fileNamePrefix должен точно совпадать с именем файла в B2
+            Log::info('[B2] presignGet: requesting download auth for fileNamePrefix=' . $key);
+            
             $response = Http::withHeaders([
                 'Authorization' => $auth['authorizationToken'],
             ])->timeout(15)
@@ -156,19 +169,21 @@ class B2DownloadStorage
                     'validDurationInSeconds' => max(60, $ttlSeconds),
                 ]);
 
-            Log::info('[B2] presignGet: auth status=' . $response->status() . ' key=' . $key);
+            Log::info('[B2] presignGet: auth status=' . $response->status());
 
             if (!$response->ok()) {
                 Log::error('[B2] presignGet: GetDownloadAuth failed status=' . $response->status() . ' body=' . $response->body());
-                // Fallback: используем API токен
-                return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($auth['authorizationToken']);
+                return '';
             }
 
             $data = $response->json();
             $downloadToken = $data['authorizationToken'] ?? '';
             Log::info('[B2] presignGet: got token len=' . strlen($downloadToken));
             
-            return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($downloadToken);
+            $downloadUrl = $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($downloadToken);
+            Log::info('[B2] presignGet: downloadUrl=' . substr($downloadUrl, 0, 150) . '...');
+            
+            return $downloadUrl;
         } catch (\Exception $e) {
             Log::error('[B2] presignGet exception: ' . $e->getMessage());
             return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey;
