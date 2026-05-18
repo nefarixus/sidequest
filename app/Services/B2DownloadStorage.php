@@ -132,15 +132,15 @@ class B2DownloadStorage
 
     /**
      * Генерирует прямую download URL через B2 API (без S3 SDK).
-     * Правильно кодирует путь: / остаётся разделителем, а не %2F.
+     * Кодируем ключ точно так же как при загрузке: urlencode($key).
      */
     public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
     {
         $auth = self::authorize();
         if (!$auth) return '';
 
-        // Кодируем путь: только спецсимволы в именах файлов, / остаётся /
-        $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
+        // Кодируем точно так же как при загрузке
+        $encodedKey = urlencode($key);
 
         try {
             // Используем b2_get_download_authorization для получения временного токена
@@ -193,8 +193,10 @@ class B2DownloadStorage
             if (!$response->ok()) return null;
 
             $files = $response->json()['files'] ?? [];
+            $encodedKey = urlencode($key);
             foreach ($files as $file) {
-                if ($file['fileName'] === $key) {
+                // Сравниваем с закодированным именем (как хранится в B2)
+                if ($file['fileName'] === $encodedKey || $file['fileName'] === $key) {
                     return [
                         'ContentLength' => $file['size'] ?? 0,
                         'ContentType' => $file['contentType'] ?? 'application/octet-stream',
