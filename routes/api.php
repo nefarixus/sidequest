@@ -23,6 +23,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\B2DownloadProxyController;
 use App\Http\Controllers\AdminConfigController;
 use App\Http\Controllers\AdminFormUploadController;
+use App\Http\Controllers\AdminCorsController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 $publicWithoutSession = [
@@ -56,8 +57,8 @@ Route::get('/products/{id}/reviews', [ReviewController::class, 'index'])->withou
 Route::get('/products/{id}/similar', [ProductController::class, 'similar'])->withoutMiddleware($publicWithoutSession);
 
 // HTML-форма загрузки на Beget (обходит Mixed Content)
+Route::get('/admin/form-upload', [AdminFormUploadController::class, 'showForm'])->withoutMiddleware($publicWithoutSession);
 Route::post('/admin/form-upload', [AdminFormUploadController::class, 'uploadForm'])->withoutMiddleware($publicWithoutSession);
-Route::get('/admin/form-upload', [AdminFormUploadController::class, 'uploadForm'])->withoutMiddleware($publicWithoutSession);
 
 Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->group(function () {
     Route::get('/user', [UserController::class, 'show']);
@@ -120,6 +121,8 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
 });
 
 Route::get('/b2-check', [AdminConfigController::class, 'publicCheckB2Config'])->withoutMiddleware($publicWithoutSession);
+
+Route::post('/admin/b2/setup-cors', [\App\Http\Controllers\AdminCorsController::class, 'setupB2Cors']);
 
 Route::get('/b2-download/{key}', [B2DownloadProxyController::class, 'download'])
     ->where('key', '.*')
