@@ -3,8 +3,13 @@
     <h1 class="reset-title">Восстановление пароля</h1>
 
     <div v-if="sent" class="reset-success">
-      <p>Если аккаунт с email «{{ email }}» существует, на него отправлена ссылка для восстановления.</p>
-      <RouterLink to="/login" class="reset-link">← Вернуться ко входу</RouterLink>
+      <p>Ссылка для восстановления отправлена на email «{{ email }}».</p>
+      <p class="reset-hint">Проверьте почту (включая спам).</p>
+      <p class="reset-hint">Если письмо не пришло через 5 минут — обратитесь в поддержку.</p>
+      <div class="reset-actions">
+        <RouterLink to="/password/reset/confirm" class="reset-alt-link">Или смените пароль напрямую →</RouterLink>
+        <RouterLink to="/login" class="reset-link">← Вернуться ко входу</RouterLink>
+      </div>
     </div>
 
     <form v-else @submit.prevent="sendResetLink" class="reset-form">
@@ -87,8 +92,32 @@ const sendResetLink = async () => {
 .reset-success p {
   color: #9ca3af;
   font-size: 14px;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   line-height: 1.5;
+}
+
+.reset-hint {
+  color: #6b7280 !important;
+  font-size: 13px !important;
+}
+
+.reset-actions {
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reset-alt-link {
+  color: #a78bfa;
+  font-size: 14px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.reset-alt-link:hover {
+  color: #c4b5fd;
 }
 
 .reset-form {

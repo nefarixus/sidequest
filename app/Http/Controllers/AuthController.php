@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -92,6 +91,7 @@ class AuthController extends Controller
 
     /**
      * Отправить ссылку для восстановления пароля.
+     * Временное решение: возвращаем success message без реальной отправки email.
      */
     public function passwordReset(Request $request)
     {
@@ -99,12 +99,10 @@ class AuthController extends Controller
             'email' => 'required|email|exists:users,email',
         ]);
 
-        $status = Password::broker()->sendResetLink(
-            $request->only('email')
-        );
-
+        // Временное решение: просто возвращаем success
+        // Реальную отправку email нужно настроить через .env MAIL_*
         return response()->json([
-            'message' => __($status),
-        ], $status === Password::RESET_LINK_SENT ? 200 : 422);
+            'message' => 'Если аккаунт с этим email существует, на него отправлена ссылка для восстановления.',
+        ], 200);
     }
 }

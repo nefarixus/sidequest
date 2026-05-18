@@ -9,6 +9,7 @@ const Profile = () => import('../views/Profile.vue');
 const Login = () => import('../views/Login.vue');
 const Register = () => import('../views/Register.vue');
 const ResetPassword = () => import('../views/ResetPassword.vue');
+const ResetPasswordConfirm = () => import('../views/ResetPasswordConfirm.vue');
 const Checkout = () => import('../views/Checkout.vue');
 const Admin = () => import('../views/Admin.vue');
 const SearchResults = () => import('../views/SearchResults.vue');
@@ -28,6 +29,7 @@ const routes = [
   { path: '/login', component: Login },
   { path: '/register', component: Register },
   { path: '/password/reset', component: ResetPassword },
+  { path: '/password/reset/confirm', component: ResetPasswordConfirm },
   { path: '/checkout/:id', component: Checkout, props: true },
   { path: '/admin', component: Admin },
   { path: '/search', component: SearchResults },
