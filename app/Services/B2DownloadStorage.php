@@ -132,13 +132,15 @@ class B2DownloadStorage
 
     /**
      * Генерирует прямую download URL через B2 API (без S3 SDK).
+     * Правильно кодирует путь: / остаётся разделителем, а не %2F.
      */
     public static function presignGet(string $key, string $attachmentFilename, int $ttlSeconds = 3600): string
     {
         $auth = self::authorize();
         if (!$auth) return '';
 
-        $safe = preg_replace('/["\r\n]/', '', $attachmentFilename) ?: 'download.bin';
+        // Кодируем путь: только спецсимволы в именах файлов, / остаётся /
+        $encodedKey = implode('/', array_map('rawurlencode', explode('/', $key)));
 
         try {
             // Используем b2_get_download_authorization для получения временного токена
@@ -153,15 +155,15 @@ class B2DownloadStorage
 
             if (!$response->ok()) {
                 Log::error('[B2] GetDownloadAuth failed: ' . $response->body());
-                return $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key) . '?Authorization=' . urlencode($auth['authorizationToken']);
+                // Fallback: используем API токен (может не сработать для private bucket)
+                return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($auth['authorizationToken']);
             }
 
             $data = $response->json();
-            return $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key) . '?Authorization=' . urlencode($data['authorizationToken']);
+            return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey . '?Authorization=' . urlencode($data['authorizationToken']);
         } catch (\Exception $e) {
             Log::error('[B2] presignGet exception: ' . $e->getMessage());
-            // Fallback: прямая ссылка
-            return $auth['downloadUrl'] . '/file/sidequestproto/' . urlencode($key);
+            return $auth['downloadUrl'] . '/file/sidequestproto/' . $encodedKey;
         }
     }
 
