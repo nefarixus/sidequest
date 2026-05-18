@@ -22,10 +22,12 @@
             <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
             <label>Обложка (изображение)</label><input type="file" accept="image/*" required @change="onFileChange">
             <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
-            <label>Установщик (exe, zip, rar, 7z)</label><input type="file" accept=".exe,.zip,.rar,.7z" required @change="onDownloadFileChange" :disabled="downloadFileUploading">
-            <div v-if="downloadFileUploading" style="margin-top:4px;font-size:13px;color:#fbbf24">Загрузка установщика на сервер... {{ downloadFile ? formatFileSize(downloadFile.size) : '' }}</div>
-            <div v-else-if="downloadFileKey" style="margin-top:4px;font-size:13px;color:#4ade80">Готово: {{ downloadFileName || downloadFile?.name }} ({{ downloadFile ? formatFileSize(downloadFile.size) : '' }})</div>
-            <button type="submit" :disabled="submitting || downloadFileUploading || !downloadFileKey" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
+            <label>Установщик (exe, zip, rar, 7z)</label>
+            <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer">
+              {{ downloadFileKey ? 'Установщик загружен' : 'Загрузить установщик' }}
+            </button>
+            <div v-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">Готово: {{ downloadFileName }}</div>
+            <button type="submit" :disabled="submitting || !downloadFileKey" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
             <div v-if="submitError" style="margin-top:8px;color:#f87171;font-size:13px">{{ submitError }}</div>
           </form>
         </div>
@@ -171,45 +173,30 @@ const askConfirm = (title: string, message: string, fn: () => void) => {
   confirmModal.value.onConfirm = fn
 }
 
-const downloadFile = ref<File | null>(null)
-const downloadFileUploading = ref(false)
 const downloadFileKey = ref<string | null>(null)
 const downloadFileName = ref<string | null>(null)
-const onDownloadFileChange = async (e: Event) => {
-  const i = e.target as HTMLInputElement
-  const file = i.files?.[0] ?? null
-  if (!file) return
-  downloadFile.value = file
-  downloadFileUploading.value = true
-  downloadFileKey.value = null
-  try {
-    // Загружаем файл напрямую на Beget (минуя Vercel, чтобы обойти лимит 4.5MB)
-    const fd = new FormData()
-    fd.append('file', file)
-    const r = await fetch('http://rxeltyi.beget.tech/api/admin/products/b2/upload', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: fd,
-    })
-    const d = await r.json()
-    if (r.ok && d.key) {
-      downloadFileKey.value = d.key
-      downloadFileName.value = d.original_name
-      toast.success('Установщик загружен: ' + (d.original_name || file.name))
-    } else {
-      throw new Error(d?.message || 'Ошибка загрузки')
+const uploadPopup = ref<Window | null>(null)
+
+const openUploadPopup = () => {
+  uploadPopup.value = window.open(
+    'http://rxeltyi.beget.tech/api/admin/form-upload',
+    'uploadPopup',
+    'width=500,height=500,top=100,left=100'
+  )
+}
+
+const onUploadMessage = (event: MessageEvent) => {
+  // Принимаем сообщение от popup (Beget на http)
+  if (event.data && event.data.key) {
+    downloadFileKey.value = event.data.key
+    downloadFileName.value = event.data.name || 'installer.exe'
+    toast.success('Установщик загружен: ' + downloadFileName.value)
+    if (uploadPopup.value && !uploadPopup.value.closed) {
+      uploadPopup.value.close()
     }
-  } catch (err) {
-    toast.error('Ошибка загрузки установщика: ' + (err instanceof Error ? err.message : String(err)))
-    downloadFile.value = null
-  } finally {
-    downloadFileUploading.value = false
   }
 }
+
 const formatFileSize = (bytes: number) => {
   if (bytes === 0) return '0 B'
   const k = 1024
@@ -268,7 +255,7 @@ const loadProducts = async () => {
 const submitProduct = async () => {
   submitError.value = null
   if (!imgFile.value) { toast.error('Выберите обложку.'); return }
-  if (!downloadFileKey.value) { toast.error('Дождитесь загрузки установщика.'); return }
+  if (!downloadFileKey.value) { toast.error('Сначала загрузите установщик.'); return }
   submitting.value = true
   try {
     const fd = new FormData()
@@ -284,7 +271,7 @@ const submitProduct = async () => {
       toast.success(d?.message || 'Товар добавлен!')
       form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
       imgFile.value = null; previewUrl.value = ''
-      downloadFile.value = null; downloadFileKey.value = null; downloadFileName.value = null
+      downloadFileKey.value = null; downloadFileName.value = null
       invalidateGetCache(); await loadProducts()
     } else {
       const errors = d?.errors
@@ -483,6 +470,7 @@ async function deleteNews(id:number,title:string){
 }
 
 onMounted(()=>{
+  window.addEventListener('message', onUploadMessage)
   if(!isAdmin.value) return;
   // Загружаем данные для активной вкладки при старте
   const tab = activeTab.value;
