@@ -143,10 +143,11 @@ const saveProfile = async () => {
 };
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const MAX_GIF_BYTES = 4 * 1024 * 1024; // Vercel лимит ~4.5 МБ
 const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-/** Сжимает изображение через canvas до targetBytes (~1 MB) */
-function compressImage(file: File, targetBytes = 900_000): Promise<Blob> {
+/** Сжимает статичное изображение через canvas (GIF НЕ трогаем — убьёт анимацию) */
+function compressStaticImage(file: File, targetBytes = 900_000): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -166,7 +167,6 @@ function compressImage(file: File, targetBytes = 900_000): Promise<Blob> {
       if (!ctx) { reject(new Error('Canvas не поддерживается')); return; }
       ctx.drawImage(img, 0, 0, width, height);
 
-      // Бинарный поиск качества для достижения targetBytes
       let quality = 0.92;
       const tryBlob = (q: number) =>
         new Promise<Blob | null>((r) => canvas.toBlob((b) => r(b), 'image/jpeg', q));
@@ -194,7 +194,7 @@ const onAvatarChange = async (e: Event) => {
   const file = input.files?.[0];
   if (!file) return;
 
-  // Фронт-валидация перед отправкой
+  // Фронт-валидация
   if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
     toast.error('Допустимые форматы: jpg, jpeg, png, webp, gif.');
     input.value = '';
@@ -208,12 +208,20 @@ const onAvatarChange = async (e: Event) => {
   
   let uploadFile: Blob = file;
   let uploadName = file.name;
+  const isGif = file.type === 'image/gif';
 
-  // Сжимаем, если файл > 1.5 МБ (чтобы точно пройти Vercel лимит ~4.5 МБ)
-  if (file.size > 1.5 * 1024 * 1024) {
+  if (isGif) {
+    // GIF не сжимаем — иначе потеряем анимацию
+    if (file.size > MAX_GIF_BYTES) {
+      toast.error('GIF-аватар максимум 4 МБ. Попробуйте уменьшить файл или используйте статичное изображение.');
+      input.value = '';
+      return;
+    }
+  } else if (file.size > 1.5 * 1024 * 1024) {
+    // Статичные изображения > 1.5 МБ — сжимаем
     toast.info('Сжимаем изображение...');
     try {
-      uploadFile = await compressImage(file);
+      uploadFile = await compressStaticImage(file);
       uploadName = file.name.replace(/\.[^.]+$/, '.jpg');
       toast.info(`Сжато до ${(uploadFile.size / 1024 / 1024).toFixed(2)} МБ`);
     } catch {
