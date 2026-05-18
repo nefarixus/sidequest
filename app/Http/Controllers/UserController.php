@@ -125,6 +125,18 @@ class UserController extends Controller
     {
         $user = $request->user();
 
+        // Проверяем PHP-лимиты до валидации
+        $uploadMax = ini_get('upload_max_filesize');
+        $postMax   = ini_get('post_max_size');
+        $file = $request->file('avatar');
+
+        if (!$file) {
+            Log::warning('[Avatar] No file received. PHP limits: upload_max=' . $uploadMax . ' post_max=' . $postMax);
+            return response()->json([
+                'message' => 'Файл не загружен. Возможно, превышен лимит PHP (' . $uploadMax . '). Обратитесь к администратору.',
+            ], 422);
+        }
+
         $request->validate([
             'avatar' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ], [
@@ -134,7 +146,7 @@ class UserController extends Controller
             'avatar.max'      => 'Максимальный размер аватара — 5 МБ.',
         ]);
 
-        $ref = ImageStorage::storeFromUpload($request->file('avatar'));
+        $ref = ImageStorage::storeFromUpload($file);
         $user->update(['avatar' => $ref]);
         $user->refresh();
 
