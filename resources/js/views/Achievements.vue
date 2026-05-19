@@ -50,6 +50,7 @@ const { achievements, loading, loadAll, claimAchievement } = useGamification();
 const items = computed(() => achievements.value);
 
 const formatPoints = (p) => new Intl.NumberFormat('ru-RU').format(p || 0);
+const progressPercent = (a) => Math.max(0, Math.min(100, Math.round(((a.progress || 0) / Math.max(1, a.target || 1)) * 100)));
 
 const handleClaim = (id) => {
   claimAchievement(id);

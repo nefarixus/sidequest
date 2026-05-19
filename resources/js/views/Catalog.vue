@@ -302,8 +302,7 @@ onMounted(() => {
 .filter-section {
   margin-bottom: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  background: rgba(20, 20, 20, 0.6);
+  border-radius: 14px;
   overflow: hidden;
 }
 
