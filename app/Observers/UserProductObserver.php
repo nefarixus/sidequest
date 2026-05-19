@@ -27,6 +27,6 @@ class UserProductObserver
 
     protected function clearUserMetricsCache(int $userId): void
     {
-        Cache::forget("user_metrics_{$userId}");
+        Cache::forget("gamification:metrics:{$userId}");
     }
 }
