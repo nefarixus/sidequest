@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { apiGet, apiPost, invalidateGetCache } from '../utils/api';
 import { isCircuitOpen } from '../utils/apiCircuit';
 import { getBearerToken } from '../utils/authToken';
-import { invalidateGamificationCache } from './gamification';
+import { refreshGamification } from './gamification';
 
 const favorites = ref<any[]>([]);
 const favoriteIds = ref<Set<number>>(new Set());
@@ -53,7 +53,7 @@ const toggle = async (productId: number): Promise<'added' | 'removed' | null> =>
         favorites.value = favorites.value.filter((f: any) => f.id !== productId);
       }
       // Сбрасываем кэш геймификации — метрика favorites_today должна обновиться
-      invalidateGamificationCache();
+      refreshGamification();
       return data.status;
     }
   } catch {}
