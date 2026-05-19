@@ -213,11 +213,18 @@ const onAvatarChange = async (e: Event) => {
 
   if (isGif && file.size > MAX_GIF_BYTES) {
     // GIF >4 МБ — загружаем напрямую на Beget через popup (обход Vercel лимита)
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_DIRECT_API_ORIGIN || 'http://rxeltyi.beget.tech').replace(/\/$/, '');
-    const popupUrl = apiBase + '/avatar-upload';
     const token = getBearerToken();
     if (!token) {
       toast.error('Требуется авторизация.');
+      input.value = '';
+      return;
+    }
+
+    // about:blank открывается без блокировки (same-origin), затем навигируем на Beget
+    // window.name сохраняется при навигации — передаём токен
+    const popup = window.open('about:blank', 'avatarUpload', 'width=500,height=500,top=100,left=100');
+    if (!popup) {
+      toast.error('Разрешите всплывающие окна для загрузки аватара.');
       input.value = '';
       return;
     }
@@ -232,12 +239,8 @@ const onAvatarChange = async (e: Event) => {
     };
     window.addEventListener('message', onMessage);
 
-    // Передаём токен через window.name
-    const popup = window.open(popupUrl, JSON.stringify({ token }));
-    if (!popup) {
-      toast.error('Разрешите всплывающие окна для загрузки аватара.');
-      window.removeEventListener('message', onMessage);
-    }
+    popup.name = token;
+    popup.location.href = 'http://rxeltyi.beget.tech/avatar-upload';
     input.value = '';
     return;
   }
@@ -301,8 +304,8 @@ const loadData = async () => {
   
   // Потом фоново подгружаем остальное (не блокируя интерфейс)
   Promise.all([
-    apiGet('/api/user/library').then(r => r.ok && r.json().then(d => library.value = d)).catch(() => {}),
-    apiGet('/api/user/orders').then(r => r.ok && r.json().then(d => orders.value = d)).catch(() => {}),
+    apiGet('/api/user/library').then(r => r.ok && r.json().then((d: any) => library.value = d)).catch(() => {}),
+    apiGet('/api/user/orders').then(r => r.ok && r.json().then((d: any) => orders.value = d)).catch(() => {}),
   ]);
 };
 

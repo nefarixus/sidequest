@@ -193,12 +193,9 @@ button:hover{background:#6d28d9}
 <div class="success" id="ok"></div>
 </form>
 <script>
-let token = "";
-try {
-  const data = JSON.parse(window.name || "{}");
-  token = data.token || "";
-} catch(e) {}
-if (!token) {
+// Токен передаётся через window.name (сохраняется при навигации на Beget)
+let token = window.name || "";
+if (!token || token.length < 20) {
   document.getElementById("err").textContent = "Ошибка авторизации. Закройте окно и попробуйте снова.";
 }
 document.getElementById("upform").addEventListener("submit", async function(e) {
