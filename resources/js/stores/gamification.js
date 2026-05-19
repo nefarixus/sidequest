@@ -71,46 +71,102 @@ async function loadAll(force = false) {
 
 async function claimDailyQuest(id) {
   const toast = useToast();
+  const auth = useAuth();
+
+  // Находим квест для оптимистичного обновления
+  const questIndex = state.quests.findIndex((q) => q.id === id);
+  const quest = questIndex >= 0 ? state.quests[questIndex] : null;
+  const rewardPoints = quest ? quest.reward_points : 0;
+
+  // Оптимистично обновляем UI — мгновенно
+  if (quest) {
+    quest.is_claimed = true;
+    quest.can_claim = false;
+  }
+  // Мгновенно добавляем баллы к балансу
+  if (rewardPoints > 0 && auth.pointsBalance) {
+    auth.pointsBalance.value += rewardPoints;
+  }
+
   try {
     const res = await apiPost(`/api/gamification/daily-quests/${id}/claim`);
     const data = await res.json();
     if (res.ok) {
-      toast.success(data.message || 'Награда получена');
-      // Мгновенно обновляем локальное состояние из ответа сервера
-      if (data.quests) {
-        state.quests = data.quests;
-      }
-      // Обновляем баланс баллов
-      const auth = useAuth();
+      toast.success(data.message || 'Награда получена!');
+      // Синхронизируем баланс с сервером в фоне
       auth.refreshPointsBalance();
       invalidateGetCache('GET:/api/gamification');
     } else {
+      // Откат при ошибке
+      if (quest) {
+        quest.is_claimed = false;
+        quest.can_claim = true;
+      }
+      if (rewardPoints > 0 && auth.pointsBalance) {
+        auth.pointsBalance.value -= rewardPoints;
+      }
       toast.error(data.message || 'Не удалось получить награду');
     }
   } catch {
+    // Откат при сетевой ошибке
+    if (quest) {
+      quest.is_claimed = false;
+      quest.can_claim = true;
+    }
+    if (rewardPoints > 0 && auth.pointsBalance) {
+      auth.pointsBalance.value -= rewardPoints;
+    }
     toast.error('Ошибка при получении награды');
   }
 }
 
 async function claimAchievement(id) {
   const toast = useToast();
+  const auth = useAuth();
+
+  // Находим достижение для оптимистичного обновления
+  const achIndex = state.achievements.findIndex((a) => a.id === id);
+  const achievement = achIndex >= 0 ? state.achievements[achIndex] : null;
+  const rewardPoints = achievement ? achievement.reward_points : 0;
+
+  // Оптимистично обновляем UI — мгновенно
+  if (achievement) {
+    achievement.is_claimed = true;
+    achievement.can_claim = false;
+  }
+  // Мгновенно добавляем баллы к балансу
+  if (rewardPoints > 0 && auth.pointsBalance) {
+    auth.pointsBalance.value += rewardPoints;
+  }
+
   try {
     const res = await apiPost(`/api/gamification/achievements/${id}/claim`);
     const data = await res.json();
     if (res.ok) {
-      toast.success(data.message || 'Награда получена');
-      // Мгновенно обновляем локальное состояние из ответа сервера
-      if (data.achievements) {
-        state.achievements = data.achievements;
-      }
-      // Обновляем баланс баллов
-      const auth = useAuth();
+      toast.success(data.message || 'Награда получена!');
+      // Синхронизируем баланс с сервером в фоне
       auth.refreshPointsBalance();
       invalidateGetCache('GET:/api/gamification');
     } else {
+      // Откат при ошибке
+      if (achievement) {
+        achievement.is_claimed = false;
+        achievement.can_claim = true;
+      }
+      if (rewardPoints > 0 && auth.pointsBalance) {
+        auth.pointsBalance.value -= rewardPoints;
+      }
       toast.error(data.message || 'Не удалось получить награду');
     }
   } catch {
+    // Откат при сетевой ошибке
+    if (achievement) {
+      achievement.is_claimed = false;
+      achievement.can_claim = true;
+    }
+    if (rewardPoints > 0 && auth.pointsBalance) {
+      auth.pointsBalance.value -= rewardPoints;
+    }
     toast.error('Ошибка при получении награды');
   }
 }

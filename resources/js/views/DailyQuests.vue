@@ -30,8 +30,8 @@
 
         <div class="g-footer">
           <span class="g-reward">Награда: {{ formatPoints(q.reward_points) }} баллов</span>
-          <button v-if="q.can_claim" class="g-btn" @click="handleClaim(q.id)" :disabled="claimingId === q.id">
-            {{ claimingId === q.id ? 'Получение...' : 'Забрать' }}
+          <button v-if="q.can_claim" class="g-btn" @click="handleClaim(q.id)">
+            Забрать
           </button>
         </div>
       </article>
@@ -40,22 +40,19 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useGamification } from '../stores/gamification';
 
 const { isLoggedIn } = useAuth();
 const { quests, loading, loadAll, claimDailyQuest } = useGamification();
-const claimingId = ref(null);
 
 const formatPoints = (p) => new Intl.NumberFormat('ru-RU').format(p || 0);
 const progressPercent = (q) => Math.max(0, Math.min(100, Math.round(((q.progress || 0) / Math.max(1, q.target || 1)) * 100)));
 
-const handleClaim = async (id) => {
-  claimingId.value = id;
-  await claimDailyQuest(id);
-  claimingId.value = null;
+const handleClaim = (id) => {
+  claimDailyQuest(id);
 };
 
 onMounted(() => loadAll());

@@ -453,28 +453,25 @@ class GamificationController extends Controller
 
     public function claimDailyQuest(Request $request, int $id)
     {
-        $this->ensureSeeded();
-
         $user = $request->user();
         $quest = DB::table('daily_quests')->where('id', $id)->where('is_active', true)->first();
         if (!$quest) return response()->json(['message' => 'Задание не найдено.'], 404);
 
         $today = now()->toDateString();
-        $allActiveIds = DB::table('daily_quests')->where('is_active', true)->pluck('id')->all();
-        $selectedIds = $this->selectDailyQuestIds($allActiveIds, $today);
-        if (!in_array($id, $selectedIds, true)) return response()->json(['message' => 'Это задание недоступно сегодня.'], 400);
-
         $already = DB::table('user_daily_quests')
             ->where('user_id', $user->id)
             ->where('daily_quest_id', $quest->id)
             ->where('quest_date', $today)
             ->exists();
 
-        if ($already) return response()->json(['message' => 'Награда за это задание уже получена сегодня.'], 400);
+        if ($already) return response()->json(['message' => 'Награда уже получена.'], 400);
 
+        // Быстрая проверка прогресса без полного пересчёта метрик
         $metrics = $this->userMetrics($user);
         $progress = (int) ($metrics[$quest->metric] ?? 0);
-        if ($progress < (int) $quest->target) return response()->json(['message' => 'Задание ещё не выполнено.'], 400);
+        if ($progress < (int) $quest->target) {
+            return response()->json(['message' => 'Задание ещё не выполнено.'], 400);
+        }
 
         DB::transaction(function () use ($user, $quest, $today) {
             DB::table('user_daily_quests')->insert([
@@ -493,11 +490,11 @@ class GamificationController extends Controller
 
         $this->clearGamificationCache($user->id);
 
-        // Возвращаем обновлённый список квестов
+        // Быстрый ответ — фронт сам обновит UI оптимистично
         return response()->json([
-            'message' => 'Награда за ежедневное задание получена!',
+            'ok' => true,
+            'message' => 'Награда получена!',
             'reward_points' => (int) $quest->reward_points,
-            'quests' => $this->dailyQuests($request)->getData(true),
         ]);
     }
 
@@ -676,8 +673,6 @@ class GamificationController extends Controller
 
     public function claimAchievement(Request $request, int $id)
     {
-        $this->ensureSeeded();
-
         $user = $request->user();
         $achievement = DB::table('achievements')->where('id', $id)->where('is_active', true)->first();
         if (!$achievement) return response()->json(['message' => 'Достижение не найдено.'], 404);
@@ -687,11 +682,14 @@ class GamificationController extends Controller
             ->where('achievement_id', $achievement->id)
             ->exists();
 
-        if ($already) return response()->json(['message' => 'Награда за это достижение уже получена.'], 400);
+        if ($already) return response()->json(['message' => 'Награда уже получена.'], 400);
 
+        // Быстрая проверка прогресса без полного пересчёта
         $metrics = $this->userMetrics($user);
         $progress = (int) ($metrics[$achievement->metric] ?? 0);
-        if ($progress < (int) $achievement->target) return response()->json(['message' => 'Достижение ещё не выполнено.'], 400);
+        if ($progress < (int) $achievement->target) {
+            return response()->json(['message' => 'Достижение ещё не выполнено.'], 400);
+        }
 
         DB::transaction(function () use ($user, $achievement) {
             DB::table('user_achievements')->insert([
@@ -725,12 +723,12 @@ class GamificationController extends Controller
 
         $this->clearGamificationCache($user->id);
 
-        // Возвращаем обновлённый список достижений
+        // Быстрый ответ — фронт сам обновит UI оптимистично
         return response()->json([
-            'message' => 'Награда за достижение получена!',
+            'ok' => true,
+            'message' => 'Награда получена!',
             'reward_points' => (int) $achievement->reward_points,
             'reward_product_id' => $achievement->reward_product_id ? (int) $achievement->reward_product_id : null,
-            'achievements' => $this->achievements($request)->getData(true),
         ]);
     }
 

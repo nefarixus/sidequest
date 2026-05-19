@@ -29,8 +29,8 @@
         <div class="g-footer-col">
           <span class="g-reward">Награда: {{ formatPoints(a.reward_points) }} баллов</span>
           <span v-if="a.reward_product_name" class="g-reward">+ игра: {{ a.reward_product_name }}</span>
-          <button v-if="a.can_claim" class="g-btn" @click="handleClaim(a.id)" :disabled="claimingId === a.id">
-            {{ claimingId === a.id ? 'Получение...' : 'Забрать награду' }}
+          <button v-if="a.can_claim" class="g-btn" @click="handleClaim(a.id)">
+            Забрать награду
           </button>
         </div>
       </article>
@@ -39,24 +39,20 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useGamification } from '../stores/gamification';
 
 const { isLoggedIn } = useAuth();
 const { achievements, loading, loadAll, claimAchievement } = useGamification();
-const claimingId = ref(null);
 
 const items = computed(() => achievements.value);
 
 const formatPoints = (p) => new Intl.NumberFormat('ru-RU').format(p || 0);
-const progressPercent = (a) => Math.max(0, Math.min(100, Math.round(((a.progress || 0) / Math.max(1, a.target || 1)) * 100)));
 
-const handleClaim = async (id) => {
-  claimingId.value = id;
-  await claimAchievement(id);
-  claimingId.value = null;
+const handleClaim = (id) => {
+  claimAchievement(id);
 };
 
 onMounted(() => loadAll());
