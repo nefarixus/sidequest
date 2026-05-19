@@ -96,7 +96,6 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet, apiPostForm } from '../utils/api';
-import { getBearerToken } from '../utils/authToken';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
@@ -212,35 +211,7 @@ const onAvatarChange = async (e: Event) => {
   const isGif = file.type === 'image/gif';
 
   if (isGif && file.size > MAX_GIF_BYTES) {
-    // GIF >4 МБ — загружаем напрямую на Beget через popup (обход Vercel лимита)
-    const token = getBearerToken();
-    if (!token) {
-      toast.error('Требуется авторизация.');
-      input.value = '';
-      return;
-    }
-
-    // about:blank открывается без блокировки (same-origin), затем навигируем на Beget
-    // window.name сохраняется при навигации — передаём токен
-    const popup = window.open('about:blank', 'avatarUpload', 'width=500,height=500,top=100,left=100');
-    if (!popup) {
-      toast.error('Разрешите всплывающие окна для загрузки аватара.');
-      input.value = '';
-      return;
-    }
-
-    // Ждём ответа от popup через postMessage
-    const onMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'avatar-uploaded' && event.data.avatar_url) {
-        user.value.avatar_url = event.data.avatar_url;
-        toast.success('Аватар обновлён!');
-        window.removeEventListener('message', onMessage);
-      }
-    };
-    window.addEventListener('message', onMessage);
-
-    popup.name = token;
-    popup.location.href = 'http://rxeltyi.beget.tech/avatar-upload';
+    toast.error('GIF больше 4 МБ нельзя загрузить. Сожмите на ezgif.com или выберите файл меньше 4 МБ.');
     input.value = '';
     return;
   }
@@ -280,7 +251,7 @@ const onAvatarChange = async (e: Event) => {
 const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
-watch(isLoggedIn, (val) => {
+watch(isLoggedIn, (val: boolean) => {
   if (val) { loadData(); }
   else { library.value = []; orders.value = []; }
 });
