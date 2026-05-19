@@ -171,10 +171,14 @@ async function claimAchievement(id) {
   }
 }
 
-/** Сбросить локальный кэш — вызывать при действиях, влияющих на метрики */
-export function invalidateGamificationCache() {
+/** Сбросить локальный кэш и перезагрузить — вызывать при действиях, влияющих на метрики */
+export async function refreshGamification() {
   state._loadedAt = 0;
   invalidateGetCache('GET:/api/gamification');
+  const auth = useAuth();
+  if (auth.isLoggedIn.value && getBearerToken()) {
+    await loadAll(true);
+  }
 }
 
 /** Отключено: ping-session перегружал Beget и давал 502 в консоли */
@@ -203,6 +207,6 @@ export function useGamification() {
     logAdvancedSearch,
     hasClaimableQuests,
     hasClaimableAchievements,
-    invalidateGamificationCache,
+    refreshGamification,
   };
 }

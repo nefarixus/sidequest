@@ -316,17 +316,34 @@ const onFavImgError = (e: Event) => {
 };
 
 let favoritesLoadTimer: ReturnType<typeof setTimeout> | null = null;
+let gamificationIndicatorTimer: ReturnType<typeof setInterval> | null = null;
 
 const clearLoggedInTimers = () => {
   if (favoritesLoadTimer) {
     clearTimeout(favoritesLoadTimer);
     favoritesLoadTimer = null;
   }
+  if (gamificationIndicatorTimer) {
+    clearInterval(gamificationIndicatorTimer);
+    gamificationIndicatorTimer = null;
+  }
 };
 
 const refreshNewsBadge = async () => {
   const latest = await fetchLatestNews();
   if (latest) applyLatestNews(latest);
+};
+
+// Обновление индикаторов геймификации каждые 30 секунд
+const startGamificationIndicatorRefresh = () => {
+  if (gamificationIndicatorTimer) {
+    clearInterval(gamificationIndicatorTimer);
+  }
+  gamificationIndicatorTimer = setInterval(async () => {
+    if (!isLoggedIn.value) return;
+    // Проверяем только наличие claimable, не перезаписывая state полностью
+    await loadAll(true);
+  }, 30000);
 };
 
 watch(isLoggedIn, (val) => {
@@ -342,11 +359,12 @@ watch(isLoggedIn, (val) => {
       favoritesLoadTimer = null;
       if (isLoggedIn.value) loadFavorites();
     }, 3500);
-    // Авто-обновление геймификации убрано — оно ломало оптимистичное обновление после клейма
+    // Запускаем обновление индикаторов геймификации
+    startGamificationIndicatorRefresh();
   }
 });
 
-const { startPing, stopPing } = useGamification();
+const { startPing, stopPing, loadAll } = useGamification();
 
 let sessionPingTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -392,6 +410,7 @@ onMounted(() => {
   // Сессия уже из localStorage — не блокируем UI и не шлём пачку запросов сразу
   if (getBearerToken()) {
     startSessionPing();
+    startGamificationIndicatorRefresh();
     setTimeout(() => checkAuth(), 1500);
   }
   setTimeout(() => refreshNewsBadge(), 2500);
