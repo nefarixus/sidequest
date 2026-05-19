@@ -294,6 +294,8 @@ onMounted(() => {
 .catalog-sidebar {
   width: 260px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 /* Filter sections (accordions) */

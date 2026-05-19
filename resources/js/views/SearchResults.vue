@@ -298,6 +298,8 @@ const onImgError = (e: Event) => {
 .search-sidebar {
   width: 260px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 /* Filter sections (accordions) */
