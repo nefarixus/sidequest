@@ -28,13 +28,21 @@ class ProductController extends Controller
 
         $query = Product::select($fields);
 
-        // Filter by category
-        if ($request->filled('category')) {
+        // Filter by categories (multiple)
+        if ($request->filled('categories')) {
+            $categories = is_array($request->categories) ? $request->categories : explode(',', $request->categories);
+            $query->byCategories(array_filter($categories));
+        } elseif ($request->filled('category')) {
+            // Legacy: single category
             $query->byCategory($request->category);
         }
 
-        // Filter by tag
-        if ($request->filled('tag')) {
+        // Filter by tags (multiple)
+        if ($request->filled('tags')) {
+            $tags = is_array($request->tags) ? $request->tags : explode(',', $request->tags);
+            $query->byTags(array_filter($tags));
+        } elseif ($request->filled('tag')) {
+            // Legacy: single tag
             $query->byTag($request->tag);
         }
 

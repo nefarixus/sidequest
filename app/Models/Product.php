@@ -68,10 +68,24 @@ class Product extends Model
         });
     }
 
+    public function scopeByCategories($query, array $categorySlugs)
+    {
+        return $query->whereHas('categories', function ($q) use ($categorySlugs) {
+            $q->whereIn('slug', $categorySlugs);
+        });
+    }
+
     public function scopeByTag($query, $tagSlug)
     {
         return $query->whereHas('tags', function ($q) use ($tagSlug) {
             $q->where('slug', $tagSlug);
+        });
+    }
+
+    public function scopeByTags($query, array $tagSlugs)
+    {
+        return $query->whereHas('tags', function ($q) use ($tagSlugs) {
+            $q->whereIn('slug', $tagSlugs);
         });
     }
 
