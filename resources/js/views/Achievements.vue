@@ -56,7 +56,7 @@ const handleClaim = (id) => {
   claimAchievement(id);
 };
 
-onMounted(() => loadAll());
+onMounted(() => loadAll(true));
 </script>
 
 <style scoped>

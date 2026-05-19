@@ -171,6 +171,12 @@ async function claimAchievement(id) {
   }
 }
 
+/** Сбросить локальный кэш — вызывать при действиях, влияющих на метрики */
+export function invalidateGamificationCache() {
+  state._loadedAt = 0;
+  invalidateGetCache('GET:/api/gamification');
+}
+
 /** Отключено: ping-session перегружал Beget и давал 502 в консоли */
 function startPing() {}
 
@@ -197,5 +203,6 @@ export function useGamification() {
     logAdvancedSearch,
     hasClaimableQuests,
     hasClaimableAchievements,
+    invalidateGamificationCache,
   };
 }

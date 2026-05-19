@@ -37,5 +37,6 @@ class ReviewObserver
     protected function clearUserMetricsCache(int $userId): void
     {
         Cache::forget("gamification:metrics:{$userId}");
+        Cache::forget("gamification:all:{$userId}");
     }
 }

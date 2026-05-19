@@ -207,12 +207,12 @@ class GamificationController extends Controller
 
         $favoritesToday = (int) DB::table('favorites')
             ->where('user_id', $userId)
-            ->whereDate('created_at', $today)
+            ->whereDate('created_at', '=', now())
             ->count();
 
         $libraryToday = (int) DB::table('user_products')
             ->where('user_id', $userId)
-            ->whereDate('created_at', $today)
+            ->whereDate('created_at', '=', now())
             ->count();
 
         // Избранное в категории «Инди» (slug indie или experimental)

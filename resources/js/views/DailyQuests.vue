@@ -55,7 +55,7 @@ const handleClaim = (id) => {
   claimDailyQuest(id);
 };
 
-onMounted(() => loadAll());
+onMounted(() => loadAll(true));
 </script>
 
 <style scoped>
