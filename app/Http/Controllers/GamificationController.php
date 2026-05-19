@@ -16,7 +16,7 @@ class GamificationController extends Controller
     private function clearGamificationCache(int $userId): void
     {
         Cache::forget("gamification:all:{$userId}");
-        unset($this->metricsByUser[$userId]);
+        Cache::forget("gamification:metrics:{$userId}");
     }
 
     private function ensureSeeded(): void
@@ -568,7 +568,7 @@ class GamificationController extends Controller
 
         return response()
             ->json($payload)
-            ->header('Cache-Control', 'private, max-age=30');
+            ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 
     private function buildAllPayload(Request $request): array

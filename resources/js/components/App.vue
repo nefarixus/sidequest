@@ -315,43 +315,18 @@ const onFavImgError = (e: Event) => {
   (e.target as HTMLImageElement).style.opacity = '0.3';
 };
 
-let refreshIndicatorsTimer: ReturnType<typeof setTimeout> | null = null;
 let favoritesLoadTimer: ReturnType<typeof setTimeout> | null = null;
-let gamificationLoadTimer: ReturnType<typeof setTimeout> | null = null;
 
 const clearLoggedInTimers = () => {
   if (favoritesLoadTimer) {
     clearTimeout(favoritesLoadTimer);
     favoritesLoadTimer = null;
   }
-  if (gamificationLoadTimer) {
-    clearTimeout(gamificationLoadTimer);
-    gamificationLoadTimer = null;
-  }
-  if (refreshIndicatorsTimer) {
-    clearTimeout(refreshIndicatorsTimer);
-    refreshIndicatorsTimer = null;
-  }
-};
-
-const { loadAll: loadGamification } = useGamification();
-
-const refreshIndicators = async () => {
-  if (!isLoggedIn.value) return;
-  await loadGamification();
 };
 
 const refreshNewsBadge = async () => {
   const latest = await fetchLatestNews();
   if (latest) applyLatestNews(latest);
-};
-
-const scheduleRefreshIndicators = () => {
-  if (refreshIndicatorsTimer) clearTimeout(refreshIndicatorsTimer);
-  refreshIndicatorsTimer = setTimeout(() => {
-    refreshIndicatorsTimer = null;
-    refreshIndicators();
-  }, 150);
 };
 
 watch(isLoggedIn, (val) => {
@@ -367,10 +342,7 @@ watch(isLoggedIn, (val) => {
       favoritesLoadTimer = null;
       if (isLoggedIn.value) loadFavorites();
     }, 3500);
-    gamificationLoadTimer = setTimeout(() => {
-      gamificationLoadTimer = null;
-      if (isLoggedIn.value) scheduleRefreshIndicators();
-    }, 5500);
+    // Авто-обновление геймификации убрано — оно ломало оптимистичное обновление после клейма
   }
 });
 

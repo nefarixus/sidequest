@@ -117,7 +117,7 @@ export const checkAuth = (options: { force?: boolean } = {}): Promise<void> => {
 export const refreshPointsBalance = async (): Promise<void> => {
   if (!getBearerToken() || isCircuitOpen()) return;
   try {
-    const response = await apiGet('/api/user');
+    const response = await apiGet('/api/user', { noCache: true });
     if (!response.ok) return;
 
     const user = await response.json();
@@ -128,7 +128,7 @@ export const refreshPointsBalance = async (): Promise<void> => {
       setUser({ ...data, points_balance: pointsBalance.value }, getBearerToken());
     }
   } catch {
-    // silent
+    // ignore
   }
 };
 
