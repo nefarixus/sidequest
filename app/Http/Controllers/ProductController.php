@@ -55,11 +55,14 @@ class ProductController extends Controller
         }
 
         // Hide products already in user's library (works even on public routes via Bearer token)
-        $user = auth('sanctum')->user();
-        if ($user) {
-            $ownedIds = $user->products()->pluck('products.id')->all();
-            if (!empty($ownedIds)) {
-                $query->whereNotIn('id', $ownedIds);
+        // Pass ?include_library=1 to show owned products as well (e.g. home page slider)
+        if (!$request->boolean('include_library')) {
+            $user = auth('sanctum')->user();
+            if ($user) {
+                $ownedIds = $user->products()->pluck('products.id')->all();
+                if (!empty($ownedIds)) {
+                    $query->whereNotIn('id', $ownedIds);
+                }
             }
         }
 

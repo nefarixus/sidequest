@@ -499,9 +499,10 @@ const fetchProducts = async () => {
   }
 
   // Загружаем свежие данные в фоне (небольшая пауза — меньше 502 на Beget)
+  // include_library=1 — показываем все товары, даже если они в библиотеке
   await new Promise((r) => setTimeout(r, 200));
   try {
-    const response = await apiGet('/api/products');
+    const response = await apiGet('/api/products?include_library=1');
     if (response.ok) {
       const data = await response.json();
       products.value = data;
@@ -549,11 +550,80 @@ const getPointsLabel = (price: number) =>
 const getExcerpt = (description: string) =>
   description.length > 100 ? description.substring(0, 100) + '…' : description;
 
+// ===================== Drag / Swipe для слайдеров =====================
+function setupDragSwipe(
+  sliderRef: Ref<HTMLElement | null>,
+  onSwipeLeft: () => void,
+  onSwipeRight: () => void,
+  threshold = 50
+) {
+  const slider = sliderRef.value;
+  if (!slider) return;
+
+  let startX = 0;
+  let isDragging = false;
+  let moved = false;
+
+  const onDown = (e: MouseEvent | TouchEvent) => {
+    isDragging = true;
+    moved = false;
+    startX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    slider.style.cursor = 'grabbing';
+    slider.style.userSelect = 'none';
+  };
+
+  const onMove = (e: MouseEvent | TouchEvent) => {
+    if (!isDragging) return;
+    const x = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    if (Math.abs(x - startX) > 10) moved = true;
+  };
+
+  const onUp = (e: MouseEvent | TouchEvent) => {
+    if (!isDragging) return;
+    isDragging = false;
+    slider.style.cursor = '';
+    slider.style.userSelect = '';
+
+    const x = 'changedTouches' in e ? e.changedTouches[0].clientX : e.clientX;
+    const diff = x - startX;
+    if (diff > threshold) onSwipeRight();
+    else if (diff < -threshold) onSwipeLeft();
+  };
+
+  const onClickCapture = (e: MouseEvent) => {
+    if (moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    moved = false;
+  };
+
+  slider.addEventListener('mousedown', onDown);
+  slider.addEventListener('touchstart', onDown, { passive: true });
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('touchmove', onMove, { passive: true });
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+  slider.addEventListener('click', onClickCapture, true);
+
+  return () => {
+    slider.removeEventListener('mousedown', onDown);
+    slider.removeEventListener('touchstart', onDown);
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    window.removeEventListener('touchend', onUp);
+    slider.removeEventListener('click', onClickCapture, true);
+  };
+}
+
 // ===================== Mount =====================
 const onWindowResize = () => {
   applyCatalogSlidesPerView();
   renderSlider5();
 };
+
+let dragCleanups: (() => void)[] = [];
 
 onMounted(() => {
   showHeroSlide(0);
@@ -564,6 +634,16 @@ onMounted(() => {
     topsPageIndex = 0;
     if (topsSlider.value) topsSlider.value.style.transform = 'translateX(0%)';
     initSlider5();
+
+    // Drag/swipe для каталога
+    const c1 = setupDragSwipe(catalogSlider, () => moveCatalogSlide(1), () => moveCatalogSlide(-1));
+    if (c1) dragCleanups.push(c1);
+    // Drag/swipe для tops
+    const c2 = setupDragSwipe(topsSlider, () => moveTopsSlide(1), () => moveTopsSlide(-1));
+    if (c2) dragCleanups.push(c2);
+    // Drag/swipe для last slider
+    const c3 = setupDragSwipe(lastSlider, () => moveLastSlide(1), () => moveLastSlide(-1));
+    if (c3) dragCleanups.push(c3);
   });
 
   window.addEventListener('resize', onWindowResize);
@@ -578,6 +658,8 @@ onMounted(() => {
 onUnmounted(() => {
   stopHeroAutoplay();
   window.removeEventListener('resize', onWindowResize);
+  dragCleanups.forEach((fn) => fn());
+  dragCleanups = [];
 });
 </script>
 
