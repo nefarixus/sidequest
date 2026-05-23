@@ -13,21 +13,24 @@
       <div v-if="activeTab === 'products'">
         <p class="adm-subtitle">Добавление товаров в каталог.</p>
         <div class="adm-form">
-          <h2>Новый товар</h2>
+          <h2>{{ updateProductId ? 'Обновление товара #' + updateProductId : 'Новый товар' }}</h2>
           <form @submit.prevent="submitProduct">
             <label>Название</label><input v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
             <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
             <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
             <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
             <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
-            <label>Обложка (изображение)</label><input type="file" accept="image/*" required @change="onFileChange">
+            <label>Обложка (изображение)</label><input type="file" accept="image/*" @change="onFileChange" :required="!updateProductId">
             <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
+            <div v-if="currentProductImg" class="adm-preview"><p style="font-size:12px;color:#9ca3af;margin-bottom:4px">Текущая обложка:</p><img :src="currentProductImg" alt=""></div>
             <label>Установщик (exe, zip, rar, 7z)</label>
             <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer">
               {{ downloadFileKey ? 'Установщик загружен' : 'Загрузить установщик' }}
             </button>
             <div v-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">Готово: {{ downloadFileName }}</div>
-            <button type="submit" :disabled="submitting || !downloadFileKey" style="margin-top:16px">{{ submitting ? 'Добавление...' : 'Добавить в каталог' }}</button>
+            <div v-if="currentDownloadName" style="margin-top:8px;font-size:13px;color:#9ca3af">Текущий установщик: {{ currentDownloadName }}</div>
+            <button type="submit" :disabled="submitting || (!updateProductId && !downloadFileKey)" style="margin-top:16px">{{ submitting ? (updateProductId ? 'Обновление...' : 'Добавление...') : (updateProductId ? 'Обновить товар' : 'Добавить в каталог') }}</button>
+            <button v-if="updateProductId" type="button" @click="cancelUpdate" style="margin-top:16px;margin-left:10px;background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af;padding:10px 24px;border-radius:999px;cursor:pointer">Отмена</button>
             <div v-if="submitError" style="margin-top:8px;color:#f87171;font-size:13px">{{ submitError }}</div>
           </form>
         </div>
@@ -40,8 +43,11 @@
         <div v-if="loadingProducts" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Обложка</th><th>Название</th><th>Баллы</th><th>Статус</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="p in (products||[])" :key="p?.id" :class="{'adm-row-deleted':p?.deleted_at}"><td>{{ p?.id }}</td><td><img :src="imgSrc(p?.img)" class="adm-thumb" @error="onImgError"></td><td>{{ p?.name }}</td><td>{{ (p?.price||0)>0 ? formatPoints(p?.price)+' баллов' : 'Бесплатно' }}</td><td><span :class="p?.deleted_at?'adm-badge-deleted':'adm-badge-active'" class="adm-badge">{{ p?.deleted_at?'Удалён':'Активен' }}</span></td><td>
-                <button v-if="!p.deleted_at" class="adm-btn adm-btn-danger" @click="deleteProduct(p.id, p.name)" :disabled="actionId === p.id">
+                <button v-if="!p.deleted_at" class="adm-btn adm-btn-danger" @click="deleteProduct(p.id, p.name)" :disabled="actionId === p.id" style="margin-right:8px">
                   {{ actionId === p.id ? 'Удаление...' : 'Удалить' }}
+                </button>
+                <button v-if="!p.deleted_at" class="adm-btn adm-btn-success" @click="openUpdateProduct(p)" :disabled="actionId === p.id">
+                  {{ actionId === p.id ? 'Обновление...' : 'Обновить' }}
                 </button>
                 <button v-else class="adm-btn adm-btn-restore" @click="restoreProduct(p.id, p.name)" :disabled="actionId === p.id">
                   {{ actionId === p.id ? 'Восстановление...' : 'Восстановить' }}
@@ -76,7 +82,9 @@
           <label>Код</label><input v-model="questForm.code" type="text" required placeholder="daily_get_1_game">
           <label>Название</label><input v-model="questForm.title" type="text" required>
           <label>Описание</label><input v-model="questForm.description" type="text" required>
-          <label>Метрика</label><select v-model="questForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required><option v-for="m in gamificationMetrics" :key="m" :value="m">{{ m }}</option></select>
+          <label>Метрика</label><select v-model="questForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required>
+            <option v-for="m in gamificationMetricsWithLabels" :key="m.value" :value="m.value">{{ m.label }} ({{ m.value }})</option>
+          </select>
           <label>Цель</label><input v-model.number="questForm.target" type="number" min="1" required>
           <label>Награда</label><input v-model.number="questForm.reward_points" type="number" min="0" required>
           <button type="submit" :disabled="questSubmitting">{{ questSubmitting?'...':'Создать' }}</button></form></div>
@@ -93,7 +101,9 @@
           <label>Код</label><input v-model="achievementForm.code" type="text" required>
           <label>Название</label><input v-model="achievementForm.title" type="text" required>
           <label>Описание</label><input v-model="achievementForm.description" type="text" required>
-          <label>Метрика</label><select v-model="achievementForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required><option v-for="m in gamificationMetrics" :key="m" :value="m">{{ m }}</option></select>
+          <label>Метрика</label><select v-model="achievementForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required>
+            <option v-for="m in gamificationMetricsWithLabels" :key="m.value" :value="m.value">{{ m.label }} ({{ m.value }})</option>
+          </select>
           <label>Цель</label><input v-model.number="achievementForm.target" type="number" min="1" required>
           <label>Награда</label><input v-model.number="achievementForm.reward_points" type="number" min="0" required>
           <label>Бонусная игра (ID)</label><input v-model.number="achievementForm.reward_product_id" type="number" min="0" placeholder="0 = без игры">
@@ -154,7 +164,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, invalidateGetCache } from '../utils/api'
+import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, apiPutForm, invalidateGetCache } from '../utils/api'
 import { imgSrc } from '../utils/images'
 import { useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
@@ -223,8 +233,8 @@ function switchTab(tab: string) {
   sessionStorage.setItem('adminActiveTab', tab)
   if (tab === 'products' && !products.value?.length) { loadProducts(); fetchCategories(); fetchTags() }
   if (tab === 'users' && !users.value?.length) loadUsers()
-  if (tab === 'quests' && !dailyQuests.value?.length) { loadDailyQuests(); loadGamificationMetrics() }
-  if (tab === 'achievements' && !achievementsAdmin.value?.length) { loadAchievementsAdmin(); loadGamificationMetrics() }
+  if (tab === 'quests' && !dailyQuests.value?.length) { loadDailyQuests(); loadGamificationMetricsWithLabels() }
+  if (tab === 'achievements' && !achievementsAdmin.value?.length) { loadAchievementsAdmin(); loadGamificationMetricsWithLabels() }
   if (tab === 'reviews' && !reviews.value?.length) loadReviews()
   if (tab === 'news' && !newsList.value?.length) loadNews()
 }
@@ -240,6 +250,9 @@ const fetchTags = async () => { try { const r=await apiGet('/api/tags'); if(r.ok
 // ---- Products ----
 const products = ref<any[]>([]); const loadingProducts = ref(true)
 const actionId = ref<number|null>(null)  // Track currently processing item
+const updateProductId = ref<number|null>(null)  // For edit mode
+const currentProductImg = ref<string|null>(null)
+const currentDownloadName = ref<string|null>(null)
 const form = ref({ name:'', description:'', price:0, category_id:'', tag_ids:[] as number[] })
 const imgFile = ref<File|null>(null); const previewUrl = ref(''); const submitting = ref(false)
 const productFilter = ref({ search:'', status:'', sort:'id_desc' })
@@ -248,30 +261,81 @@ const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractio
 const onFileChange = (e:Event) => { const i=e.target as HTMLInputElement; imgFile.value=i.files?.[0]??null; previewUrl.value=imgFile.value?URL.createObjectURL(imgFile.value):'' }
 const onImgError = (e:Event) => { (e.target as HTMLImageElement).style.display='none' }
 
+const openUpdateProduct = (p: any) => {
+  updateProductId.value = p.id
+  currentProductImg.value = p.img || null
+  currentDownloadName.value = p.download_name || null
+  form.value = {
+    name: p.name || '',
+    description: p.description || '',
+    price: p.price || 0,
+    category_id: p.category_id || '',
+    tag_ids: p.tag_ids || []
+  }
+  // Clear file uploads for update
+  imgFile.value = null
+  previewUrl.value = ''
+  downloadFileKey.value = null
+  downloadFileName.value = null
+  submitError.value = null
+  // Scroll to form
+  setTimeout(() => {
+    const formEl = document.querySelector('.adm-form')
+    if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, 100)
+}
+
+const cancelUpdate = () => {
+  updateProductId.value = null
+  currentProductImg.value = null
+  currentDownloadName.value = null
+  form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
+  imgFile.value = null
+  previewUrl.value = ''
+  downloadFileKey.value = null
+  downloadFileName.value = null
+  submitError.value = null
+}
+
 const loadProducts = async () => {
   loadingProducts.value=true; try { const f=productFilter.value; const p=new URLSearchParams(); if(f.search)p.set('search',f.search); if(f.status)p.set('status',f.status); if(f.sort)p.set('sort',f.sort); const r=await apiGet(`/api/admin/products?${p}`); if(r.ok) products.value=await r.json() } finally { loadingProducts.value=false }
 }
 
 const submitProduct = async () => {
   submitError.value = null
-  if (!imgFile.value) { toast.error('Выберите обложку.'); return }
-  if (!downloadFileKey.value) { toast.error('Сначала загрузите установщик.'); return }
+  if (!updateProductId.value && !imgFile.value) { toast.error('Выберите обложку.'); return }
+  if (!updateProductId.value && !downloadFileKey.value) { toast.error('Сначала загрузите установщик.'); return }
   submitting.value = true
   try {
     const fd = new FormData()
     fd.append('name', form.value.name); fd.append('description', form.value.description); fd.append('price', String(form.value.price))
     if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
     form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
-    fd.append('img_file', imgFile.value!)
-    fd.append('download_b2_key', downloadFileKey.value ?? '')
-    fd.append('download_name', downloadFileName.value ?? 'installer.exe')
-    const r = await apiPostForm('/api/admin/products', fd)
+    
+    // Only upload new files if provided
+    if (imgFile.value) fd.append('img_file', imgFile.value!)
+    if (downloadFileKey.value) {
+      fd.append('download_b2_key', downloadFileKey.value ?? '')
+      fd.append('download_name', downloadFileName.value ?? 'installer.exe')
+    }
+    
+    const url = updateProductId.value 
+      ? `/api/admin/products/${updateProductId.value}` 
+      : '/api/admin/products'
+    
+    const r = updateProductId.value 
+      ? await apiPutForm(url, fd)
+      : await apiPostForm(url, fd)
+      
     const d = await r.json().catch(() => ({}))
     if (r.ok) {
-      toast.success(d?.message || 'Товар добавлен!')
+      toast.success(d?.message || (updateProductId.value ? 'Товар обновлён!' : 'Товар добавлен!'))
       form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
       imgFile.value = null; previewUrl.value = ''
       downloadFileKey.value = null; downloadFileName.value = null
+      updateProductId.value = null
+      currentProductImg.value = null
+      currentDownloadName.value = null
       invalidateGetCache(); await loadProducts()
     } else {
       const errors = d?.errors
@@ -349,12 +413,13 @@ async function deleteUser(id:number,login:string){
 }
 
 // ---- Gamification ----
-const gamificationMetrics=ref<string[]>([]); const dailyQuests=ref<any[]>([]); const achievementsAdmin=ref<any[]>([]); const loadingQuests=ref(false); const loadingAchievements=ref(false)
+const gamificationMetrics=ref<string[]>([]); const gamificationMetricsWithLabels=ref<any[]>([]); const dailyQuests=ref<any[]>([]); const achievementsAdmin=ref<any[]>([]); const loadingQuests=ref(false); const loadingAchievements=ref(false)
 const questSubmitting=ref(false); const achievementSubmitting=ref(false)
 const questForm=ref({code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true})
 const achievementForm=ref({code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null as number|null,is_active:true})
 const questDeleteId=ref<number|null>(null); const achievementDeleteId=ref<number|null>(null)
 const loadGamificationMetrics=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics');if(r.ok)gamificationMetrics.value=await r.json()}catch{}}
+const loadGamificationMetricsWithLabels=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics-with-labels');if(r.ok)gamificationMetricsWithLabels.value=await r.json()}catch{}}
 const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests');if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
 const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements');if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
 const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
@@ -476,8 +541,8 @@ onMounted(()=>{
   const tab = activeTab.value;
   if(tab === 'products') { loadProducts(); fetchCategories(); fetchTags(); }
   else if(tab === 'users') { loadUsers(); }
-  else if(tab === 'quests') { loadDailyQuests(); loadGamificationMetrics(); }
-  else if(tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetrics(); }
+  else if(tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels(); }
+  else if(tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels(); }
   else if(tab === 'reviews') { loadReviews(); }
   else if(tab === 'news') { loadNews(); }
 })

@@ -392,6 +392,32 @@ export async function apiPut(url, data = {}, attempt = 0) {
   return response;
 }
 
+export async function apiPutForm(url, formData) {
+  const target = resolveMultipartPostUrl(url, formData);
+  const isAbsolute = /^https?:\/\//i.test(target);
+  const finalUrl = isAbsolute ? target : apiUrl(target);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+
+  try {
+    const response = await fetch(finalUrl, {
+      method: 'PUT',
+      headers: buildHeaders(),
+      body: formData,
+      signal: controller.signal,
+      credentials: isAbsolute ? 'include' : 'same-origin',
+    });
+    if (response.ok) recordUpstreamSuccess();
+    return response;
+  } catch (err) {
+    recordUpstreamFailure();
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function apiDownload(url) {
   return doFetch(apiUrl(url), {
     credentials: getBearerToken() ? 'same-origin' : 'include',

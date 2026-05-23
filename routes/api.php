@@ -100,6 +100,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::get('/products', [AdminController::class, 'products']);
         Route::post('/products/b2/presign-upload', [AdminController::class, 'presignProductDownload']);
         Route::post('/products', [AdminController::class, 'storeProduct']);
+        Route::put('/products/{id}', [AdminController::class, 'updateProduct']);
         Route::delete('/products/{id}', [AdminController::class, 'destroyProduct']);
         Route::post('/products/{id}/restore', [AdminController::class, 'restoreProduct']);
         Route::post('/products/b2/upload', [AdminController::class, 'uploadInstallerToB2']);
@@ -114,6 +115,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::post('/news/{id}/toggle', [AdminController::class, 'toggleNews']);
         Route::delete('/news/{id}', [AdminController::class, 'destroyNews']);
         Route::get('/gamification/metrics', [AdminGamificationController::class, 'metrics']);
+        Route::get('/gamification/metrics-with-labels', [AdminGamificationController::class, 'metricsWithLabels']);
         Route::get('/daily-quests', [AdminGamificationController::class, 'dailyQuests']);
         Route::post('/daily-quests', [AdminGamificationController::class, 'storeDailyQuest']);
         Route::put('/daily-quests/{id}', [AdminGamificationController::class, 'updateDailyQuest']);

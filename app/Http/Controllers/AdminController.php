@@ -251,6 +251,102 @@ class AdminController extends Controller
         return response()->json(['message' => 'Продукт восстановлен.']);
     }
 
+    /**
+     * Update an existing product (including installer update).
+     */
+    public function updateProduct(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+
+        $product = Product::withTrashed()->find($id);
+        if (!$product) return response()->json(['message' => 'Продукт не найден.'], 404);
+
+        $request->validate([
+            'name'             => 'sometimes|string|max:255',
+            'description'      => 'nullable|string',
+            'price'            => 'sometimes|integer|min:0',
+            'category_id'      => 'nullable|exists:categories,id',
+            'tag_ids'          => 'nullable|array',
+            'tag_ids.*'        => 'exists:tags,id',
+            'img_file'         => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'download_file'    => 'nullable|file|mimes:exe,zip,rar,7z|max:524288000',
+            'download_b2_key'  => 'nullable|string|max:384',
+            'download_name'    => 'nullable|string|max:255',
+        ]);
+
+        $hasLocalFile = $request->hasFile('download_file');
+        $hasB2Key = $request->filled('download_b2_key');
+
+        // Handle new installer upload
+        if ($hasLocalFile) {
+            $file = $request->file('download_file');
+            
+            $maxFileSize = 500 * 1024 * 1024;
+            if ($file->getSize() > $maxFileSize) {
+                return response()->json(['message' => 'Максимальный размер файла — 500 МБ.'], 422);
+            }
+
+            $originalName = $file->getClientOriginalName();
+            $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+            $diskName = Str::ulid() . '_' . $safeName;
+            $key = 'product-downloads/' . $diskName;
+
+            $dir = storage_path('app/downloads');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+
+            $file->move($dir, $diskName);
+
+            $product->download_file = 'local:' . $key;
+            $product->download_name = $originalName;
+        } elseif ($hasB2Key) {
+            $key = $request->input('download_b2_key');
+            $fullRef = 'local:' . $key;
+            if (strlen($fullRef) > 500) {
+                $fullRef = substr($fullRef, 0, 500);
+            }
+            $product->download_file = $fullRef;
+            $product->download_name = $request->input('download_name') ?: basename(str_replace('\\', '/', $key));
+        }
+
+        // Handle image update
+        if ($request->hasFile('img_file')) {
+            try {
+                $imgRef = ImageStorage::storeFromUpload($request->file('img_file'));
+                $product->img = $imgRef;
+            } catch (\Exception $e) {
+                return response()->json(['message' => 'Ошибка при сохранении изображения: ' . $e->getMessage()], 500);
+            }
+        }
+
+        // Update basic fields
+        if ($request->has('name')) $product->name = $request->input('name');
+        if ($request->has('description')) $product->description = $request->input('description');
+        if ($request->has('price')) $product->price = max(0, (int) $request->input('price'));
+
+        $product->save();
+
+        // Update categories and tags
+        try {
+            if ($request->has('category_id')) {
+                $product->categories()->sync($request->input('category_id') ? [$request->input('category_id')] : []);
+            }
+            if ($request->has('tag_ids')) {
+                $product->tags()->sync($request->input('tag_ids') ?? []);
+            }
+        } catch (\Exception $e) {
+            Log::error('[Admin] Category/tag sync failed: ' . $e->getMessage());
+        }
+
+        Log::info('[Admin] Product updated: id=' . $product->id . ' name=' . $product->name);
+
+        return response()->json([
+            'message' => 'Товар обновлён.',
+            'product' => $product->fresh(),
+        ]);
+    }
+
     public function productsCount()
     {
         return response()->json(['total' => Product::count()]);
