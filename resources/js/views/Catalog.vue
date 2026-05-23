@@ -296,6 +296,7 @@ onMounted(() => {
   flex-shrink: 0;
   position: relative;
   z-index: 1;
+  background: transparent;
 }
 
 /* Filter sections (accordions) */
