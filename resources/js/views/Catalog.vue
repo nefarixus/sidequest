@@ -299,6 +299,10 @@ onMounted(() => {
   background: transparent;
 }
 
+.catalog-layout {
+  background: transparent;
+}
+
 /* Filter sections (accordions) */
 .filter-section {
   margin-bottom: 12px;
