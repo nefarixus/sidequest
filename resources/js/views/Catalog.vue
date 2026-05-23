@@ -307,7 +307,7 @@ onMounted(() => {
   background: transparent;
 }
 
-main {
+:deep(main) {
   background: transparent;
 }
 

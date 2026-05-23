@@ -311,7 +311,7 @@ const onImgError = (e: Event) => {
   background: transparent;
 }
 
-main {
+:deep(main) {
   background: transparent;
 }
 
