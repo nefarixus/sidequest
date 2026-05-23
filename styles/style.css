@@ -500,6 +500,11 @@ main {
     background-color: transparent !important;
 }
 
+.catalog-sidebar,
+.search-sidebar {
+    background-color: transparent !important;
+}
+
 .container-signup-button {
     position: absolute;
     left: 49%;
