@@ -494,6 +494,12 @@ main {
     background-color: #121212;
 }
 
+/* Catalog and search pages: transparent background between filter sections */
+.catalog-page main,
+.search-page main {
+    background-color: transparent !important;
+}
+
 .container-signup-button {
     position: absolute;
     left: 49%;
@@ -512,7 +518,7 @@ main {
     text-align: center;
     transition: all 0.3s ease;
     border-radius: 50px;
-    box-shadow: 
+    box-shadow:
     0 0 10px rgba(255, 0, 255, 0.7),
     0 0 20px rgba(255, 0, 255, 0.5),
     inset 0 0 10px rgba(255, 0, 255, 0.8);
@@ -520,7 +526,7 @@ main {
 }
 
 .neon-button:hover {
-    box-shadow: 
+    box-shadow:
     0 0 15px rgba(255, 0, 255, 0.9),
     0 0 30px rgba(255, 0, 255, 0.7),
     inset 0 0 15px rgba(255, 0, 255, 0.9);
@@ -675,7 +681,7 @@ main {
 }
 
 .prev:hover, .next:hover {
-    box-shadow: 
+    box-shadow:
         0 0 15px rgba(255, 0, 255, 0.9),
         0 0 30px rgba(255, 0, 255, 0.7),
         inset 0 0 15px rgba(255, 0, 255, 0.9);

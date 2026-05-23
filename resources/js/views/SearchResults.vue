@@ -1,4 +1,4 @@
-<template>
+в рна<template>
   <div class="search-page">
     <div class="search-layout">
       <!-- Sidebar filters -->
