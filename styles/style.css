@@ -2094,6 +2094,12 @@ h2 {
     font-weight: 500;
 }
 
+/* Админка — компактный заголовок */
+.adm-form h2 {
+    padding: 0;
+    margin: 0 0 20px;
+}
+
 .form-group {
     margin-bottom: 20px;
 }
