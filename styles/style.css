@@ -505,6 +505,13 @@ main {
     background-color: transparent !important;
 }
 
+/* Override global aside background for filter sidebars */
+.catalog-page aside,
+.search-page aside {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
 .container-signup-button {
     position: absolute;
     left: 49%;
