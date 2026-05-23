@@ -307,6 +307,14 @@ const onImgError = (e: Event) => {
   background: transparent;
 }
 
+.search-page {
+  background: transparent;
+}
+
+main {
+  background: transparent;
+}
+
 /* Filter sections (accordions) */
 .filter-section {
   margin-bottom: 12px;
