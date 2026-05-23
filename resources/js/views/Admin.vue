@@ -315,7 +315,7 @@ const submitProduct = async () => {
     // Only upload new files if provided
     if (imgFile.value) fd.append('img_file', imgFile.value!)
     if (downloadFileKey.value) {
-      fd.append('download_b2_key', downloadFileKey.value ?? '')
+      fd.append('download_b2_key', downloadFileKey.value)
       fd.append('download_name', downloadFileName.value ?? 'installer.exe')
     }
     
