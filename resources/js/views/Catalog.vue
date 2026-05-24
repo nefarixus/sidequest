@@ -159,7 +159,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import { apiGet } from '../utils/api';
+import { apiGet, invalidateGetCache } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useGamification } from '../stores/gamification';
 
@@ -211,6 +211,7 @@ const toggleSection = (section: string) => {
 
 const fetchProducts = async () => {
   try {
+    invalidateGetCache(); // Invalidate cache before fetching products
     let url = '/api/products?';
     const params = [];
 
@@ -250,6 +251,7 @@ const clearFilters = () => {
   selectedCategories.value = [];
   showAllCategories.value = false;
   showAllTags.value = false;
+  invalidateGetCache();
   fetchProducts();
 };
 
@@ -262,6 +264,7 @@ const fetchTags = async () => {
 
 const fetchCategories = async () => {
   try {
+    invalidateGetCache(); // Invalidate cache before fetching
     const res = await apiGet('/api/categories');
     if (res.ok) categories.value = await res.json();
   } catch {}
