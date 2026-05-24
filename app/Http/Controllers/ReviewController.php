@@ -16,6 +16,8 @@ class ReviewController extends Controller
             return response()->json(['message' => 'Продукт не найден.'], 404);
         }
 
+        $user = request()->user();
+        
         $reviews = Review::where('product_id', $productId)
             ->where('status', 'approved')
             ->with('user:id,login')
@@ -27,6 +29,8 @@ class ReviewController extends Controller
                 'body'       => $r->body,
                 'created_at' => $r->created_at->format('d.m.Y'),
                 'user_login' => $r->user?->login ?? 'Аноним',
+                'user_id'    => $r->user_id,
+                'can_edit'   => $user && $r->user_id === $user->id,
             ]);
 
         return response()->json($reviews);
@@ -66,17 +70,12 @@ class ReviewController extends Controller
             ->first();
 
         if ($existing) {
-            $oldStatus = $existing->status;
             $existing->update([
                 'rating' => $data['rating'],
                 'body'   => $data['body'],
-                'status' => 'pending',
+                'status' => 'approved',
             ]);
-            // Если отзыв был approved — пересчитать, т.к. он теперь pending
-            if ($oldStatus === 'approved') {
-                $product->recalculateRating();
-            }
-            return response()->json(['message' => 'Отзыв обновлён и отправлен на модерацию.', 'review' => $existing]);
+            return response()->json(['message' => 'Отзыв успешно обновлён.', 'review' => $existing]);
         }
 
         $review = Review::create([
@@ -84,11 +83,11 @@ class ReviewController extends Controller
             'product_id' => $productId,
             'rating'     => $data['rating'],
             'body'       => $data['body'],
-            'status'     => 'pending',
+            'status'     => 'approved',
         ]);
 
         Log::info('[Review] Created review id=' . $review->id . ' by user ' . $user->id);
-        return response()->json(['message' => 'Отзыв отправлен на модерацию.', 'review' => $review], 201);
+        return response()->json(['message' => 'Отзыв успешно опубликован.', 'review' => $review], 201);
     }
 
     public function destroy(Request $request, $id)

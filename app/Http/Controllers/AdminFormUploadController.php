@@ -211,36 +211,13 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
                 if (window.opener) {
                     window.opener.postMessage({ progress: percent }, '*');
                 }
-                console.log('[Upload] Upload Progress:', percent + '%');
+                console.log('[Upload] Progress:', percent + '%');
             }
         });
-
-        // Также отслеживаем общий прогресс (для fallback)
-        xhr.addEventListener('progress', function(e) {
-            if (e.lengthComputable && e.total > 0) {
-                const percent = Math.round((e.loaded / e.total) * 100);
-                progressFill.style.width = percent + '%';
-                progressPercent.textContent = percent + '%';
-                if (window.opener) {
-                    window.opener.postMessage({ progress: percent }, '*');
-                }
-                console.log('[Upload] XHR Progress:', percent + '%');
-            }
-        });
-
-        // Имитация прогресса для маленьких файлов (если реальный прогресс не приходит)
-        let progressInterval = null;
-        let simulatedProgress = 0;
 
         xhr.addEventListener('load', function() {
             console.log('[Upload] Load - Status:', xhr.status);
             console.log('[Upload] Response:', xhr.responseText.substring(0, 200));
-            
-            // Останавливаем симуляцию прогресса
-            if (progressInterval) {
-                clearInterval(progressInterval);
-                progressInterval = null;
-            }
             
             if (xhr.status === 200) {
                 // Отправляем финальный прогресс
@@ -258,6 +235,7 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
                                 name: response.name
                             }, '*');
                         }
+                        console.log('[Upload] Success, closing in 1.5s');
                         setTimeout(function() {
                             window.close();
                         }, 1500);
@@ -284,32 +262,11 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
             progressFill.style.background = '#ef4444';
             uploadBtn.disabled = false;
             console.error('[Upload] Network error');
-            
-            // Останавливаем симуляцию
-            if (progressInterval) {
-                clearInterval(progressInterval);
-                progressInterval = null;
-            }
         });
-
+            
         xhr.open('POST', '');
         xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
         xhr.send(formData);
-        
-        // Запускаем имитацию прогресса для маленьких файлов (начинаем с 5%)
-        simulatedProgress = 5;
-        progressInterval = setInterval(function() {
-            if (simulatedProgress < 90) {
-                simulatedProgress += Math.floor(Math.random() * 10) + 1;
-                if (simulatedProgress > 90) simulatedProgress = 90;
-                progressFill.style.width = simulatedProgress + '%';
-                progressPercent.textContent = simulatedProgress + '%';
-                if (window.opener) {
-                    window.opener.postMessage({ progress: simulatedProgress }, '*');
-                }
-                console.log('[Upload] Simulated Progress:', simulatedProgress + '%');
-            }
-        }, 200);
     });
 })();
 </script>

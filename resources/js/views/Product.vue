@@ -90,7 +90,7 @@
       <h2 class="reviews-title">Отзывы</h2>
 
       <!-- Форма написания отзыва -->
-      <div v-if="isLoggedIn && isInLibrary" class="review-form-wrap">
+      <div v-if="isLoggedIn && isInLibrary && !editingReview" class="review-form-wrap">
         <h3>Оставить отзыв</h3>
         <p v-if="reviewSuccess" class="review-msg review-msg--ok">{{ reviewSuccess }}</p>
         <p v-if="reviewError" class="review-msg review-msg--err">{{ reviewError }}</p>
@@ -115,6 +115,35 @@
         <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">
           {{ submittingReview ? 'Отправка...' : 'Отправить отзыв' }}
         </button>
+      </div>
+
+      <!-- Форма редактирования отзыва -->
+      <div v-if="isLoggedIn && isInLibrary && editingReview" class="review-form-wrap">
+        <h3>Редактировать отзыв</h3>
+        <div class="review-stars">
+          <span
+            v-for="n in 5"
+            :key="n"
+            class="review-star"
+            :class="{ active: n <= reviewForm.rating }"
+            @click="reviewForm.rating = n"
+          >★</span>
+        </div>
+        <textarea
+          v-model="reviewForm.body"
+          class="review-textarea"
+          placeholder="Напишите ваш отзыв..."
+          rows="4"
+          maxlength="2000"
+        ></textarea>
+        <div style="display:flex;gap:8px">
+          <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">
+            {{ submittingReview ? 'Сохранение...' : 'Сохранить' }}
+          </button>
+          <button class="pd-btn pd-btn-secondary" @click="cancelEditReview" style="background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af">
+            Отмена
+          </button>
+        </div>
       </div>
 
       <div v-else-if="isLoggedIn && !isInLibrary" class="review-login-prompt">
@@ -142,11 +171,18 @@
             <span class="review-card__date">{{ r.created_at }}</span>
           </div>
           <p class="review-card__body">{{ r.body }}</p>
-          <button
-            v-if="canDeleteReview(r)"
-            class="review-card__del"
-            @click="deleteReview(r.id)"
-          >Удалить</button>
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <button
+              v-if="r.can_edit"
+              class="review-card__edit"
+              @click="startEditReview(r)"
+            >Редактировать</button>
+            <button
+              v-if="canDeleteReview(r)"
+              class="review-card__del"
+              @click="deleteReview(r.id)"
+            >Удалить</button>
+          </div>
         </div>
       </div>
       <!-- Похожие товары -->
@@ -204,6 +240,7 @@ const reviewForm = ref({ rating: 5, body: '' });
 const reviewSuccess = ref('');
 const reviewError = ref('');
 const submittingReview = ref(false);
+const editingReview = ref(false);
 
 const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
 const showModal = (type: 'error' | 'success' | 'warning', title: string, message: string) => {
@@ -323,9 +360,9 @@ const submitReview = async () => {
     });
     const data = await res.json();
     if (res.ok) {
-      reviewSuccess.value = data.message;
-      toast.success('Отзыв успешно отправлен!');
+      toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
+      editingReview.value = false;
       await fetchReviews();
     } else {
       if (data.errors) {
@@ -337,6 +374,20 @@ const submitReview = async () => {
     }
   } catch { reviewError.value = 'Сетевая ошибка.'; toast.error('Сетевая ошибка.'); }
   finally { submittingReview.value = false; }
+};
+
+const startEditReview = (r: any) => {
+  reviewForm.value = { rating: r.rating, body: r.body };
+  editingReview.value = true;
+  reviewSuccess.value = '';
+  reviewError.value = '';
+};
+
+const cancelEditReview = () => {
+  editingReview.value = false;
+  reviewForm.value = { rating: 5, body: '' };
+  reviewSuccess.value = '';
+  reviewError.value = '';
 };
 
 const deleteReview = async (id: number) => {
@@ -633,4 +684,15 @@ onMounted(() => {
   transition: background 0.15s;
 }
 .review-card__del:hover { background: rgba(239,68,68,0.10); }
+.review-card__edit {
+  background: none;
+  border: 1px solid rgba(96,165,250,0.3);
+  color: #60a5fa;
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.review-card__edit:hover { background: rgba(96,165,250,0.10); }
 </style>

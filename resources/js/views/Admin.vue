@@ -434,9 +434,11 @@ const submitProduct = async () => {
       }
       // Обложка обязательна только для нового товара
       if (imgFile.value) fd.append('img_file', imgFile.value!)
+      // Описание для нового товара
+      if (form.value.description) fd.append('description', form.value.description)
     } else {
-      // При обновлении — только описание
-      fd.append('description', form.value.description)
+      // При обновлении — описание и архив
+      if (form.value.description) fd.append('description', form.value.description)
     }
     
     // Only upload new files if provided
