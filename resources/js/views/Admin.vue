@@ -28,10 +28,14 @@
             <!-- Общие поля для нового и обновляемого товара -->
             <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
             <label>Установщик (exe, zip, rar, 7z)</label>
-            <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer">
-              {{ downloadFileKey ? 'Установщик загружен' : 'Загрузить установщик' }}
+            <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey || isUploadingFile" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer;opacity:isUploadingFile ? .6 : 1">
+              {{ isUploadingFile ? 'Загрузка...' : (downloadFileKey ? 'Установщик загружен' : 'Загрузить установщик') }}
             </button>
-            <div v-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">Готово: {{ downloadFileName }}</div>
+            <div v-if="isUploadingFile" style="margin-top:8px;display:flex;align-items:center;gap:8px;color:#9ca3af;font-size:13px">
+              <svg class="adm-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity=".3"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+              Загрузка файла на сервер...
+            </div>
+            <div v-else-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">✓ Готово: {{ downloadFileName }}</div>
             <div v-if="currentDownloadName" style="margin-top:8px;font-size:13px;color:#9ca3af">Текущий установщик: {{ currentDownloadName }}</div>
             <button type="submit" :disabled="submitting || (!updateProductId && !downloadFileKey)" style="margin-top:16px">{{ submitting ? (updateProductId ? 'Обновление...' : 'Добавление...') : (updateProductId ? 'Обновить товар' : 'Добавить в каталог') }}</button>
             <button v-if="updateProductId" type="button" @click="cancelUpdate" style="margin-top:16px;margin-left:10px;background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af;padding:10px 24px;border-radius:999px;cursor:pointer">Отмена</button>
@@ -210,6 +214,7 @@ const askConfirm = (title: string, message: string, fn: () => void) => {
 const downloadFileKey = ref<string | null>(null)
 const downloadFileName = ref<string | null>(null)
 const uploadPopup = ref<Window | null>(null)
+const isUploadingFile = ref(false)
 
 const openUploadPopup = () => {
   uploadPopup.value = window.open(
@@ -217,10 +222,12 @@ const openUploadPopup = () => {
     'uploadPopup',
     'width=500,height=500,top=100,left=100'
   )
+  isUploadingFile.value = true
 }
 
 const onUploadMessage = (event: MessageEvent) => {
   // Принимаем сообщение от popup (Beget на http)
+  isUploadingFile.value = false
   if (event.data && event.data.key) {
     downloadFileKey.value = event.data.key
     downloadFileName.value = event.data.name || 'installer.exe'
@@ -228,6 +235,8 @@ const onUploadMessage = (event: MessageEvent) => {
     if (uploadPopup.value && !uploadPopup.value.closed) {
       uploadPopup.value.close()
     }
+  } else if (event.data && event.data.error) {
+    toast.error('Ошибка загрузки: ' + event.data.error)
   }
 }
 
@@ -652,4 +661,6 @@ onUnmounted(() => {
 
 <style>
 .adm-filter-select option { background: #1f2937; color: #f9fafb; }
+@keyframes adm-spin { to { transform: rotate(360deg); } }
+.adm-spinner { animation: adm-spin 1s linear infinite; }
 </style>
