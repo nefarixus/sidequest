@@ -207,72 +207,74 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     const errorMsg = document.getElementById('errorMsg');
     const uploadForm = document.getElementById('uploadForm');
 
-    let droppedFile = null;
+    // Drag events
+    ['dragenter','dragover'].forEach(eventName => {
+        dropArea.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropArea.classList.add('drag-over');
+        }, false);
+    });
 
-    ['dragenter','dragover','dragleave','drop'].forEach(e => {
-        dropArea.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); }, false);
+    ['dragleave','drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropArea.classList.remove('drag-over');
+        }, false);
     });
-    ['dragenter','dragover'].forEach(e => {
-        dropArea.addEventListener(e, () => dropArea.classList.add('drag-over'), false);
-    });
-    ['dragleave','drop'].forEach(e => {
-        dropArea.addEventListener(e, () => dropArea.classList.remove('drag-over'), false);
-    });
-    
-    dropArea.addEventListener('drop', e => {
+
+    // Handle drop
+    dropArea.addEventListener('drop', function(e) {
         const files = e.dataTransfer.files;
-        if (files.length > 0) {
-            droppedFile = files[0];
-            // Создаём DataTransfer и передаём файл в input
-            const dt = new DataTransfer();
-            dt.items.add(droppedFile);
-            fileInput.files = dt.files;
-            handleFiles(files);
-        }
-    }, false);
-
-    fileInput.addEventListener('change', function() {
-        if (this.files.length > 0) {
-            droppedFile = this.files[0];
-            handleFiles(this.files);
-        }
-    });
-
-    function handleFiles(files) {
-        if (files.length > 0) {
-            fileName.textContent = 'Выбран: ' + files[0].name;
+        if (files && files.length > 0) {
+            const file = files[0];
+            // Создаём новый FileList через DataTransfer
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            fileInput.files = dataTransfer.files;
+            
+            // Показываем имя файла
+            fileName.textContent = 'Выбран: ' + file.name;
             fileName.classList.add('show');
             dropArea.classList.add('has-file');
             uploadBtn.disabled = false;
             errorMsg.classList.remove('show');
         }
-    }
-
-    uploadForm.addEventListener('submit', function(e) {
-        // Проверка: есть ли файл в input ИЛИ в droppedFile
-        const hasFile = fileInput.files.length > 0 || droppedFile !== null;
+    }, false);
         
-        if (!hasFile) {
+    // Handle file selection via click
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files.length > 0) {
+            const file = this.files[0];
+            fileName.textContent = 'Выбран: ' + file.name;
+            fileName.classList.add('show');
+            dropArea.classList.add('has-file');
+            uploadBtn.disabled = false;
+            errorMsg.classList.remove('show');
+        }
+    });
+
+    // Handle form submit
+    uploadForm.addEventListener('submit', function(e) {
+        if (!fileInput.files || fileInput.files.length === 0) {
             e.preventDefault();
             errorMsg.textContent = 'Пожалуйста, выберите файл';
             errorMsg.classList.add('show');
             return false;
         }
         
-        // Если файл есть только в droppedFile, нужно добавить его в input
-        if (fileInput.files.length === 0 && droppedFile) {
-            const dt = new DataTransfer();
-            dt.items.add(droppedFile);
-            fileInput.files = dt.files;
-        }
-        
         loading.classList.add('active');
         uploadBtn.disabled = true;
         dropArea.style.pointerEvents = 'none';
-        errorMsg.classList.remove('show');
     });
 
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') window.close(); });
+    // Close on escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            window.close();
+        }
+    });
 })();
 </script>
 </body>
