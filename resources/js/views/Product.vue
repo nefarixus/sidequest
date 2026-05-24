@@ -363,6 +363,8 @@ const submitReview = async () => {
       toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
       editingReview.value = false;
+      // Перезагружаем библиотеку чтобы обновить isInLibrary
+      await fetchUserLibrary();
       await fetchReviews();
     } else {
       if (data.errors) {
@@ -435,6 +437,12 @@ const loadAll = () => {
 
 watch(isLoggedIn, () => {
   fetchUserLibrary();
+});
+
+watch(isInLibrary, (newVal) => {
+  if (newVal) {
+    fetchReviews();
+  }
 });
 
 watch(() => route.params.id, () => {

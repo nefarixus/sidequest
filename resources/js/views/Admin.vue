@@ -21,8 +21,13 @@
               <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
               <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
               <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
-              <label>Обложка (изображение)</label><input type="file" accept="image/*" @change="onFileChange" required>
-              <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
+              <label>Обложка (изображение)</label>
+              <input type="file" accept="image/*" @change="onFileChange" required style="display:none" id="coverInput">
+              <label for="coverInput" class="file-upload-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                {{ previewUrl ? (imgFile?.name || 'Обложка выбрана') : 'Выбрать обложку' }}
+              </label>
+              <div v-if="previewUrl" class="adm-preview" style="margin-top:10px"><img :src="previewUrl" alt=""></div>
             </template>
             
             <!-- Общие поля для нового и обновляемого товара -->
@@ -47,7 +52,7 @@
                 <div style="height:100%;background:linear-gradient(90deg, #4ade80 0%, #22c55e 100%);border-radius:4px;transition:width 0.3s ease" :style="{width: uploadProgress + '%'}"></div>
               </div>
             </div>
-            <div v-else-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">✓ Готово: {{ downloadFileName }}</div>
+            <div v-else-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">Готово: {{ downloadFileName }}</div>
             <div v-if="currentDownloadName" style="margin-top:8px;font-size:13px;color:#9ca3af">Текущий установщик: {{ currentDownloadName }}</div>
             <button type="submit" :disabled="submitting || (!updateProductId && !downloadFileKey)" style="margin-top:16px">{{ submitting ? (updateProductId ? 'Обновление...' : 'Добавление...') : (updateProductId ? 'Обновить товар' : 'Добавить в каталог') }}</button>
             <button v-if="updateProductId" type="button" @click="cancelUpdate" style="margin-top:16px;margin-left:10px;background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af;padding:10px 24px;border-radius:999px;cursor:pointer">Отмена</button>
@@ -697,4 +702,23 @@ onUnmounted(() => {
 .adm-filter-select option { background: #1f2937; color: #f9fafb; }
 @keyframes adm-spin { to { transform: rotate(360deg); } }
 .adm-spinner { animation: adm-spin 1s linear infinite; }
+.file-upload-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 10px 24px !important;
+  margin-top: 4px !important;
+  background: rgba(96,165,250,0.12) !important;
+  color: #60a5fa !important;
+  border: 1px solid rgba(96,165,250,0.25) !important;
+  border-radius: 999px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s !important;
+}
+.file-upload-btn:hover {
+  background: rgba(96,165,250,0.22) !important;
+  transform: translateY(-1px) !important;
+}
 </style>
