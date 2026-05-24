@@ -184,12 +184,14 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
         <svg class="drop-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
-        <div class="drop-text">Перетащите файл сюда</div>
-        <div class="drop-subtext">или нажмите для выбора</div>
+        <div class="drop-text">Нажми для выбора файла</div>
+        <div class="drop-subtext">или перетащи сюда</div>
     </div>
+    
     <div class="file-name" id="fileName"></div>
+    
     <form method="POST" action="" enctype="multipart/form-data" id="uploadForm">
-        <button type="submit" class="upload-btn" id="uploadBtn">Загрузить файл</button>
+        <button type="submit" class="upload-btn" id="uploadBtn" disabled>Загрузить файл</button>
     </form>
     <div class="loading" id="loading">
         <div class="spinner"></div>
@@ -207,43 +209,7 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     const errorMsg = document.getElementById('errorMsg');
     const uploadForm = document.getElementById('uploadForm');
 
-    // Drag events
-    ['dragenter','dragover'].forEach(eventName => {
-        dropArea.addEventListener(eventName, function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            dropArea.classList.add('drag-over');
-        }, false);
-    });
-
-    ['dragleave','drop'].forEach(eventName => {
-        dropArea.addEventListener(eventName, function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            dropArea.classList.remove('drag-over');
-        }, false);
-    });
-
-    // Handle drop
-    dropArea.addEventListener('drop', function(e) {
-        const files = e.dataTransfer.files;
-        if (files && files.length > 0) {
-            const file = files[0];
-            // Создаём новый FileList через DataTransfer
-            const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(file);
-            fileInput.files = dataTransfer.files;
-            
-            // Показываем имя файла
-            fileName.textContent = 'Выбран: ' + file.name;
-            fileName.classList.add('show');
-            dropArea.classList.add('has-file');
-            uploadBtn.disabled = false;
-            errorMsg.classList.remove('show');
-        }
-    }, false);
-        
-    // Handle file selection via click
+    // Handle file selection
     fileInput.addEventListener('change', function() {
         if (this.files && this.files.length > 0) {
             const file = this.files[0];
