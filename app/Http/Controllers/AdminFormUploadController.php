@@ -240,6 +240,7 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     });
 })();
 </script>
+HTMLEOF;
         echo $html;
         exit;
     }
