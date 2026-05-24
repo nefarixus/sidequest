@@ -252,8 +252,14 @@ HTMLEOF;
 
     public function uploadForm(Request $request)
     {
+        // Отладка
+        \Log::info('[FormUpload] POST received', [
+            'hasFile' => $request->hasFile('file'),
+            'files' => $request->allFiles()
+        ]);
+        
         if (!$request->hasFile('file')) {
-            $this->showError('Файл не выбран');
+            $this->showError('Файл не выбран. Проверь что выбрал файл и нажал кнопку загрузки.');
             return;
         }
 
