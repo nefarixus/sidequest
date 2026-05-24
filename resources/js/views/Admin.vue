@@ -222,7 +222,7 @@ const isUploadingFile = ref(false)
 const openUploadPopup = () => {
   isUploadingFile.value = true
   uploadPopup.value = window.open(
-    'http://rxeltyi.beget.tech/api/admin/form-upload',
+    '/api/admin/form-upload',
     'uploadPopup',
     'width=500,height=500,top=100,left=100'
   )
