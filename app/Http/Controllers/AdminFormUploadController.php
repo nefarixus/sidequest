@@ -346,16 +346,23 @@ function unhighlight(e) {
 }
 
 // Handle file drop
-dropArea.addEventListener(\'drop\', handleDrop, false);
+dropArea.addEventListener('drop', handleDrop, false);
 
 function handleDrop(e) {
     const dt = e.dataTransfer;
     const files = dt.files;
-    handleFiles(files);
+    
+    // Передаём файлы в input через DataTransfer API
+    if (files.length > 0) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(files[0]);
+        fileInput.files = dataTransfer.files;
+        handleFiles(files);
+    }
 }
 
 // Handle file selection
-fileInput.addEventListener(\'change\', function() {
+fileInput.addEventListener('change', function() {
     handleFiles(this.files);
 });
 
