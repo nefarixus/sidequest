@@ -354,10 +354,17 @@ class AdminController extends Controller
         // Update categories and tags
         try {
             if ($request->has('category_id')) {
-                $product->categories()->sync($request->input('category_id') ? [$request->input('category_id')] : []);
+                $catId = $request->input('category_id');
+                $product->categories()->sync($catId ? (is_array($catId) ? $catId : [$catId]) : []);
+            } else {
+                $product->categories()->sync([]);
             }
+            
             if ($request->has('tag_ids')) {
-                $product->tags()->sync($request->input('tag_ids') ?? []);
+                $tagIds = $request->input('tag_ids', []);
+                $product->tags()->sync(is_array($tagIds) ? $tagIds : []);
+            } else {
+                $product->tags()->sync([]);
             }
         } catch (\Exception $e) {
             Log::error('[Admin] Category/tag sync failed: ' . $e->getMessage());

@@ -330,7 +330,12 @@ const submitProduct = async () => {
     const fd = new FormData()
     fd.append('name', form.value.name); fd.append('description', form.value.description); fd.append('price', String(form.value.price))
     if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
-    form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
+    // Всегда отправляем теги (даже пустой массив)
+    if (form.value.tag_ids.length > 0) {
+      form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
+    } else {
+      fd.append('tag_ids[]', '') // Пустое значение, чтобы Laravel получил массив
+    }
     
     // Only upload new files if provided
     if (imgFile.value) fd.append('img_file', imgFile.value!)
