@@ -207,21 +207,36 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     const errorMsg = document.getElementById('errorMsg');
     const uploadForm = document.getElementById('uploadForm');
 
-    ['dragenter','dragover','dragleave','drop'].forEach(e => dropArea.addEventListener(e, e => { e.preventDefault(); e.stopPropagation(); }, false));
-    ['dragenter','dragover'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.add('drag-over'), false));
-    ['dragleave','drop'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.remove('drag-over'), false));
+    let droppedFile = null;
+
+    ['dragenter','dragover','dragleave','drop'].forEach(e => {
+        dropArea.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); }, false);
+    });
+    ['dragenter','dragover'].forEach(e => {
+        dropArea.addEventListener(e, () => dropArea.classList.add('drag-over'), false);
+    });
+    ['dragleave','drop'].forEach(e => {
+        dropArea.addEventListener(e, () => dropArea.classList.remove('drag-over'), false);
+    });
     
     dropArea.addEventListener('drop', e => {
         const files = e.dataTransfer.files;
         if (files.length > 0) {
+            droppedFile = files[0];
+            // Создаём DataTransfer и передаём файл в input
             const dt = new DataTransfer();
-            dt.items.add(files[0]);
+            dt.items.add(droppedFile);
             fileInput.files = dt.files;
             handleFiles(files);
         }
     }, false);
 
-    fileInput.addEventListener('change', function() { handleFiles(this.files); });
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            droppedFile = this.files[0];
+            handleFiles(this.files);
+        }
+    });
 
     function handleFiles(files) {
         if (files.length > 0) {
@@ -234,12 +249,23 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     }
 
     uploadForm.addEventListener('submit', function(e) {
-        if (fileInput.files.length === 0) {
+        // Проверка: есть ли файл в input ИЛИ в droppedFile
+        const hasFile = fileInput.files.length > 0 || droppedFile !== null;
+        
+        if (!hasFile) {
             e.preventDefault();
             errorMsg.textContent = 'Пожалуйста, выберите файл';
             errorMsg.classList.add('show');
             return false;
         }
+        
+        // Если файл есть только в droppedFile, нужно добавить его в input
+        if (fileInput.files.length === 0 && droppedFile) {
+            const dt = new DataTransfer();
+            dt.items.add(droppedFile);
+            fileInput.files = dt.files;
+        }
+        
         loading.classList.add('active');
         uploadBtn.disabled = true;
         dropArea.style.pointerEvents = 'none';
