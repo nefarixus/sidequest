@@ -209,8 +209,11 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     const errorMsg = document.getElementById('errorMsg');
     const uploadForm = document.getElementById('uploadForm');
 
+    console.log('[Upload] Init', { fileInput, uploadBtn });
+
     // Handle file selection
-    fileInput.addEventListener('change', function() {
+    fileInput.addEventListener('change', function(e) {
+        console.log('[Upload] Change event', e.target.files);
         if (this.files && this.files.length > 0) {
             const file = this.files[0];
             fileName.textContent = 'Выбран: ' + file.name;
@@ -218,21 +221,32 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
             dropArea.classList.add('has-file');
             uploadBtn.disabled = false;
             errorMsg.classList.remove('show');
+            console.log('[Upload] File selected:', file.name);
+        } else {
+            console.log('[Upload] No file');
         }
     });
 
     // Handle form submit
     uploadForm.addEventListener('submit', function(e) {
+        console.log('[Upload] Submit', { files: fileInput.files });
         if (!fileInput.files || fileInput.files.length === 0) {
             e.preventDefault();
             errorMsg.textContent = 'Пожалуйста, выберите файл';
             errorMsg.classList.add('show');
+            console.log('[Upload] Blocked - no file');
             return false;
         }
+        
+        e.preventDefault();
+        console.log('[Upload] Proceeding with upload');
         
         loading.classList.add('active');
         uploadBtn.disabled = true;
         dropArea.style.pointerEvents = 'none';
+        
+        // Отправляем форму
+        uploadForm.submit();
     });
 
     // Close on escape
