@@ -34,9 +34,18 @@
             <button v-if="isUploadingFile" type="button" @click="isUploadingFile = false" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25);border-radius:999px;font-weight:600;cursor:pointer;margin-left:8px">
               Отменить
             </button>
-            <div v-if="isUploadingFile" style="margin-top:8px;display:flex;align-items:center;gap:8px;color:#9ca3af;font-size:13px">
+            <div v-if="isUploadingFile && uploadProgress === 0" style="margin-top:8px;display:flex;align-items:center;gap:8px;color:#9ca3af;font-size:13px">
               <svg class="adm-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity=".3"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-              Загрузка файла на сервер...
+              Подготовка к загрузке...
+            </div>
+            <div v-if="isUploadingFile && uploadProgress > 0" style="margin-top:12px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;color:#9ca3af">
+                <span>Загрузка установщика...</span>
+                <span style="color:#4ade80;font-weight:600">{{ uploadProgress }}%</span>
+              </div>
+              <div style="width:100%;height:6px;background:rgba(0,0,0,.28);border-radius:4px;overflow:hidden">
+                <div style="height:100%;background:linear-gradient(90deg, #4ade80 0%, #22c55e 100%);border-radius:4px;transition:width 0.3s ease" :style="{width: uploadProgress + '%'}"></div>
+              </div>
             </div>
             <div v-else-if="downloadFileKey" style="margin-top:8px;font-size:13px;color:#4ade80">✓ Готово: {{ downloadFileName }}</div>
             <div v-if="currentDownloadName" style="margin-top:8px;font-size:13px;color:#9ca3af">Текущий установщик: {{ currentDownloadName }}</div>
@@ -218,6 +227,7 @@ const downloadFileKey = ref<string | null>(null)
 const downloadFileName = ref<string | null>(null)
 const uploadPopup = ref<Window | null>(null)
 const isUploadingFile = ref(false)
+const uploadProgress = ref(0)
 
 const openUploadPopup = () => {
   isUploadingFile.value = true
@@ -237,16 +247,25 @@ const openUploadPopup = () => {
 
 const onUploadMessage = (event: MessageEvent) => {
   // Принимаем сообщение от popup (Beget на http)
+  if (event.data && event.data.progress !== undefined) {
+    // Обновление прогресса
+    uploadProgress.value = event.data.progress
+    if (event.data.progress >= 100) {
+      isUploadingFile.value = false
+    }
+  }
   isUploadingFile.value = false
   if (event.data && event.data.key) {
     downloadFileKey.value = event.data.key
     downloadFileName.value = event.data.name || 'installer.exe'
+    uploadProgress.value = 0
     toast.success('Установщик загружен: ' + downloadFileName.value)
     if (uploadPopup.value && !uploadPopup.value.closed) {
       uploadPopup.value.close()
     }
   } else if (event.data && event.data.error) {
     toast.error('Ошибка загрузки: ' + event.data.error)
+    uploadProgress.value = 0
     if (uploadPopup.value && !uploadPopup.value.closed) {
       uploadPopup.value.close()
     }

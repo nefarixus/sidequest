@@ -202,16 +202,24 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
 
         const xhr = new XMLHttpRequest();
 
-        xhr.upload.addEventListener('progress', function(e) {
+        xhr.addEventListener('progress', function(e) {
             if (e.lengthComputable) {
                 const percent = Math.round((e.loaded / e.total) * 100);
                 progressFill.style.width = percent + '%';
                 progressPercent.textContent = percent + '%';
+                // Отправляем прогресс в родительское окно
+                if (window.opener) {
+                    window.opener.postMessage({ progress: percent }, '*');
+                }
             }
         });
 
         xhr.addEventListener('load', function() {
             if (xhr.status === 200) {
+                // Отправляем финальный прогресс
+                if (window.opener) {
+                    window.opener.postMessage({ progress: 100 }, '*');
+                }
                 try {
                     const response = JSON.parse(xhr.responseText);
                     setTimeout(function() {
