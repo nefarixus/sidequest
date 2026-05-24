@@ -150,10 +150,6 @@
         Отзыв можно оставить только после приобретения этого товара.
       </div>
 
-      <div v-else class="review-login-prompt">
-        <RouterLink to="/login">Войдите</RouterLink>, чтобы оставить отзыв.
-      </div>
-
       <!-- Список отзывов -->
       <div v-if="loadingReviews" class="reviews-loading">Загрузка отзывов...</div>
 
@@ -213,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import { apiPost, apiGet, apiDelete } from '../utils/api';
 import { useAuth } from '../stores/auth';
@@ -241,6 +237,7 @@ const reviewSuccess = ref('');
 const reviewError = ref('');
 const submittingReview = ref(false);
 const editingReview = ref(false);
+let reviewsPollingInterval: number | null = null;
 
 const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
 const showModal = (type: 'error' | 'success' | 'warning', title: string, message: string) => {
@@ -363,7 +360,7 @@ const submitReview = async () => {
       toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
       editingReview.value = false;
-      // Перезагружаем библиотеку чтобы обновить isInLibrary
+      // Обновляем библиотеку и отзывы сразу
       await fetchUserLibrary();
       await fetchReviews();
     } else {
@@ -456,6 +453,18 @@ onMounted(() => {
     apiGet('/api/user/library');
   }
   loadAll();
+  
+  // Автоматическое обновление отзывов каждые 10 секунд
+  reviewsPollingInterval = setInterval(() => {
+    fetchReviews();
+  }, 10000) as unknown as number;
+});
+
+onUnmounted(() => {
+  if (reviewsPollingInterval) {
+    clearInterval(reviewsPollingInterval);
+    reviewsPollingInterval = null;
+  }
 });
 </script>
 
