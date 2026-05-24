@@ -58,6 +58,20 @@
                 </button>
               </td></tr></tbody>
         </table>
+        <!-- Пагинация товаров -->
+        <div v-if="productPagination.last_page > 1" style="margin-top:20px;display:flex;align-items:center;justify-content:center;gap:8px">
+          <button @click="goToPage(productPagination.current_page - 1)" :disabled="productPagination.current_page <= 1" 
+            style="padding:8px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;opacity:productPagination.current_page <= 1 ? .5 : 1">
+            ← Назад
+          </button>
+          <span style="color:#9ca3af;font-size:14px">
+            Стр. {{ productPagination.current_page }} из {{ productPagination.last_page }} (всего: {{ productPagination.total }})
+          </span>
+          <button @click="goToPage(productPagination.current_page + 1)" :disabled="productPagination.current_page >= productPagination.last_page"
+            style="padding:8px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;opacity:productPagination.current_page >= productPagination.last_page ? .5 : 1">
+            Вперёд →
+          </button>
+        </div>
       </div>
 
       <!-- ============= ПОЛЬЗОВАТЕЛИ ============= -->
@@ -259,13 +273,14 @@ const fetchTags = async () => { try { const r=await apiGet('/api/tags'); if(r.ok
 
 // ---- Products ----
 const products = ref<any[]>([]); const loadingProducts = ref(true)
+const productPagination = ref({ current_page: 1, last_page: 1, per_page: 20, total: 0 })
 const actionId = ref<number|null>(null)  // Track currently processing item
 const updateProductId = ref<number|null>(null)  // For edit mode
 const currentProductImg = ref<string|null>(null)
 const currentDownloadName = ref<string|null>(null)
 const form = ref({ name:'', description:'', price:0, category_id:'', tag_ids:[] as number[] })
 const imgFile = ref<File|null>(null); const previewUrl = ref(''); const submitting = ref(false)
-const productFilter = ref({ search:'', status:'', sort:'id_desc' })
+const productFilter = ref({ search:'', status:'', sort:'id_desc', page: 1 })
 const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(p||0)
 
 const onFileChange = (e:Event) => { 
@@ -330,7 +345,34 @@ const cancelUpdate = () => {
 }
 
 const loadProducts = async () => {
-  loadingProducts.value=true; try { const f=productFilter.value; const p=new URLSearchParams(); if(f.search)p.set('search',f.search); if(f.status)p.set('status',f.status); if(f.sort)p.set('sort',f.sort); const r=await apiGet(`/api/admin/products?${p}`); if(r.ok) products.value=await r.json() } finally { loadingProducts.value=false }
+  loadingProducts.value=true; try { 
+    const f = productFilter.value
+    const p = new URLSearchParams()
+    if(f.search) p.set('search', f.search)
+    if(f.status) p.set('status', f.status)
+    if(f.sort) p.set('sort', f.sort)
+    if(f.page) p.set('page', String(f.page))
+    
+    const r = await apiGet(`/api/admin/products?${p}`)
+    if(r.ok) {
+      const data = await r.json()
+      products.value = data.data || []
+      productPagination.value = {
+        current_page: data.current_page || 1,
+        last_page: data.last_page || 1,
+        per_page: data.per_page || 20,
+        total: data.total || 0
+      }
+    }
+  } finally {
+    loadingProducts.value=false 
+  }
+}
+
+const goToPage = (page: number) => {
+  if (page < 1 || page > productPagination.value.last_page) return
+  productFilter.value.page = page
+  loadProducts()
 }
 
 const submitProduct = async () => {

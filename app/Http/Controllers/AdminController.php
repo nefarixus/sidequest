@@ -31,6 +31,7 @@ class AdminController extends Controller
     {
         $this->requireAdmin($request);
 
+        $perPage = $request->get('per_page', 20); // По умолчанию 20 товаров на страницу
         $query = Product::withTrashed()
             ->with('categories:id,name')
             ->select('id', 'name', 'img', 'price', 'rating', 'deleted_at', 'created_at');
@@ -53,12 +54,23 @@ class AdminController extends Controller
             default       => $query->orderByDesc('id'),
         };
 
-        $products = $query->get()->map(function ($product) {
+        $paginator = $query->paginate($perPage);
+        
+        $products = $paginator->getCollection()->map(function ($product) {
             $product->category_names = $product->categories->pluck('name')->toArray();
             unset($product->categories);
             return $product;
         });
-        return response()->json($products);
+
+        return response()->json([
+            'data' => $products,
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+            'from' => $paginator->firstItem(),
+            'to' => $paginator->lastItem(),
+        ]);
     }
 
     public function product(Request $request, $id)
