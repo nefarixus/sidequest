@@ -193,6 +193,221 @@ h2 {
 }
 
 .upload-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.upload-btn:hover::before {
+    left: 100%;
+}
+
+.upload-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(74, 222, 128, 0.4);
+}
+
+.upload-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.loading {
+    display: none;
+    color: #fbbf24;
+    font-size: 13px;
+    margin-top: 16px;
+    padding: 12px;
+    background: rgba(251, 191, 36, 0.1);
+    border-radius: 8px;
+    border: 1px solid rgba(251, 191, 36, 0.2);
+}
+
+.loading.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+    border-top-color: #fbbf24;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.error-msg {
+    display: none;
+    color: #f87171;
+    font-size: 13px;
+    margin-top: 16px;
+    padding: 12px;
+    background: rgba(248, 113, 113, 0.1);
+    border-radius: 8px;
+    border: 1px solid rgba(248, 113, 113, 0.2);
+}
+
+.error-msg.show {
+    display: block;
+    animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+}
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="icon-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+    </div>
+    <h2>Загрузка установщика</h2>
+    <p class="info">Выберите файл для загрузки на сервер</p>
+    
+    <div class="info-highlight">
+        <strong>Форматы:</strong> .exe, .zip, .rar, .7z<br>
+        <strong>Макс. размер:</strong> 500 МБ
+    </div>
+    
+    <div class="file-drop-area" id="dropArea">
+        <input type="file" name="file" id="fileInput" class="file-input" accept=".exe,.zip,.rar,.7z" required>
+        <svg class="drop-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <div class="drop-text">Перетащите файл сюда</div>
+        <div class="drop-subtext">или нажмите для выбора</div>
+    </div>
+    
+    <div class="file-name" id="fileName"></div>
+    
+    <form method="POST" action="" enctype="multipart/form-data" id="uploadForm">
+        <button type="submit" class="upload-btn" id="uploadBtn">Загрузить файл</button>
+    </form>
+    
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <span>Файл загружается... Пожалуйста, подождите</span>
+    </div>
+    
+    <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<script>
+const dropArea = document.getElementById('dropArea');
+const fileInput = document.getElementById('fileInput');
+const fileName = document.getElementById('fileName');
+const uploadBtn = document.getElementById('uploadBtn');
+const loading = document.getElementById('loading');
+const errorMsg = document.getElementById('errorMsg');
+const uploadForm = document.getElementById('uploadForm');
+
+// Drag & drop effects
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropArea.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+['dragenter', 'dragover'].forEach(eventName => {
+    dropArea.addEventListener(eventName, highlight, false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    dropArea.addEventListener(eventName, unhighlight, false);
+});
+
+function highlight(e) {
+    dropArea.classList.add('drag-over');
+}
+
+function unhighlight(e) {
+    dropArea.classList.remove('drag-over');
+}
+
+// Handle file drop
+dropArea.addEventListener('drop', handleDrop, false);
+
+function handleDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    
+    // Передаём файлы в input через DataTransfer API
+    if (files.length > 0) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(files[0]);
+        fileInput.files = dataTransfer.files;
+        handleFiles(files);
+    }
+}
+
+// Handle file selection
+fileInput.addEventListener('change', function() {
+    handleFiles(this.files);
+});
+
+function handleFiles(files) {
+    if (files.length > 0) {
+        const file = files[0];
+        fileName.textContent = 'Выбран: ' + file.name;
+        fileName.classList.add('show');
+        dropArea.classList.add('has-file');
+        uploadBtn.disabled = false;
+        errorMsg.classList.remove('show');
+    }
+}
+
+// Handle form submit
+uploadForm.addEventListener('submit', function(e) {
+    if (fileInput.files.length === 0) {
+        e.preventDefault();
+        errorMsg.textContent = 'Пожалуйста, выберите файл';
+        errorMsg.classList.add('show');
+        return false;
+    }
+    
+    // Показываем индикатор загрузки ПЕРЕД отправкой
+    loading.classList.add('active');
+    uploadBtn.disabled = true;
+    dropArea.style.pointerEvents = 'none';
+    
+    // Отключаем обработку ошибок при submit
+    errorMsg.classList.remove('show');
+});
+
+// Close on escape
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        window.close();
+    }
+});
+</script>
+</body>
+</html>';
+        exit;
+    }
+
+.upload-btn::before {
     content: \'\';
     position: absolute;
     top: 0;
