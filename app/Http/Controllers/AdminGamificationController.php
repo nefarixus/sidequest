@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Achievement;
 use App\Models\DailyQuest;
+use App\Services\CacheService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -85,6 +86,9 @@ class AdminGamificationController extends Controller
 
         $quest = DailyQuest::create($data);
 
+        // Invalidate cache
+        CacheService::invalidateGamificationCache();
+
         return response()->json(['message' => 'Задание создано.', 'quest' => $quest], 201);
     }
 
@@ -113,6 +117,9 @@ class AdminGamificationController extends Controller
 
         $quest->update($data);
 
+        // Invalidate cache
+        CacheService::invalidateGamificationCache();
+
         return response()->json(['message' => 'Задание обновлено.', 'quest' => $quest->fresh()]);
     }
 
@@ -121,6 +128,9 @@ class AdminGamificationController extends Controller
         $this->requireAdmin($request);
 
         DailyQuest::findOrFail($id)->delete();
+
+        // Invalidate cache
+        CacheService::invalidateGamificationCache();
 
         return response()->json(['message' => 'Задание удалено.']);
     }
@@ -173,6 +183,9 @@ class AdminGamificationController extends Controller
 
         $achievement = Achievement::create($data);
 
+        // Invalidate cache
+        CacheService::invalidateGamificationCache();
+
         return response()->json(['message' => 'Достижение создано.', 'achievement' => $achievement], 201);
     }
 
@@ -205,6 +218,9 @@ class AdminGamificationController extends Controller
 
         $achievement->update($data);
 
+        // Invalidate cache
+        CacheService::invalidateGamificationCache();
+
         return response()->json(['message' => 'Достижение обновлено.', 'achievement' => $achievement->fresh()]);
     }
 
@@ -214,6 +230,9 @@ class AdminGamificationController extends Controller
 
         Achievement::findOrFail($id)->delete();
 
+        // Invalidate cache
+        CacheService::invalidateGamificationCache();
+
         return response()->json(['message' => 'Достижение удалено.']);
     }
 
@@ -221,7 +240,7 @@ class AdminGamificationController extends Controller
     {
         $this->requireAdmin($request);
 
-        return response()->json(self::METRICS);
+        return response()->json(CacheService::getMetrics());
     }
 
     /**
@@ -231,42 +250,6 @@ class AdminGamificationController extends Controller
     {
         $this->requireAdmin($request);
 
-        $labels = [
-            'library_today'              => 'Игр добавлено сегодня',
-            'library_count'              => 'Всего игр в библиотеке',
-            'reviews_today'              => 'Отзывов написано сегодня',
-            'reviews_count'              => 'Всего отзывов написано',
-            'favorites_today'            => 'Избранных сегодня',
-            'orders_today'               => 'Получено игр сегодня',
-            'orders_count'               => 'Всего получено игр',
-            'points_spent_today'         => 'Баллов потрачено сегодня',
-            'high_rated_reviews_today'   => 'Отзывов 4★+ сегодня',
-            'high_rated_reviews_count'   => 'Всего отзывов 4★+',
-            'session_minutes_today'      => 'Минут в сессии сегодня',
-            'total_points_flow'          => 'Суммарно баллов (накоплено + потрачено)',
-            'news_read_count'            => 'Прочитано новостей',
-            'categories_visited_count'   => 'Посещено категорий',
-            'favorites_indie_count'      => 'Избранных в категории "Инди"',
-            'daily_streak'               => 'Дней подряд заходов',
-            'advanced_filter_search_count' => 'Поисков с 4+ фильтрами',
-            'top100_rank'                => 'Вход в топ-100 рейтинга',
-            'legend_condition_met'       => 'Условие легенды выполнено',
-            'categories_covered_count'   => 'Открыто всех категорий',
-            'reviews_with_rating_ge4_count' => 'Отзывов с рейтингом ≥4★',
-            'points_turnover_total'      => 'Суммарный оборот баллов',
-            'news_read_today'            => 'Новостей прочитано сегодня',
-            'reviews_50chars_today'      => 'Отзывов 50+ символов сегодня',
-            'ratings_today'              => 'Оценок поставлено сегодня',
-            'catalog_unique_open_today'  => 'Уникальных товаров открыто сегодня',
-            'search_filters_used_today'  => 'Фильтров поиска использовано сегодня',
-            'daily_login_today'          => 'Ежедневный вход сегодня',
-        ];
-
-        $metricsWithLabels = array_map(fn($m) => [
-            'value' => $m,
-            'label' => $labels[$m] ?? $m,
-        ], self::METRICS);
-
-        return response()->json($metricsWithLabels);
+        return response()->json(CacheService::getGamificationMetricsWithLabels());
     }
 }

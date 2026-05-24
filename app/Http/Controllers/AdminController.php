@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CacheService;
 use App\Models\News;
 use App\Models\Product;
 use App\Models\User;
@@ -261,6 +262,9 @@ class AdminController extends Controller
 
         Log::info('[Admin] Product created: id=' . $product->id . ' name=' . $product->name);
 
+        // Invalidate cache
+        CacheService::invalidateAll();
+
         return response()->json([
             'message' => 'Товар добавлен (id ' . $product->id . ').',
             'product' => $product,
@@ -274,6 +278,10 @@ class AdminController extends Controller
         if (!$product) return response()->json(['message' => 'Продукт не найден.'], 404);
         $product->delete();
         Log::info('[Admin] Product soft-deleted: id=' . $id);
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+
         return response()->json(['message' => 'Продукт удалён.']);
     }
 
@@ -284,6 +292,10 @@ class AdminController extends Controller
         if (!$product) return response()->json(['message' => 'Продукт не найден.'], 404);
         $product->restore();
         Log::info('[Admin] Product restored: id=' . $id);
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+
         return response()->json(['message' => 'Продукт восстановлен.']);
     }
 
@@ -384,6 +396,9 @@ class AdminController extends Controller
 
         Log::info('[Admin] Product updated: id=' . $product->id . ' name=' . $product->name);
 
+        // Invalidate cache
+        CacheService::invalidateAll();
+
         return response()->json([
             'message' => 'Товар обновлён.',
             'product' => $product->fresh(),
@@ -430,6 +445,10 @@ class AdminController extends Controller
         if (!$user) return response()->json(['message' => 'Пользователь не найден.'], 404);
         $user->update(['role' => $request->role]);
         Log::info('[Admin] User role changed: id=' . $id . ' -> ' . $request->role);
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => 'Роль обновлена.']);
     }
 
@@ -441,6 +460,10 @@ class AdminController extends Controller
         if (!$user) return response()->json(['message' => 'Пользователь не найден.'], 404);
         $user->delete();
         Log::info('[Admin] User deleted: id=' . $id);
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => 'Пользователь удалён.']);
     }
 
@@ -481,6 +504,10 @@ class AdminController extends Controller
             $product = Product::find($review->product_id);
             $product?->recalculateRating();
         }
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => 'Статус обновлён.']);
     }
 
@@ -493,6 +520,10 @@ class AdminController extends Controller
         $wasApproved = $review->status === 'approved';
         $review->delete();
         if ($wasApproved) { $product = Product::find($productId); $product?->recalculateRating(); }
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => 'Отзыв удалён.']);
     }
 
@@ -528,6 +559,10 @@ class AdminController extends Controller
             'is_published' => $isPublished, 'published_at' => $isPublished ? now() : null,
         ]);
         Log::info('[Admin] News created: id=' . $news->id . ' slug=' . $news->slug);
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => 'Новость опубликована (id ' . $news->id . ').', 'news' => $news], 201);
     }
 
@@ -539,6 +574,10 @@ class AdminController extends Controller
         $news->is_published = !$news->is_published;
         $news->published_at = $news->is_published ? now() : null;
         $news->save();
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => $news->is_published ? 'Новость опубликована.' : 'Новость снята с публикации.', 'is_published' => $news->is_published]);
     }
 
@@ -549,6 +588,10 @@ class AdminController extends Controller
         if (!$news) return response()->json(['message' => 'Новость не найдена.'], 404);
         $news->delete();
         Log::info('[Admin] News deleted: id=' . $id);
+        
+        // Invalidate cache
+        CacheService::invalidateAll();
+        
         return response()->json(['message' => 'Новость удалена.']);
     }
 }

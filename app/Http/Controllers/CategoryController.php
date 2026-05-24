@@ -4,16 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\CacheService;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
     public function index()
     {
-        $categories = Category::withCount('products')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+        $categories = CacheService::getCategories();
         return response()->json($categories);
     }
 

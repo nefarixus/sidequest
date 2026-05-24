@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Tag;
 use App\Models\Product;
+use App\Services\CacheService;
 use Illuminate\Http\Request;
 
 class TagController extends Controller
 {
     public function index()
     {
-        $tags = Tag::orderBy('name')->get();
+        $tags = CacheService::getTags();
         return response()->json($tags);
     }
 
