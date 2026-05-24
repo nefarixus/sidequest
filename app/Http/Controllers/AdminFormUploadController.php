@@ -238,15 +238,11 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
             return false;
         }
         
-        e.preventDefault();
         console.log('[Upload] Proceeding with upload');
-        
         loading.classList.add('active');
         uploadBtn.disabled = true;
         dropArea.style.pointerEvents = 'none';
-        
-        // Отправляем форму
-        uploadForm.submit();
+        // Форма отправится нормально без preventDefault
     });
 
     // Close on escape
