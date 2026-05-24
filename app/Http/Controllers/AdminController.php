@@ -61,6 +61,30 @@ class AdminController extends Controller
         return response()->json($products);
     }
 
+    public function product(Request $request, $id)
+    {
+        $this->requireAdmin($request);
+
+        $product = Product::withTrashed()
+            ->with(['categories:id,name', 'tags:id,name'])
+            ->find($id);
+
+        if (!$product) {
+            return response()->json(['message' => 'Продукт не найден.'], 404);
+        }
+
+        return response()->json([
+            'id' => $product->id,
+            'name' => $product->name,
+            'description' => $product->description,
+            'price' => $product->price,
+            'img' => $product->img,
+            'download_name' => $product->download_name,
+            'category_id' => $product->categories->first()?->id ?? null,
+            'tag_ids' => $product->tags->pluck('id')->toArray(),
+        ]);
+    }
+
     /**
      * Заглушка: presigned-загрузка больше не используется.
      */

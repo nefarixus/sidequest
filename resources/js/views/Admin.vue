@@ -267,17 +267,31 @@ const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractio
 const onFileChange = (e:Event) => { const i=e.target as HTMLInputElement; imgFile.value=i.files?.[0]??null; previewUrl.value=imgFile.value?URL.createObjectURL(imgFile.value):'' }
 const onImgError = (e:Event) => { (e.target as HTMLImageElement).style.display='none' }
 
-const openUpdateProduct = (p: any) => {
-  updateProductId.value = p.id
-  currentProductImg.value = p.img || null
-  currentDownloadName.value = p.download_name || null
-  form.value = {
-    name: p.name || '',
-    description: p.description || '',
-    price: p.price || 0,
-    category_id: p.category_id || '',
-    tag_ids: p.tag_ids || []
+const openUpdateProduct = async (p: any) => {
+  // Загружаем полные данные продукта с категориями и тегами
+  try {
+    const r = await apiGet(`/api/admin/products/${p.id}`)
+    if (!r.ok) {
+      toast.error('Не удалось загрузить данные товара.')
+      return
+    }
+    const data = await r.json()
+    
+    updateProductId.value = data.id
+    currentProductImg.value = data.img || null
+    currentDownloadName.value = data.download_name || null
+    form.value = {
+      name: data.name || '',
+      description: data.description || '',
+      price: data.price || 0,
+      category_id: data.category_id?.toString() || '',
+      tag_ids: data.tag_ids || []
+    }
+  } catch (e) {
+    toast.error('Ошибка при загрузке данных товара: ' + (e as Error).message)
+    return
   }
+  
   // Clear file uploads for update
   imgFile.value = null
   previewUrl.value = ''

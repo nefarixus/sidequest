@@ -98,6 +98,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::post('/b2/clear-cache', [AdminConfigController::class, 'clearConfig']);
         Route::post('/b2/setup-cors', [AdminCorsController::class, 'setupB2Cors']);
         Route::get('/products', [AdminController::class, 'products']);
+        Route::get('/products/{id}', [AdminController::class, 'product']);
         Route::post('/products/b2/presign-upload', [AdminController::class, 'presignProductDownload']);
         Route::post('/products', [AdminController::class, 'storeProduct']);
         Route::put('/products/{id}', [AdminController::class, 'updateProduct']);
