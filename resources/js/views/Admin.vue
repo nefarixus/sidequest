@@ -168,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, apiPutForm, invalidateGetCache } from '../utils/api'
 import { imgSrc } from '../utils/images'
@@ -264,7 +264,15 @@ const imgFile = ref<File|null>(null); const previewUrl = ref(''); const submitti
 const productFilter = ref({ search:'', status:'', sort:'id_desc' })
 const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(p||0)
 
-const onFileChange = (e:Event) => { const i=e.target as HTMLInputElement; imgFile.value=i.files?.[0]??null; previewUrl.value=imgFile.value?URL.createObjectURL(imgFile.value):'' }
+const onFileChange = (e:Event) => { 
+  const i = e.target as HTMLInputElement
+  // Очищаем старый blob URL перед созданием нового
+  if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value)
+  }
+  imgFile.value = i.files?.[0] ?? null
+  previewUrl.value = imgFile.value ? URL.createObjectURL(imgFile.value) : ''
+}
 const onImgError = (e:Event) => { (e.target as HTMLImageElement).style.display='none' }
 
 const openUpdateProduct = async (p: any) => {
@@ -570,6 +578,18 @@ onMounted(()=>{
   else if(tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels(); }
   else if(tab === 'reviews') { loadReviews(); }
   else if(tab === 'news') { loadNews(); }
+})
+
+onUnmounted(() => {
+  // Очищаем blob URL при размонтировании
+  if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+  if (newsPreviewUrl.value) {
+    URL.revokeObjectURL(newsPreviewUrl.value)
+    newsPreviewUrl.value = ''
+  }
 })
 </script>
 
