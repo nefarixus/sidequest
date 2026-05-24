@@ -15,14 +15,18 @@
         <div class="adm-form">
           <h2>{{ updateProductId ? 'Обновление товара #' + updateProductId : 'Новый товар' }}</h2>
           <form @submit.prevent="submitProduct">
-            <label>Название</label><input v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
+            <!-- Поля только для нового товара -->
+            <template v-if="!updateProductId">
+              <label>Название</label><input v-model="form.name" type="text" maxlength="255" required placeholder="Название игры">
+              <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
+              <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
+              <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
+              <label>Обложка (изображение)</label><input type="file" accept="image/*" @change="onFileChange" required>
+              <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
+            </template>
+            
+            <!-- Общие поля для нового и обновляемого товара -->
             <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
-            <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
-            <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
-            <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
-            <label>Обложка (изображение)</label><input type="file" accept="image/*" @change="onFileChange" :required="!updateProductId">
-            <div v-if="previewUrl" class="adm-preview"><img :src="previewUrl" alt=""></div>
-            <div v-if="currentProductImg" class="adm-preview"><p style="font-size:12px;color:#9ca3af;margin-bottom:4px">Текущая обложка:</p><img :src="currentProductImg" alt=""></div>
             <label>Установщик (exe, zip, rar, 7z)</label>
             <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer">
               {{ downloadFileKey ? 'Установщик загружен' : 'Загрузить установщик' }}
@@ -336,13 +340,20 @@ const submitProduct = async () => {
   submitting.value = true
   try {
     const fd = new FormData()
-    fd.append('name', form.value.name); fd.append('description', form.value.description); fd.append('price', String(form.value.price))
-    if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
-    // Всегда отправляем теги (даже пустой массив)
-    if (form.value.tag_ids.length > 0) {
-      form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
+    // Для нового товара — все поля, для обновления — только описание и архив
+    if (!updateProductId.value) {
+      fd.append('name', form.value.name)
+      fd.append('price', String(form.value.price))
+      if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
+      // Теги только для нового товара
+      if (form.value.tag_ids.length > 0) {
+        form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
+      }
+      // Обложка обязательна только для нового товара
+      if (imgFile.value) fd.append('img_file', imgFile.value!)
     } else {
-      fd.append('tag_ids[]', '') // Пустое значение, чтобы Laravel получил массив
+      // При обновлении — только описание
+      fd.append('description', form.value.description)
     }
     
     // Only upload new files if provided
