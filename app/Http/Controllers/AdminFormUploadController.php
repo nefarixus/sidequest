@@ -63,59 +63,39 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     margin: 16px 0;
     color: #818cf8;
     font-size: 12px;
+    text-align: left;
 }
-.file-drop-area {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 20px;
-    border: 2px dashed rgba(148, 163, 184, 0.4);
-    border-radius: 14px;
-    background: rgba(15, 23, 42, 0.5);
-    cursor: pointer;
-    transition: all 0.3s ease;
+.upload-form { margin-top: 20px; }
+.file-input-wrapper {
     margin-bottom: 20px;
+    text-align: left;
 }
-.file-drop-area:hover, .file-drop-area.drag-over {
-    border-color: #4ade80;
-    background: rgba(74, 222, 128, 0.05);
+.file-input-wrapper label {
+    display: block;
+    color: #9ca3af;
+    font-size: 13px;
+    margin-bottom: 8px;
 }
-.file-drop-area.has-file {
-    border-style: solid;
-    border-color: #4ade80;
-    background: rgba(74, 222, 128, 0.1);
-}
-.file-input {
-    position: absolute;
-    left: 0; top: 0;
-    width: 100%; height: 100%;
-    opacity: 0;
+.file-input-wrapper input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    color: #e5e7eb;
+    font-size: 14px;
     cursor: pointer;
 }
-.drop-icon {
-    width: 48px; height: 48px;
-    color: #64748b;
-    margin-bottom: 12px;
-    transition: color 0.3s;
-}
-.file-drop-area:hover .drop-icon, .file-drop-area.drag-over .drop-icon { color: #4ade80; }
-.drop-text { color: #cbd5e1; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
-.drop-subtext { color: #64748b; font-size: 12px; }
-.file-name {
-    display: none;
-    background: rgba(74, 222, 128, 0.15);
-    border: 1px solid rgba(74, 222, 128, 0.3);
+.file-input-wrapper input[type="file"]::-webkit-file-upload-button {
+    background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+    border: none;
+    padding: 10px 20px;
     border-radius: 8px;
-    padding: 10px 14px;
-    color: #4ade80;
-    font-size: 13px;
-    margin-bottom: 16px;
-    word-break: break-all;
+    color: #0f172a;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 12px;
 }
-.file-name.show { display: block; animation: fadeIn 0.3s ease; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 .upload-btn {
     width: 100%;
     padding: 14px 24px;
@@ -132,38 +112,6 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(74, 222, 128, 0.4);
 }
-.upload-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-.loading {
-    display: none;
-    color: #fbbf24;
-    font-size: 13px;
-    margin-top: 16px;
-    padding: 12px;
-    background: rgba(251, 191, 36, 0.1);
-    border-radius: 8px;
-    border: 1px solid rgba(251, 191, 36, 0.2);
-}
-.loading.active { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.spinner {
-    width: 18px; height: 18px;
-    border: 2px solid rgba(251, 191, 36, 0.3);
-    border-top-color: #fbbf24;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.error-msg {
-    display: none;
-    color: #f87171;
-    font-size: 13px;
-    margin-top: 16px;
-    padding: 12px;
-    background: rgba(248, 113, 113, 0.1);
-    border-radius: 8px;
-    border: 1px solid rgba(248, 113, 113, 0.2);
-}
-.error-msg.show { display: block; animation: shake 0.4s ease; }
-@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 </style>
 </head>
 <body>
@@ -179,80 +127,14 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
         <strong>Форматы:</strong> .exe, .zip, .rar, .7z<br>
         <strong>Макс. размер:</strong> 500 МБ
     </div>
-    <div class="file-drop-area" id="dropArea">
-        <input type="file" name="file" id="fileInput" class="file-input" accept=".exe,.zip,.rar,.7z" required>
-        <svg class="drop-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-        <div class="drop-text">Нажми для выбора файла</div>
-        <div class="drop-subtext">или перетащи сюда</div>
-    </div>
-    
-    <div class="file-name" id="fileName"></div>
-    
-    <form method="POST" action="" enctype="multipart/form-data" id="uploadForm">
-        <button type="submit" class="upload-btn" id="uploadBtn" disabled>Загрузить файл</button>
+    <form method="POST" action="" enctype="multipart/form-data" class="upload-form">
+        <div class="file-input-wrapper">
+            <label for="file">Выберите файл:</label>
+            <input type="file" name="file" id="file" accept=".exe,.zip,.rar,.7z" required>
+        </div>
+        <button type="submit" class="upload-btn">Загрузить файл</button>
     </form>
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-        <span>Файл загружается... Пожалуйста, подождите</span>
-    </div>
-    <div class="error-msg" id="errorMsg"></div>
 </div>
-<script>
-(function() {
-    const dropArea = document.getElementById('dropArea');
-    const fileInput = document.getElementById('fileInput');
-    const fileName = document.getElementById('fileName');
-    const uploadBtn = document.getElementById('uploadBtn');
-    const loading = document.getElementById('loading');
-    const errorMsg = document.getElementById('errorMsg');
-    const uploadForm = document.getElementById('uploadForm');
-
-    console.log('[Upload] Init', { fileInput, uploadBtn });
-
-    // Handle file selection
-    fileInput.addEventListener('change', function(e) {
-        console.log('[Upload] Change event', e.target.files);
-        if (this.files && this.files.length > 0) {
-            const file = this.files[0];
-            fileName.textContent = 'Выбран: ' + file.name;
-            fileName.classList.add('show');
-            dropArea.classList.add('has-file');
-            uploadBtn.disabled = false;
-            errorMsg.classList.remove('show');
-            console.log('[Upload] File selected:', file.name);
-        } else {
-            console.log('[Upload] No file');
-        }
-    });
-
-    // Handle form submit
-    uploadForm.addEventListener('submit', function(e) {
-        console.log('[Upload] Submit', { files: fileInput.files });
-        if (!fileInput.files || fileInput.files.length === 0) {
-            e.preventDefault();
-            errorMsg.textContent = 'Пожалуйста, выберите файл';
-            errorMsg.classList.add('show');
-            console.log('[Upload] Blocked - no file');
-            return false;
-        }
-        
-        console.log('[Upload] Proceeding with upload');
-        loading.classList.add('active');
-        uploadBtn.disabled = true;
-        dropArea.style.pointerEvents = 'none';
-        // Форма отправится нормально без preventDefault
-    });
-
-    // Close on escape
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            window.close();
-        }
-    });
-})();
-</script>
 </body>
 </html>
 HTMLEOF;
@@ -262,14 +144,8 @@ HTMLEOF;
 
     public function uploadForm(Request $request)
     {
-        // Отладка
-        \Log::info('[FormUpload] POST received', [
-            'hasFile' => $request->hasFile('file'),
-            'files' => $request->allFiles()
-        ]);
-        
         if (!$request->hasFile('file')) {
-            $this->showError('Файл не выбран. Проверь что выбрал файл и нажал кнопку загрузки.');
+            $this->showError('Файл не выбран');
             return;
         }
 
