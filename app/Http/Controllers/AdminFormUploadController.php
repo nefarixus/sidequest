@@ -211,10 +211,13 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
                 if (window.opener) {
                     window.opener.postMessage({ progress: percent }, '*');
                 }
+                console.log('[Upload] Progress:', percent + '%');
             }
         });
 
         xhr.addEventListener('load', function() {
+            console.log('[Upload] Load - Status:', xhr.status);
+            console.log('[Upload] Response:', xhr.responseText.substring(0, 200));
             if (xhr.status === 200) {
                 // Отправляем финальный прогресс
                 if (window.opener) {
@@ -222,16 +225,31 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
                 }
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    setTimeout(function() {
-                        window.close();
-                    }, 1500);
+                    console.log('[Upload] Parsed response:', response);
+                    if (response.success && response.key) {
+                        // Отправляем данные об успехе
+                        if (window.opener) {
+                            window.opener.postMessage({
+                                key: response.key,
+                                name: response.name
+                            }, '*');
+                        }
+                        setTimeout(function() {
+                            window.close();
+                        }, 1500);
+                    } else {
+                        progressPercent.textContent = 'Ошибка сервера!';
+                        progressFill.style.background = '#ef4444';
+                        uploadBtn.disabled = false;
+                    }
                 } catch (e) {
-                    setTimeout(function() {
-                        window.close();
-                    }, 1500);
+                    progressPercent.textContent = 'Ошибка парсинга ответа!';
+                    progressFill.style.background = '#ef4444';
+                    uploadBtn.disabled = false;
+                    console.error('[Upload] Parse error:', e, 'Response:', xhr.responseText);
                 }
             } else {
-                progressPercent.textContent = 'Ошибка!';
+                progressPercent.textContent = 'Ошибка ' + xhr.status + '!';
                 progressFill.style.background = '#ef4444';
                 uploadBtn.disabled = false;
             }
@@ -241,9 +259,11 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
             progressPercent.textContent = 'Ошибка сети!';
             progressFill.style.background = '#ef4444';
             uploadBtn.disabled = false;
+            console.error('[Upload] Network error');
         });
 
         xhr.open('POST', '');
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
         xhr.send(formData);
     });
 })();
@@ -288,7 +308,9 @@ HTMLEOF;
         Log::info('[FormUpload] Success: key=' . $key . ' name=' . $originalName);
 
         // Если AJAX запрос - возвращаем JSON
-        if ($request->ajax() || $request->wantsJson()) {
+        $isAjax = $request->hasHeader('X-Requested-With') || $request->wantsJson();
+        
+        if ($isAjax) {
             return response()->json([
                 'success' => true,
                 'key' => $key,
