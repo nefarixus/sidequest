@@ -112,6 +112,44 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(74, 222, 128, 0.4);
 }
+.upload-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+.progress-container {
+    display: none;
+    margin-top: 20px;
+}
+.progress-container.active {
+    display: block;
+}
+.progress-label {
+    color: #9ca3af;
+    font-size: 13px;
+    margin-bottom: 8px;
+    text-align: left;
+}
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(0, 0, 0, 0.28);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    width: 0%;
+}
+.progress-percent {
+    color: #4ade80;
+    font-size: 12px;
+    text-align: right;
+    margin-top: 6px;
+}
 </style>
 </head>
 <body>
@@ -127,17 +165,81 @@ h2 { color: #f9fafb; font-size: 22px; font-weight: 600; margin: 0 0 12px; }
         <strong>Форматы:</strong> .exe, .zip, .rar, .7z<br>
         <strong>Макс. размер:</strong> 500 МБ
     </div>
-    <form method="POST" action="" enctype="multipart/form-data" class="upload-form">
+    <form id="uploadForm" method="POST" action="" enctype="multipart/form-data" class="upload-form">
         <div class="file-input-wrapper">
             <label for="file">Выберите файл:</label>
             <input type="file" name="file" id="file" accept=".exe,.zip,.rar,.7z" required>
         </div>
-        <button type="submit" class="upload-btn">Загрузить файл</button>
+        <button type="submit" class="upload-btn" id="uploadBtn">Загрузить файл</button>
     </form>
+    <div class="progress-container" id="progressContainer">
+        <div class="progress-label">Загрузка...</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-percent" id="progressPercent">0%</div>
+    </div>
 </div>
-</body>
-</html>
-HTMLEOF;
+<script>
+(function() {
+    const form = document.getElementById('uploadForm');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressFill = document.getElementById('progressFill');
+    const progressPercent = document.getElementById('progressPercent');
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const fileInput = document.getElementById('file');
+        if (!fileInput.files || fileInput.files.length === 0) {
+            return;
+        }
+
+        const formData = new FormData(form);
+        uploadBtn.disabled = true;
+        progressContainer.classList.add('active');
+
+        const xhr = new XMLHttpRequest();
+
+        xhr.upload.addEventListener('progress', function(e) {
+            if (e.lengthComputable) {
+                const percent = Math.round((e.loaded / e.total) * 100);
+                progressFill.style.width = percent + '%';
+                progressPercent.textContent = percent + '%';
+            }
+        });
+
+        xhr.addEventListener('load', function() {
+            if (xhr.status === 200) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    setTimeout(function() {
+                        window.close();
+                    }, 1500);
+                } catch (e) {
+                    setTimeout(function() {
+                        window.close();
+                    }, 1500);
+                }
+            } else {
+                progressPercent.textContent = 'Ошибка!';
+                progressFill.style.background = '#ef4444';
+                uploadBtn.disabled = false;
+            }
+        });
+
+        xhr.addEventListener('error', function() {
+            progressPercent.textContent = 'Ошибка сети!';
+            progressFill.style.background = '#ef4444';
+            uploadBtn.disabled = false;
+        });
+
+        xhr.open('POST', '');
+        xhr.send(formData);
+    });
+})();
+</script>
         echo $html;
         exit;
     }
@@ -175,6 +277,15 @@ HTMLEOF;
         $file->move($dir, $diskName);
 
         Log::info('[FormUpload] Success: key=' . $key . ' name=' . $originalName);
+
+        // Если AJAX запрос - возвращаем JSON
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'key' => $key,
+                'name' => $originalName
+            ]);
+        }
 
         $json = json_encode(['key' => $key, 'name' => $originalName]);
 
