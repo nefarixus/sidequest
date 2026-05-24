@@ -31,6 +31,9 @@
             <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey || isUploadingFile" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer;opacity:isUploadingFile ? .6 : 1">
               {{ isUploadingFile ? 'Загрузка...' : (downloadFileKey ? 'Установщик загружен' : 'Загрузить установщик') }}
             </button>
+            <button v-if="isUploadingFile" type="button" @click="isUploadingFile = false" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25);border-radius:999px;font-weight:600;cursor:pointer;margin-left:8px">
+              Отменить
+            </button>
             <div v-if="isUploadingFile" style="margin-top:8px;display:flex;align-items:center;gap:8px;color:#9ca3af;font-size:13px">
               <svg class="adm-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity=".3"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
               Загрузка файла на сервер...
@@ -217,12 +220,19 @@ const uploadPopup = ref<Window | null>(null)
 const isUploadingFile = ref(false)
 
 const openUploadPopup = () => {
+  isUploadingFile.value = true
   uploadPopup.value = window.open(
     'http://rxeltyi.beget.tech/api/admin/form-upload',
     'uploadPopup',
     'width=500,height=500,top=100,left=100'
   )
-  isUploadingFile.value = true
+  
+  // Сбросить статус загрузки через 30 секунд, если popup закрыт без результата
+  setTimeout(() => {
+    if (uploadPopup.value && uploadPopup.value.closed) {
+      isUploadingFile.value = false
+    }
+  }, 30000)
 }
 
 const onUploadMessage = (event: MessageEvent) => {
@@ -237,6 +247,9 @@ const onUploadMessage = (event: MessageEvent) => {
     }
   } else if (event.data && event.data.error) {
     toast.error('Ошибка загрузки: ' + event.data.error)
+    if (uploadPopup.value && !uploadPopup.value.closed) {
+      uploadPopup.value.close()
+    }
   }
 }
 
