@@ -206,10 +206,11 @@ import {
   hasClaimableQuests as questsHaveClaimable,
   hasClaimableAchievements as achievementsHaveClaimable,
 } from '../stores/gamification';
-import { apiGet } from '../utils/api';
+import { apiGet, invalidateGetCache } from '../utils/api';
 import { apiUrl } from '../utils/apiBase';
 import { getBearerToken } from '../utils/authToken';
 import { imgSrc } from '../utils/images';
+import { eventBus, Events, setupPolling, teardownPolling } from '../utils/realtime';
 
 const { favorites, loadingFavorites, load: loadFavorites, reset: resetFavorites } = useFavorites();
 const router = useRouter();
@@ -406,6 +407,9 @@ const stopSessionPing = () => {
   }
 };
 
+// ---- Подписки на события реального времени ----
+const unsubscribeEvents: (() => void)[] = [];
+
 onMounted(() => {
   // Сессия уже из localStorage — не блокируем UI и не шлём пачку запросов сразу
   if (getBearerToken()) {
@@ -414,13 +418,53 @@ onMounted(() => {
     setTimeout(() => checkAuth(), 1500);
   }
   setTimeout(() => refreshNewsBadge(), 2500);
+  
+  // Подписываемся на события реального времени
+  unsubscribeEvents.push(
+    eventBus.on(Events.FORCE_REFRESH, () => {
+      // При возвращении на вкладку или при force refresh обновляем всё
+      invalidateGetCache();
+      if (isLoggedIn.value) {
+        loadFavorites();
+      }
+      refreshNewsBadge();
+    }),
+    
+    eventBus.on(Events.DATA_CHANGED, () => {
+      // Любые данные изменились — обновляем кэш
+      invalidateGetCache();
+    }),
+    
+    eventBus.on(Events.REVIEW_CHANGED, () => {
+      // Отзывы изменились
+      invalidateGetCache();
+    }),
+    
+    eventBus.on(Events.LIBRARY_CHANGED, () => {
+      // Библиотека изменилась — обновляем
+      invalidateGetCache();
+      loadFavorites();
+    }),
+    
+    eventBus.on(Events.FAVORITES_CHANGED, () => {
+      // Избранное изменилось
+      invalidateGetCache();
+    }),
+  );
+  
+  // Поллинг новостей и уведомлений каждые 30 секунд
+  setupPolling('news-badge', () => refreshNewsBadge(), 30000);
 });
 
 onUnmounted(() => {
   clearLoggedInTimers();
   stopPing();
   stopSessionPing();
+  // Отписываемся от всех событий
+  unsubscribeEvents.forEach(fn => fn());
+  teardownPolling('news-badge');
 });
+
 </script>
 
 <style scoped>
