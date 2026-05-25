@@ -90,7 +90,7 @@
       <h2 class="reviews-title">Отзывы</h2>
 
       <!-- Форма написания отзыва -->
-      <div v-if="isLoggedIn && isInLibrary && !editingReview" class="review-form-wrap">
+      <div v-if="isLoggedIn && isInLibrary && !editingReview && !hasMyReview" class="review-form-wrap">
         <h3>Оставить отзыв</h3>
         <p v-if="reviewSuccess" class="review-msg review-msg--ok">{{ reviewSuccess }}</p>
         <p v-if="reviewError" class="review-msg review-msg--err">{{ reviewError }}</p>
@@ -169,9 +169,9 @@
           <p class="review-card__body">{{ r.body }}</p>
           <div style="display:flex;gap:6px;margin-top:10px">
             <button
-              v-if="r.can_edit"
+              v-if="hasMyReview"
               class="review-card__edit"
-              @click="startEditReview(r)"
+              @click="startEditReview(reviews.find(r => r.id === myReviewId))"
             >Редактировать</button>
             <button
               v-if="canDeleteReview(r)"
@@ -237,6 +237,7 @@ const reviewSuccess = ref('');
 const reviewError = ref('');
 const submittingReview = ref(false);
 const editingReview = ref(false);
+const myReviewId = ref<number | null>(null); // ID своего отзыва
 let reviewsPollingInterval: number | null = null;
 
 const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
@@ -318,9 +319,21 @@ const fetchReviews = async () => {
   loadingReviews.value = true;
   try {
     const res = await apiGet(`/api/products/${productId.value}/reviews`);
-    if (res.ok) reviews.value = await res.json();
-  } catch {}
-  finally { loadingReviews.value = false; }
+    if (res.ok) {
+      const data = await res.json();
+      reviews.value = data;
+      // Найти свой отзыв
+      if (userId.value) {
+        const myRev = data.find((r: any) => r.user_id === userId.value);
+        myReviewId.value = myRev ? myRev.id : null;
+        console.log('[Reviews] Fetched', data.length, 'reviews, myReviewId:', myReviewId.value);
+      }
+    }
+  } catch (e) {
+    console.error('[Reviews] Error:', e);
+  } finally {
+    loadingReviews.value = false;
+  }
 };
 
 // const toggleFavorite = async () => {
@@ -360,6 +373,7 @@ const submitReview = async () => {
       toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
       editingReview.value = false;
+      myReviewId.value = null; // Сбросим и пересчитаем в fetchReviews
       // Обновляем библиотеку и отзывы сразу
       await fetchUserLibrary();
       await fetchReviews();
@@ -376,6 +390,8 @@ const submitReview = async () => {
 };
 
 const startEditReview = (r: any) => {
+  if (!r) { console.error('[Review] No review found'); return; }
+  console.log('[Review] Starting edit for review:', r);
   reviewForm.value = { rating: r.rating, body: r.body };
   editingReview.value = true;
   reviewSuccess.value = '';
@@ -400,6 +416,7 @@ const deleteReview = async (id: number) => {
 };
 
 const isInLibrary = computed(() => userLibrary.value.includes(productId.value));
+const hasMyReview = computed(() => myReviewId.value !== null);
 
 const pointsDisplay = computed(() => {
   if (!product.value) return '';
@@ -448,6 +465,7 @@ watch(() => route.params.id, () => {
 });
 
 onMounted(() => {
+  console.log('[ProductPage] Mounted, userId:', userId.value);
   // Prefetch API для ускорения загрузки
   if (isLoggedIn.value) {
     apiGet('/api/user/library');
@@ -456,6 +474,7 @@ onMounted(() => {
   
   // Автоматическое обновление отзывов каждые 10 секунд
   reviewsPollingInterval = setInterval(() => {
+    console.log('[Reviews] Polling...');
     fetchReviews();
   }, 10000) as unknown as number;
 });
