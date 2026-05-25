@@ -169,7 +169,7 @@
           <p class="review-card__body">{{ r.body }}</p>
           <div style="display:flex;gap:6px;margin-top:10px">
             <button
-              v-if="isLoggedIn && r.user_id === userId?.value"
+              v-if="isLoggedIn && r.user_id == userId"
               class="review-card__edit"
               @click="startEditReview(reviews.find(r => r.id === myReviewId))"
             >Редактировать</button>
