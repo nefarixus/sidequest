@@ -169,7 +169,7 @@
           <p class="review-card__body">{{ r.body }}</p>
           <div style="display:flex;gap:6px;margin-top:10px">
             <button
-              v-if="hasMyReview"
+              v-if="isLoggedIn && r.user_id === userId?.value"
               class="review-card__edit"
               @click="startEditReview(reviews.find(r => r.id === myReviewId))"
             >Редактировать</button>
@@ -360,7 +360,7 @@ const toggleFavorite = async () => {
   else if (result === 'removed') toast.info('Удалено из избранного');
 };
 
-const submitReview = async () => {
+    const submitReview = async () => {
   reviewSuccess.value = '';
   reviewError.value = '';
   if (!reviewForm.value.body.trim()) { reviewError.value = 'Напишите текст отзыва.'; return; }
@@ -376,8 +376,11 @@ const submitReview = async () => {
       toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
       editingReview.value = false;
-      myReviewId.value = null; // Сбросим и пересчитаем в fetchReviews
-      // Обновляем библиотеку и отзывы сразу
+      // Устанавливаем myReviewId сразу из ответа API, не дожидаясь fetchReviews
+      if (data.review?.id) {
+        myReviewId.value = data.review.id;
+      }
+      // Обновляем библиотеку и список отзывов
       await fetchUserLibrary();
       await fetchReviews();
     } else {
@@ -469,6 +472,18 @@ watch(() => route.params.id, () => {
   loadAll();
 });
 
+const retryFindMyReview = async () => {
+  // Если userId уже есть, но myReviewId не найден - попробуем перезапросить
+  if (userId.value && myReviewId.value === null && reviews.value.length > 0) {
+    console.log('[Reviews] Retrying to find my review for userId:', userId.value);
+    const myRev = reviews.value.find((r: any) => r.user_id === userId.value);
+    if (myRev) {
+      myReviewId.value = myRev.id;
+      console.log('[Reviews] Found my review on retry:', myReviewId.value);
+    }
+  }
+};
+
 onMounted(() => {
   console.log('[ProductPage] Mounted, userId:', userId.value);
   // Prefetch API для ускорения загрузки
@@ -482,6 +497,9 @@ onMounted(() => {
     console.log('[Reviews] Polling...');
     fetchReviews();
   }, 10000) as unknown as number;
+  
+  // Если userId появился с задержкой - найдём свой отзыв повторно
+  setTimeout(retryFindMyReview, 2000);
 });
 
 onUnmounted(() => {
