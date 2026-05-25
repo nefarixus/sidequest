@@ -321,12 +321,15 @@ const fetchReviews = async () => {
     const res = await apiGet(`/api/products/${productId.value}/reviews`);
     if (res.ok) {
       const data = await res.json();
+      console.log('[Reviews] Raw data:', data);
       reviews.value = data;
       // Найти свой отзыв
       if (userId.value) {
         const myRev = data.find((r: any) => r.user_id === userId.value);
         myReviewId.value = myRev ? myRev.id : null;
-        console.log('[Reviews] Fetched', data.length, 'reviews, myReviewId:', myReviewId.value);
+        console.log('[Reviews] userId:', userId.value, 'myReviewId:', myReviewId.value, 'hasMyReview:', myReviewId.value !== null);
+      } else {
+        console.log('[Reviews] userId is null, cannot check my review');
       }
     }
   } catch (e) {
@@ -451,10 +454,12 @@ const loadAll = () => {
 
 watch(isLoggedIn, () => {
   fetchUserLibrary();
+  fetchReviews(); // Обновляем отзывы когда пользователь входит/выходит
 });
 
-watch(isInLibrary, (newVal) => {
-  if (newVal) {
+watch(userId, (newUserId) => {
+  if (newUserId) {
+    console.log('[ProductPage] userId changed to:', newUserId, 'fetching reviews');
     fetchReviews();
   }
 });
