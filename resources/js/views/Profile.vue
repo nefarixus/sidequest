@@ -12,7 +12,7 @@
 
     <div v-else class="profile-container">
     <!-- Шапка профиля -->
-    <div class="profile-header" :class="equippedFrame?.accessory?.slug || ''">
+    <div class="profile-header" :class="equippedFrame?.accessory?.slug || ''" style="position:relative">
       <div class="profile-avatar-wrapper">
         <template v-if="user.avatar_url">
           <img :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
@@ -23,12 +23,11 @@
         <template v-else>
           <div class="profile-avatar">{{ userInitial }}</div>
         </template>
-        <label class="profile-avatar-upload" title="Сменить аватар">
-          <input type="file" accept="image/*" @change="onAvatarChange" hidden>
-          &#9998;
+        <label for="avatarInput" class="profile-avatar-upload" title="Сменить аватар">
+          <input id="avatarInput" type="file" accept="image/*" @change="onAvatarChange" hidden>
         </label>
       </div>
-      <div class="profile-avatar-upload-standalone">&#9998;</div>
+      <label for="avatarInput" class="profile-avatar-upload-standalone">&#9998;</label>
       <div class="profile-info">
         <div class="profile-name-row">
           <h1>{{ user.login }}</h1>
