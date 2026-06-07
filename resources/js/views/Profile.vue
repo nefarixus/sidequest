@@ -89,15 +89,28 @@
       <RouterLink to="/profile/accessories" class="accessories-link">Управлять</RouterLink>
     </div>
 
-    <div v-if="equipped.length === 0" class="empty">
-      У вас пока нет экипированных аксессуаров. 
+    <div v-if="owned.length === 0" class="empty">
+      У вас пока нет аксессуаров. 
       <RouterLink to="/accessories" class="nav-text">Купите</RouterLink> в магазине!
     </div>
 
-    <div v-else class="equipped-accessories">
-      <div v-for="item in equipped" :key="item.slot" class="equipped-item">
-        <span class="equipped-slot">{{ getSlotLabel(item.slot) }}:</span>
-        <span class="equipped-name">{{ item.accessory?.name }}</span>
+    <div v-else class="owned-accessories">
+      <div v-for="acc in owned" :key="acc.id" class="owned-item">
+        <div class="owned-image">
+          <img :src="getAccessoryImage(acc)" :alt="acc.name" />
+        </div>
+        <div class="owned-info">
+          <h4>{{ acc.name }}</h4>
+          <span class="owned-type">{{ getSlotLabel(acc.type) }}</span>
+          <button
+            v-if="!isEquipped(acc)"
+            @click="equipAccessory(acc)"
+            class="equip-btn"
+          >
+            Активировать
+          </button>
+          <span v-else class="equipped-badge">Активировано</span>
+        </div>
       </div>
     </div>
 
@@ -146,6 +159,7 @@ const library = ref<any[]>([]);
 const orders = ref<any[]>([]);
 const accessories = ref<any[]>([]);
 const equipped = ref<any[]>([]);
+const owned = ref<any[]>([]);
 const loading = ref(true);
 const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0, points_balance: 0, experience: 0, level: 1 });
 const editForm = ref({ login: '', bio: '' });
@@ -173,6 +187,20 @@ const getSlotLabel = (slot: string) => {
     'effect': 'Эффект',
   };
   return labels[slot] || slot;
+};
+
+const getAccessoryImage = (acc: any) => {
+  const colors: Record<string, string> = {
+    'frame': '4f46e5',
+    'title': '7c3aed',
+    'avatar_overlay': '059669',
+    'icon': 'd97706',
+    'effect': 'ec4899',
+  };
+  const color = colors[acc.type] || '6b7280';
+  const name = acc.name || 'ACC';
+  const text = name.length >= 2 ? name.slice(0, 2).toUpperCase() : name.toUpperCase();
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Crect width='300' height='300' fill='%231e1e1e'/%3E%3Crect width='300' height='300' fill='%23${color}' opacity='0.2'/%3E%3Ctext x='50%25' y='48%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='72' font-weight='bold' fill='%23${color}'%3E${text}%3C/text%3E%3Ctext x='50%25' y='62%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='14' fill='%239ca3af'%3E${name}%3C/text%3E%3C/svg%3E`;
 };
 
 const saveProfile = async () => {
@@ -338,6 +366,64 @@ const loadData = async () => {
     apiGet('/api/user/orders').then(r => r.ok && r.json().then((d: any) => orders.value = d)).catch(() => {}),
     apiGet('/api/accessories/profile').then(r => r.ok && r.json().then((d: any) => {
       equipped.value = d.equipped || [];
+      owned.value = d.owned || [];
+    })).catch(() => {}),
+  ]);
+const isEquipped = (acc: any) => {
+  return equipped.value.some((e: any) => e.accessory?.id === acc.id);
+};
+
+const equipAccessory = async (acc: any) => {
+  try {
+    const res = await apiPost(`/api/accessories/${acc.id}/equip`, {});
+    const data = await res.json();
+    
+    if (res.ok) {
+      toast.success(data.message || 'Аксессуар активирован');
+      // Перезагрузить данные
+      const profileRes = await apiGet('/api/accessories/profile');
+      if (profileRes.ok) {
+        const profileData = await profileRes.json();
+        equipped.value = profileData.equipped || [];
+        owned.value = profileData.owned || [];
+      }
+    } else {
+      toast.error(data.message || 'Ошибка активации');
+    }
+  } catch (error: any) {
+    toast.error('Ошибка активации');
+  }
+};
+
+watch(isLoggedIn, (val: boolean) => {
+  if (val) { loadData(); }
+  else { library.value = []; orders.value = []; owned.value = []; equipped.value = []; }
+});
+
+const loadData = async () => {
+  if (!isLoggedIn.value) {
+    loading.value = false;
+    return;
+  }
+  
+  // Сначала показываем профиль (один запрос)
+  try {
+    const res = await apiGet('/api/user');
+    if (res.ok) {
+      user.value = await res.json();
+      editForm.value.login = user.value.login || '';
+      editForm.value.bio = user.value.bio || '';
+    }
+  } catch {}
+  loading.value = false;
+  
+  // Потом фоново подгружаем остальное (не блокируя интерфейс)
+  Promise.all([
+    apiGet('/api/user/library').then(r => r.ok && r.json().then((d: any) => library.value = d)).catch(() => {}),
+    apiGet('/api/user/orders').then(r => r.ok && r.json().then((d: any) => orders.value = d)).catch(() => {}),
+    apiGet('/api/accessories/profile').then(r => r.ok && r.json().then((d: any) => {
+      equipped.value = d.equipped || [];
+      owned.value = d.owned || [];
     })).catch(() => {}),
   ]);
 };
@@ -574,10 +660,102 @@ onMounted(() => loadData());
   background: rgba(124, 58, 237, 0.25);
   border-color: rgba(124, 58, 237, 0.6);
 }
-.equipped-accessories {
+.equipped-accessories,
+.owned-accessories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.equipped-item,
+.owned-item {
+  background: rgba(20,20,20,0.72);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.equipped-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.owned-item {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+}
+
+.owned-image {
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #2a2a2a, #1e1e1e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.owned-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.owned-info {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.owned-info h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.owned-type {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.equipped-slot {
+  font-weight: 600;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.equipped-name {
+  color: #d1d5db;
+  font-size: 14px;
+}
+
+.equip-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.equip-btn:hover {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.equipped-badge {
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: rgba(5, 150, 105, 0.2);
+  color: #34d399;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(5, 150, 105, 0.4);
 }
 .equipped-item {
   background: rgba(20,20,20,0.72);
