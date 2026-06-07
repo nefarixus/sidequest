@@ -68,9 +68,44 @@
         </div>
         
         <div class="form-group">
-          <label>URL изображения</label>
-          <input v-model="form.image_url" type="text" placeholder="https://..." />
+          <label>Порядок отображения</label>
+          <input v-model.number="form.sort_order" type="number" min="0" />
         </div>
+      </div>
+
+      <!-- Медиа-аплоадер -->
+      <div class="form-group media-uploader-group">
+        <label>Медиа файл (картинка/анимация)</label>
+        
+        <div class="media-uploader" :class="{ 'has-file': mediaFile }">
+          <input
+            ref="mediaInput"
+            type="file"
+            accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif,.mp4,.webm"
+            @change="onMediaSelect"
+            hidden
+          />
+          
+          <div v-if="mediaPreview" class="media-preview">
+            <img v-if="mediaType === 'image'" :src="mediaPreview" alt="Preview" />
+            <video v-else-if="mediaType === 'video'" :src="mediaPreview" controls muted loop class="video-preview"></video>
+            <div v-else class="no-preview">Нет предпросмотра</div>
+            
+            <button type="button" @click.stop="removeMedia" class="remove-media-btn" title="Удалить файл">
+              &#10005;
+            </button>
+          </div>
+          
+          <div v-else class="media-upload-placeholder" @click="$refs.mediaInput.click()">
+            <div class="upload-icon">&#8681;</div>
+            <div class="upload-text">
+              <span class="upload-title">Нажмите или перетащите файл</span>
+              <span class="upload-desc">PNG, JPG, GIF (до 5 МБ) или MP4, WebM (до 10 МБ)</span>
+            </div>
+          </div>
+        </div>
+        
+        <p v-if="mediaError" class="media-error">{{ mediaError }}</p>
       </div>
 
       <div class="form-row">
@@ -127,6 +162,13 @@ const message = ref('');
 const ok = ref(false);
 const editingId = ref<number | null>(null);
 
+const saveBtn = ref<HTMLButtonElement | null>(null);
+const mediaInput = ref<HTMLInputElement | null>(null);
+const mediaFile = ref<File | null>(null);
+const mediaPreview = ref<string | null>(null);
+const mediaType = ref<'image' | 'video' | null>(null);
+const mediaError = ref<string | null>(null);
+
 const form = reactive({
   name: '',
   type: 'frame',
@@ -180,6 +222,48 @@ const onTypeChange = () => {
   form.sort_order = 0;
 };
 
+const onMediaSelect = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  
+  if (!file) return;
+  
+  // Проверка размера
+  const maxSizeImage = 5 * 1024 * 1024; // 5 МБ
+  const maxSizeVideo = 10 * 1024 * 1024; // 10 МБ
+  const isVideo = file.type.startsWith('video/');
+  const maxSize = isVideo ? maxSizeVideo : maxSizeImage;
+  
+  if (file.size > maxSize) {
+    mediaError.value = isVideo 
+      ? `Видео должно быть не больше 10 МБ (сейчас ${(file.size / 1024 / 1024).toFixed(2)} МБ)`
+      : `Изображение должно быть не больше 5 МБ (сейчас ${(file.size / 1024 / 1024).toFixed(2)} МБ)`;
+    input.value = '';
+    return;
+  }
+  
+  mediaError.value = null;
+  mediaFile.value = file;
+  
+  // Создаем предпросмотр
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    mediaPreview.value = e.target?.result as string;
+    mediaType.value = isVideo ? 'video' : 'image';
+  };
+  reader.readAsDataURL(file);
+};
+
+const removeMedia = () => {
+  mediaFile.value = null;
+  mediaPreview.value = null;
+  mediaType.value = null;
+  mediaError.value = null;
+  if (mediaInput.value) {
+    mediaInput.value.value = '';
+  }
+};
+
 const editAccessory = (acc: any) => {
   editingId.value = acc.id;
   form.name = acc.name;
@@ -209,18 +293,45 @@ const resetForm = () => {
   form.is_featured = false;
   form.is_active = true;
   form.sort_order = 0;
+  removeMedia();
 };
 
 const submitForm = async () => {
   saving.value = true;
   message.value = '';
+  mediaError.value = null;
+  
   try {
     const url = editingId.value 
       ? `/api/admin/accessories/${editingId.value}`
       : '/api/admin/accessories';
     const method = editingId.value ? 'PUT' : 'POST';
     
-    const res = await (editingId.value ? apiPut : apiPost)(url, form);
+    // Если есть медиафайл, отправляем как FormData
+    let res;
+    if (mediaFile.value) {
+      const formData = new FormData();
+      formData.append('name', form.name);
+      formData.append('type', form.type);
+      formData.append('description', form.description);
+      formData.append('price', String(form.price));
+      formData.append('is_rare', String(form.is_rare));
+      formData.append('is_featured', String(form.is_featured));
+      formData.append('is_active', String(form.is_active));
+      formData.append('sort_order', String(form.sort_order));
+      formData.append('media', mediaFile.value);
+      
+      res = await fetch(url, {
+        method,
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+        },
+        body: formData
+      });
+    } else {
+      res = await (editingId.value ? apiPut : apiPost)(url, form);
+    }
+    
     const data = await res.json();
     
     if (res.ok) {
@@ -475,6 +586,119 @@ onMounted(loadAccessories);
 .form-group textarea:focus {
   outline: none;
   border-color: #7c3aed;
+}
+
+/* Медиа-аплоадер */
+.media-uploader-group {
+  margin-bottom: 16px;
+}
+
+.media-uploader {
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.media-uploader:hover {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.1);
+}
+
+.media-uploader.has-file {
+  border-color: #059669;
+  background: rgba(5, 150, 105, 0.1);
+}
+
+.media-upload-placeholder {
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.upload-icon {
+  font-size: 48px;
+  color: #7c3aed;
+  opacity: 0.6;
+}
+
+.upload-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: #d1d5db;
+  margin-bottom: 4px;
+}
+
+.upload-desc {
+  display: block;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.media-preview {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.media-preview img,
+.media-preview video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.video-preview {
+  width: 100%;
+  height: 100%;
+}
+
+.remove-media-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(220, 38, 38, 0.9);
+  color: #fff;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.remove-media-btn:hover {
+  background: rgba(220, 38, 38, 1);
+  transform: scale(1.1);
+}
+
+.no-preview {
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+.media-error {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: rgba(220, 38, 38, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(220, 38, 38, 0.4);
+  border-radius: 6px;
+  font-size: 12px;
 }
 
 .form-actions {
