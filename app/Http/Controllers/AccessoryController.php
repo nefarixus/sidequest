@@ -13,6 +13,9 @@ class AccessoryController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $startTime = microtime(true);
+        \Log::info('AccessoryController::index started');
+        
         $type = $request->input('type');
         $featured = $request->boolean('featured', false);
 
@@ -28,11 +31,36 @@ class AccessoryController extends Controller
 
         $accessories = $query->orderBy('sort_order')->limit(100)->get();
 
+        \Log::info('Accessories loaded', ['count' => $accessories->count(), 'time_ms' => (microtime(true) - $startTime) * 1000]);
+
         $userId = Auth::id();
 
-        $accessoriesWithOwnership = $accessories->map(function ($accessory) use ($userId) {
-            $isOwned = $userId ? $accessory->isOwnedBy($userId) : false;
-            $isEquipped = $userId ? $this->isEquipped($userId, $accessory) : false;
+        // Получаем ВСЕ owned accessories за 1 запрос через relationship
+        $ownedAccessoryIds = [];
+        $equippedMap = [];
+        
+        if ($userId) {
+            $ownedAccessoryIds = $user->accessories()->pluck('id')->toArray();
+            
+            \Log::info('Owned accessories loaded', ['count' => count($ownedAccessoryIds)]);
+            
+            // Получаем ВСЕ equipped accessories за 1 запрос
+            $equipped = \Illuminate\Support\Facades\DB::table('user_equipped_accessories')
+                ->where('user_id', $userId)
+                ->get(['accessory_id', 'slot'])
+                ->toArray();
+            
+            $equippedMap = [];
+            foreach ($equipped as $e) {
+                $equippedMap[$e->accessory_id] = $e->slot;
+            }
+            
+            \Log::info('Equipped accessories loaded', ['count' => count($equippedMap)]);
+        }
+
+        $accessoriesWithOwnership = $accessories->map(function ($accessory) use ($ownedAccessoryIds, $equippedMap) {
+            $isOwned = in_array($accessory->id, $ownedAccessoryIds);
+            $isEquipped = isset($equippedMap[$accessory->id]);
             
             return [
                 'id' => $accessory->id,
@@ -48,6 +76,9 @@ class AccessoryController extends Controller
                 'is_equipped' => $isEquipped,
             ];
         });
+
+        $totalTime = (microtime(true) - $startTime) * 1000;
+        \Log::info('AccessoryController::index completed', ['total_time_ms' => $totalTime]);
 
         return response()->json([
             'accessories' => $accessoriesWithOwnership,
