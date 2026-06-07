@@ -16,7 +16,7 @@
           <button :class="['tab', { active: activeCategory === 'all' }]" @click="activeCategory = 'all'">Все</button>
           <button :class="['tab', { active: activeCategory === 'frame' }]" @click="activeCategory = 'frame'">Рамки</button>
           <button :class="['tab', { active: activeCategory === 'title' }]" @click="activeCategory = 'title'">Звания</button>
-          <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Оверлеи</button>
+          <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Рамка аватара</button>
           <button :class="['tab', { active: activeCategory === 'icon' }]" @click="activeCategory = 'icon'">Иконки</button>
           <button :class="['tab', { active: activeCategory === 'effect' }]" @click="activeCategory = 'effect'">Эффекты</button>
         </div>

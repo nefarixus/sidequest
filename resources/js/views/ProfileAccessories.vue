@@ -83,7 +83,7 @@ const tabs = [
   { key: 'all', label: 'Все' },
   { key: 'frame', label: 'Рамки' },
   { key: 'title', label: 'Звания' },
-  { key: 'avatar_overlay', label: 'Оверлеи' },
+  { key: 'avatar_overlay', label: 'Рамка аватара' },
   { key: 'icon', label: 'Иконки' },
   { key: 'effect', label: 'Эффекты' },
 ];

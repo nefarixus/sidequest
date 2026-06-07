@@ -182,7 +182,7 @@ const getSlotLabel = (slot: string) => {
   const labels: Record<string, string> = {
     'frame': 'Рамка',
     'title': 'Звание',
-    'overlay': 'Оверлей',
+    'overlay': 'Рамка аватара',
     'icon': 'Иконка',
     'effect': 'Эффект',
   };
