@@ -10,19 +10,18 @@
     <div v-if="activeTab === 'list'" class="accessory-list">
       <div v-if="loading" class="loading">Загрузка...</div>
       <div v-else-if="accessories.length === 0" class="empty">Нет аксессуаров</div>
-      
-      <!-- Фильтр по категориям -->
-      <div class="category-tabs">
-        <button :class="['tab', { active: activeCategory === 'all' }]" @click="activeCategory = 'all'">Все</button>
-        <button :class="['tab', { active: activeCategory === 'frame' }]" @click="activeCategory = 'frame'">Рамки</button>
-        <button :class="['tab', { active: activeCategory === 'title' }]" @click="activeCategory = 'title'">Звания</button>
-        <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Оверлеи</button>
-        <button :class="['tab', { active: activeCategory === 'icon' }]" @click="activeCategory = 'icon'">Иконки</button>
-        <button :class="['tab', { active: activeCategory === 'effect' }]" @click="activeCategory = 'effect'">Эффекты</button>
-      </div>
-      
-      <div v-else class="accessories-grid">
-        <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
+      <template v-else>
+        <!-- Фильтр по категориям -->
+        <div class="category-tabs">
+          <button :class="['tab', { active: activeCategory === 'all' }]" @click="activeCategory = 'all'">Все</button>
+          <button :class="['tab', { active: activeCategory === 'frame' }]" @click="activeCategory = 'frame'">Рамки</button>
+          <button :class="['tab', { active: activeCategory === 'title' }]" @click="activeCategory = 'title'">Звания</button>
+          <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Оверлеи</button>
+          <button :class="['tab', { active: activeCategory === 'icon' }]" @click="activeCategory = 'icon'">Иконки</button>
+          <button :class="['tab', { active: activeCategory === 'effect' }]" @click="activeCategory = 'effect'">Эффекты</button>
+        </div>
+        <div class="accessories-grid">
+          <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
           <div class="accessory-image">
             <img :src="getAccessoryImage(acc)" :alt="acc.name" />
           </div>
