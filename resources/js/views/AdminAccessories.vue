@@ -10,8 +10,19 @@
     <div v-if="activeTab === 'list'" class="accessory-list">
       <div v-if="loading" class="loading">Загрузка...</div>
       <div v-else-if="accessories.length === 0" class="empty">Нет аксессуаров</div>
+      
+      <!-- Фильтр по категориям -->
+      <div class="category-tabs">
+        <button :class="['tab', { active: activeCategory === 'all' }]" @click="activeCategory = 'all'">Все</button>
+        <button :class="['tab', { active: activeCategory === 'frame' }]" @click="activeCategory = 'frame'">Рамки</button>
+        <button :class="['tab', { active: activeCategory === 'title' }]" @click="activeCategory = 'title'">Звания</button>
+        <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Оверлеи</button>
+        <button :class="['tab', { active: activeCategory === 'icon' }]" @click="activeCategory = 'icon'">Иконки</button>
+        <button :class="['tab', { active: activeCategory === 'effect' }]" @click="activeCategory = 'effect'">Эффекты</button>
+      </div>
+      
       <div v-else class="accessories-grid">
-        <div v-for="acc in accessories" :key="acc.id" class="accessory-card">
+        <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
           <div class="accessory-image">
             <img :src="getAccessoryImage(acc)" :alt="acc.name" />
           </div>
@@ -106,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { apiGet, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
@@ -116,6 +127,11 @@ const toast = useToast();
 const activeTab = ref('list');
 const loading = ref(false);
 const accessories = ref<any[]>([]);
+const activeCategory = ref('all');
+const filteredAccessories = computed(() => {
+  if (activeCategory.value === 'all') return accessories.value;
+  return accessories.value.filter((a: any) => a.type === activeCategory.value);
+});
 const saving = ref(false);
 const message = ref('');
 const ok = ref(false);
@@ -280,6 +296,7 @@ onMounted(loadAccessories);
 .tab { padding: 10px 20px; border: 1px solid rgba(255,255,255,.15); border-radius: 999px; background: rgba(42,42,42,.7); color: #d1d5db; cursor: pointer; font-size: 14px; font-weight: 600; }
 .tab:hover { background: rgba(60,60,60,.9); color: #fff; }
 .tab.active { background: linear-gradient(135deg,#7c3aed,#6d28d9); border-color: #8b5cf6; color: #fff; }
+.category-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
 .loading, .empty { text-align: center; padding: 60px 20px; color: #9ca3af; font-size: 16px; }
 .accessories-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 16px; }
 .accessory-card { background: rgba(30,30,30,.9); border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); }
