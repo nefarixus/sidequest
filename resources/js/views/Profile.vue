@@ -14,11 +14,15 @@
     <!-- Шапка профиля -->
     <div class="profile-header" :class="equippedFrame?.accessory?.slug || ''">
       <div class="profile-avatar-wrapper">
-        <img v-if="user.avatar_url" :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
-        <div v-if="equippedOverlay?.accessory" class="profile-avatar-overlay">
-          <img :src="equippedOverlay.accessory.image_url" alt="" />
-        </div>
-        <div v-else class="profile-avatar">{{ userInitial }}</div>
+        <template v-if="user.avatar_url">
+          <img :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
+          <div v-if="equippedOverlay?.accessory" class="profile-avatar-overlay">
+            <img :src="equippedOverlay.accessory.image_url" alt="" />
+          </div>
+        </template>
+        <template v-else>
+          <div class="profile-avatar">{{ userInitial }}</div>
+        </template>
         <label class="profile-avatar-upload" title="Сменить аватар">
           <input type="file" accept="image/*" @change="onAvatarChange" hidden>
           &#9998;
