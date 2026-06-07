@@ -117,11 +117,20 @@ const fetchProfile = async () => {
     ownedAccessories.value = data.owned || [];
     equippedAccessories.value = data.equipped || [];
     
-    ownedAccessories.value = ownedAccessories.value.map(acc => {
+    // Обновляем is_equipped для каждого аксессуара
+    const updated = ownedAccessories.value.map(acc => {
       const equipped = equippedAccessories.value.find(e => e.slot === acc.type);
-      acc.is_equipped = equipped && equipped.accessory?.id === acc.id;
-      return acc;
+      return {
+        ...acc,
+        is_equipped: equipped && equipped.accessory?.id === acc.id
+      };
     });
+    
+    // Принудительно обновляем реактивность
+    ownedAccessories.value = [];
+    setTimeout(() => {
+      ownedAccessories.value = updated;
+    }, 0);
   } catch (e: any) {
     console.error(e);
     error.value = 'Не удалось загрузить профиль';
