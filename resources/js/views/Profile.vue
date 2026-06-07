@@ -491,10 +491,10 @@ onMounted(() => loadData());
 
 .profile-avatar-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  top: -6px;
+  left: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
   border-radius: 24px;
   pointer-events: none;
 }
@@ -502,7 +502,7 @@ onMounted(() => loadData());
 .profile-avatar-overlay img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .profile-header.standard-frame {
