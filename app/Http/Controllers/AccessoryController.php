@@ -26,7 +26,7 @@ class AccessoryController extends Controller
             $query->where('is_featured', true);
         }
 
-        $accessories = $query->orderBy('sort_order')->get();
+        $accessories = $query->orderBy('sort_order')->limit(100)->get();
 
         $userId = Auth::id();
 
