@@ -32,9 +32,9 @@ class UserEquippedAccessory extends Model
         return $this->belongsTo(Accessory::class);
     }
 
-    public static function equip(int $userId, string $slot, int $accessoryId): bool
+    public static function equip(int $userId, string $slot, int $accessoryId): void
     {
-        return static::updateOrCreate(
+        static::updateOrCreate(
             ['user_id' => $userId, 'slot' => $slot],
             ['accessory_id' => $accessoryId, 'equipped_at' => now()]
         );
@@ -54,9 +54,9 @@ class UserEquippedAccessory extends Model
             ->get()
             ->map(fn($item) => [
                 'slot' => $item->slot,
-                'accessory' => $item->accessory->only([
+                'accessory' => $item->accessory ? $item->accessory->only([
                     'id', 'name', 'slug', 'type', 'image_url'
-                ]),
+                ]) : null
             ])
             ->toArray();
     }

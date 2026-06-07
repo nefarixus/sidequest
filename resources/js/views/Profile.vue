@@ -83,6 +83,24 @@
       </div>
     </div>
 
+    <!-- Аксессуары -->
+    <div class="profile-section-header">
+      <h2>Аксессуары</h2>
+      <RouterLink to="/profile/accessories" class="accessories-link">Управлять</RouterLink>
+    </div>
+
+    <div v-if="equipped.length === 0" class="empty">
+      У вас пока нет экипированных аксессуаров. 
+      <RouterLink to="/accessories" class="nav-text">Купите</RouterLink> в магазине!
+    </div>
+
+    <div v-else class="equipped-accessories">
+      <div v-for="item in equipped" :key="item.slot" class="equipped-item">
+        <span class="equipped-slot">{{ getSlotLabel(item.slot) }}:</span>
+        <span class="equipped-name">{{ item.accessory?.name }}</span>
+      </div>
+    </div>
+
     <!-- История заказов -->
     <div class="profile-section-header">
       <h2>История заказов</h2>
@@ -107,24 +125,6 @@
         <div class="order-card__total">
           Итого: <strong>{{ formatPoints(order.total) }} баллов</strong>
         </div>
-      </div>
-    </div>
-
-    <!-- Аксессуары -->
-    <div class="profile-section-header">
-      <h2>Аксессуары</h2>
-      <RouterLink to="/profile/accessories" class="accessories-link">Управлять</RouterLink>
-    </div>
-
-    <div v-if="equipped.length === 0" class="empty">
-      У вас пока нет экипированных аксессуаров. 
-      <RouterLink to="/accessories" class="nav-text">Купите</RouterLink> в магазине!
-    </div>
-
-    <div v-else class="equipped-accessories">
-      <div v-for="item in equipped" :key="item.slot" class="equipped-item">
-        <span class="equipped-slot">{{ getSlotLabel(item.slot) }}:</span>
-        <span class="equipped-name">{{ item.accessory?.name }}</span>
       </div>
     </div>
 
@@ -385,6 +385,8 @@ onMounted(() => loadData());
   font-size: 0.875rem;
   margin-top: 0.5rem;
   display: inline-block;
+  position: relative;
+  z-index: 10;
 }
 
 .profile-level {

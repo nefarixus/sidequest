@@ -201,6 +201,17 @@
               </td></tr></tbody>
         </table>
       </div>
+
+      <!-- ============= АКСЕССУАРЫ ============= -->
+      <div v-if="activeTab === 'accessories'">
+        <p class="adm-subtitle">Управление аксессуарами.</p>
+        <div style="text-align:center;padding:40px 20px">
+          <p style="color:#9ca3af;margin-bottom:20px">Для управления аксессуарами перейдите на специальную страницу:</p>
+          <a href="/admin/accessories" target="_blank" class="adm-btn adm-btn-success" style="display:inline-block;padding:12px 24px;font-size:15px">
+            Перейти к аксессуарам
+          </a>
+        </div>
+      </div>
     </template>
     </div>
   </main>
@@ -292,6 +303,7 @@ const tabs = [
   { key: 'achievements', label: 'Достижения' },
   { key: 'reviews',  label: 'Отзывы' },
   { key: 'news',     label: 'Новости' },
+  { key: 'accessories', label: 'Аксессуары' },
 ]
 
 // Восстанавливаем последнюю активную вкладку из sessionStorage

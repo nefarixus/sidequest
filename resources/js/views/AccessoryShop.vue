@@ -4,7 +4,7 @@
       <h1>Магазин аксессуаров</h1>
       <div class="points-balance">
         <span class="points-icon">D</span>
-        <span>{{ formatPoints(userPoints) }}</span>
+        <span>{{ pointsLoading ? '...' : formatPoints(userPoints) }}</span>
       </div>
     </header>
 
@@ -79,6 +79,7 @@ const userPoints = ref(0);
 const activeCategory = ref('all');
 const loading = ref(true);
 const loadError = ref(false);
+const pointsLoading = ref(true);
 
 const categories = [
   { key: 'all', label: 'Все' },
@@ -143,6 +144,8 @@ const fetchProfile = async () => {
     if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки профиля:', error);
     userPoints.value = 0;
+  } finally {
+    pointsLoading.value = false;
   }
 };
 
@@ -180,7 +183,8 @@ const equipAccessory = async (acc: any) => {
 };
 
 onMounted(async () => {
-  await Promise.all([fetchAccessories(), fetchProfile()]);
+  await fetchAccessories();
+  await fetchProfile();
   loading.value = false;
 });
 </script>
