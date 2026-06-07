@@ -152,6 +152,8 @@
 import { ref, reactive, onMounted } from 'vue';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
+import { useAuth } from '../stores/auth';
+import { getBearerToken } from '../utils/authToken';
 
 const toast = useToast();
 const activeTab = ref('list');
@@ -307,6 +309,17 @@ const submitForm = async () => {
       : '/api/admin/accessories';
     const method = editingId.value ? 'PUT' : 'POST';
     
+    // Получаем токен через getBearerToken
+    const token = getBearerToken();
+    
+    if (!token) {
+      message.value = 'Вы не авторизованы. Пожалуйста, войдите снова.';
+      ok.value = false;
+      toast.error('Необходимо авторизоваться');
+      saving.value = false;
+      return;
+    }
+    
     // Если есть медиафайл, отправляем как FormData
     let res;
     if (mediaFile.value) {
@@ -324,7 +337,7 @@ const submitForm = async () => {
       res = await fetch(url, {
         method,
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+          'Authorization': `Bearer ${token}`
         },
         body: formData
       });
