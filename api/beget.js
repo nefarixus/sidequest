@@ -33,7 +33,9 @@ function upstreamUrl(target, path, query) {
   const base =
     target === 'sanctum'
       ? `${ORIGIN}/sanctum${segment}`
-      : `${ORIGIN}/api${segment}`;
+      : target === 'accessories'
+        ? `${ORIGIN}/accessories${segment}`
+        : `${ORIGIN}/api${segment}`;
   const url = new URL(base);
   for (const [key, value] of Object.entries(query || {})) {
     if (key === 'target' || key === 'path') continue;
@@ -128,7 +130,11 @@ async function readBodyLimit(req, maxBytes) {
 }
 
 export default async function handler(req, res) {
-  const target = req.query.target === 'sanctum' ? 'sanctum' : 'api';
+  const target = req.query.target === 'sanctum' 
+    ? 'sanctum' 
+    : req.query.target === 'accessories' 
+      ? 'accessories'
+      : 'api';
   const path = req.query.path || '';
   const url = upstreamUrl(target, path, req.query);
 

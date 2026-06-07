@@ -30,6 +30,10 @@
       "destination": "/images/$1"
     },
     {
+      "source": "/accessories/(.*)",
+      "destination": "/api/beget?target=accessories&path=:path*"
+    },
+    {
       "source": "/logo.ico",
       "destination": "/logo.ico"
     },
