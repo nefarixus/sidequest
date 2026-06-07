@@ -16,8 +16,8 @@
       <div class="profile-avatar-wrapper">
         <template v-if="user.avatar_url">
           <img :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
-          <div v-if="equippedOverlay?.accessory" class="profile-avatar-overlay">
-            <img :src="equippedOverlay.accessory.image_url" alt="" />
+          <div v-if="equippedOverlay?.accessory?.image_url" class="profile-avatar-overlay">
+            <img :src="imgSrc(equippedOverlay.accessory.image_url)" alt="" />
           </div>
         </template>
         <template v-else>
@@ -31,8 +31,8 @@
       <div class="profile-info">
         <div class="profile-name-row">
           <h1>{{ user.login }}</h1>
-          <div v-if="equippedIcon?.accessory" class="profile-icon">
-            <img :src="equippedIcon.accessory.image_url" alt="" />
+          <div v-if="equippedIcon?.accessory?.image_url" class="profile-icon">
+            <img :src="imgSrc(equippedIcon.accessory.image_url)" alt="" />
           </div>
         </div>
         <div v-if="equippedTitle?.accessory" class="profile-title">

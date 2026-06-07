@@ -40,7 +40,7 @@ class AccessoryController extends Controller
         $equippedMap = [];
         
         if ($user) {
-            $ownedAccessoryIds = $user->accessories()->pluck('id')->toArray();
+            $ownedAccessoryIds = $user->accessories()->pluck('accessories.id')->toArray();
             
             \Log::info('Owned accessories loaded', ['count' => count($ownedAccessoryIds)]);
             
