@@ -115,31 +115,39 @@ const getAccessoryImage = (acc: any) => {
 };
 
 const fetchAccessories = async () => {
+  console.log('[AccessoryShop] fetchAccessories started');
   try {
     const res = await apiGet('/api/accessories');
+    console.log('[AccessoryShop] fetchAccessories response status:', res.status);
     if (!res.ok) {
-      throw new Error('Ошибка загрузки аксессуаров');
+      throw new Error('Ошибка загрузки аксессуаров: ' + res.status);
     }
     const data = await res.json();
     accessories.value = data.accessories || [];
-    console.log('Accessories loaded:', accessories.value.length, accessories.value);
+    console.log('[AccessoryShop] Accessories loaded:', accessories.value.length, accessories.value);
   } catch (error: any) {
-    if (error.name === 'AbortError') return;
-    console.error('Ошибка загрузки аксессуаров:', error);
+    if (error.name === 'AbortError') {
+      console.error('[AccessoryShop] Request aborted (timeout)');
+      return;
+    }
+    console.error('[AccessoryShop] Error loading accessories:', error);
     loadError.value = true;
   }
 };
 
 const fetchProfile = async () => {
+  console.log('[AccessoryShop] fetchProfile started, isLoggedIn:', isLoggedIn.value);
   if (!isLoggedIn.value) {
     userPoints.value = 0;
     pointsLoading.value = false;
+    console.log('[AccessoryShop] Not logged in, skipping profile fetch');
     return;
   }
   
   pointsLoading.value = true;
   try {
     const res = await apiGet('/api/accessories/profile');
+    console.log('[AccessoryShop] fetchProfile response status:', res.status);
     if (!res.ok) {
       console.warn('Не удалось загрузить профиль:', res.status);
       userPoints.value = 0;
@@ -147,10 +155,13 @@ const fetchProfile = async () => {
     }
     const data = await res.json();
     userPoints.value = data.points || 0;
-    console.log('User points:', userPoints.value);
+    console.log('[AccessoryShop] User points:', userPoints.value);
   } catch (error: any) {
-    if (error.name === 'AbortError') return;
-    console.error('Ошибка загрузки профиля:', error);
+    if (error.name === 'AbortError') {
+      console.error('[AccessoryShop] Profile request aborted (timeout)');
+      return;
+    }
+    console.error('[AccessoryShop] Error loading profile:', error);
     userPoints.value = 0;
   } finally {
     pointsLoading.value = false;
