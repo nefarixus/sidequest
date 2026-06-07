@@ -148,7 +148,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { apiGet, apiPostForm } from '../utils/api';
+import { apiGet, apiPost, apiPostForm } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
