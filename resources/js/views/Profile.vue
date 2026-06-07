@@ -338,37 +338,6 @@ const onAvatarChange = async (e: Event) => {
 const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
-watch(isLoggedIn, (val: boolean) => {
-  if (val) { loadData(); }
-  else { library.value = []; orders.value = []; }
-});
-
-const loadData = async () => {
-  if (!isLoggedIn.value) {
-    loading.value = false;
-    return;
-  }
-  
-  // Сначала показываем профиль (один запрос)
-  try {
-    const res = await apiGet('/api/user');
-    if (res.ok) {
-      user.value = await res.json();
-      editForm.value.login = user.value.login || '';
-      editForm.value.bio = user.value.bio || '';
-    }
-  } catch {}
-  loading.value = false;
-  
-  // Потом фоново подгружаем остальное (не блокируя интерфейс)
-  Promise.all([
-    apiGet('/api/user/library').then(r => r.ok && r.json().then((d: any) => library.value = d)).catch(() => {}),
-    apiGet('/api/user/orders').then(r => r.ok && r.json().then((d: any) => orders.value = d)).catch(() => {}),
-    apiGet('/api/accessories/profile').then(r => r.ok && r.json().then((d: any) => {
-      equipped.value = d.equipped || [];
-      owned.value = d.owned || [];
-    })).catch(() => {}),
-  ]);
 const isEquipped = (acc: any) => {
   return equipped.value.some((e: any) => e.accessory?.id === acc.id);
 };
@@ -756,24 +725,6 @@ onMounted(() => loadData());
   font-size: 13px;
   font-weight: 600;
   border: 1px solid rgba(5, 150, 105, 0.4);
-}
-.equipped-item {
-  background: rgba(20,20,20,0.72);
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 12px;
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.equipped-slot {
-  font-weight: 600;
-  color: #9ca3af;
-  font-size: 13px;
-}
-.equipped-name {
-  color: #d1d5db;
-  font-size: 14px;
 }
 .empty { text-align: center; color: #9ca3af; font-size: 16px; margin: 40px 0 8px; }
 .orders-list { display: flex; flex-direction: column; gap: 16px; }
