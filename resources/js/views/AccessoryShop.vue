@@ -107,9 +107,13 @@ const filteredAccessories = computed(() => {
 const fetchAccessories = async () => {
   try {
     const res = await apiGet('/api/accessories');
+    if (!res.ok) {
+      throw new Error('Ошибка загрузки аксессуаров');
+    }
     const data = await res.json();
     accessories.value = data.accessories || [];
-  } catch (error) {
+  } catch (error: any) {
+    if (error.name === 'AbortError') return; // игнорируем AbortError
     console.error('Ошибка загрузки аксессуаров:', error);
     toast.error('Не удалось загрузить магазин');
   }
@@ -118,9 +122,13 @@ const fetchAccessories = async () => {
 const fetchProfile = async () => {
   try {
     const res = await apiGet('/api/accessories/profile');
+    if (!res.ok) {
+      throw new Error('Ошибка загрузки профиля');
+    }
     const data = await res.json();
     userPoints.value = data.points || 0;
-  } catch (error) {
+  } catch (error: any) {
+    if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки профиля:', error);
   }
 };
