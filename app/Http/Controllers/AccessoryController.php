@@ -190,6 +190,15 @@ class AccessoryController extends Controller
     {
         $user = Auth::user();
 
+        // Если не авторизован, возвращаем пустой ответ
+        if (!$user) {
+            return response()->json([
+                'owned' => [],
+                'equipped' => [],
+                'points' => 0,
+            ]);
+        }
+
         $owned = $user->accessories()
             ->withPivot('unlocked_at')
             ->orderByDesc('pivot_unlocked_at')
