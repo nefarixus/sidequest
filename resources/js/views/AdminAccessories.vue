@@ -22,25 +22,26 @@
         </div>
         <div class="accessories-grid">
           <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
-          <div class="accessory-image">
-            <img :src="getAccessoryImage(acc)" :alt="acc.name" />
-          </div>
-          <div class="accessory-info">
-            <h3>{{ acc.name }}</h3>
-            <p class="type">{{ getTypeLabel(acc.type) }}</p>
-            <p class="price">{{ acc.price }} D</p>
-            <div class="meta">
-              <span v-if="acc.is_rare" class="rare-badge">RARE</span>
-              <span v-if="acc.is_featured" class="featured-badge">FEATURED</span>
-              <span v-if="!acc.is_active" class="inactive-badge">НЕАКТИВЕН</span>
+            <div class="accessory-image">
+              <img :src="getAccessoryImage(acc)" :alt="acc.name" />
             </div>
-            <div class="actions">
-              <button @click="editAccessory(acc)" class="edit-btn">Ред.</button>
-              <button @click="deleteAccessory(acc.id)" class="delete-btn">Удалить</button>
+            <div class="accessory-info">
+              <h3>{{ acc.name }}</h3>
+              <p class="type">{{ getTypeLabel(acc.type) }}</p>
+              <p class="price">{{ acc.price }} D</p>
+              <div class="meta">
+                <span v-if="acc.is_rare" class="rare-badge">RARE</span>
+                <span v-if="acc.is_featured" class="featured-badge">FEATURED</span>
+                <span v-if="!acc.is_active" class="inactive-badge">НЕАКТИВЕН</span>
+              </div>
+              <div class="actions">
+                <button @click="editAccessory(acc)" class="edit-btn">Ред.</button>
+                <button @click="deleteAccessory(acc.id)" class="delete-btn">Удалить</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </template>
     </div>
 
     <div v-if="activeTab === 'add'" class="accessory-form">
