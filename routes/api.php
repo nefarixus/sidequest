@@ -65,10 +65,6 @@ Route::get('/products/{id}/similar', [ProductController::class, 'similar'])->wit
 Route::get('/admin/form-upload', [AdminFormUploadController::class, 'showForm'])->withoutMiddleware($publicWithoutSession);
 Route::post('/admin/form-upload', [AdminFormUploadController::class, 'uploadForm'])->withoutMiddleware($publicWithoutSession);
 
-// Публичные маршруты аксессуаров (без аутентификации)
-Route::get('/accessories', [AccessoryController::class, 'index'])->withoutMiddleware($publicWithoutSession);
-Route::get('/accessories/profile', [AccessoryController::class, 'profile'])->withoutMiddleware($publicWithoutSession);
-
 // Аутентифицированные маршруты
 Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->group(function () {
     Route::get('/user', [UserController::class, 'show']);
@@ -99,8 +95,10 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/gamification/log-advanced-search', [GamificationController::class, 'logAdvancedSearch']);
     Route::post('/gamification/product-view/{id}', [GamificationController::class, 'logProductView'])->whereNumber('id');
 
-    // Магазин аксессуаров (только действия - покупка и экипировка)
+    // Магазин аксессуаров
     Route::prefix('accessories')->group(function () {
+        Route::get('/', [AccessoryController::class, 'index']);
+        Route::get('/profile', [AccessoryController::class, 'profile']);
         Route::post('/{id}/purchase', [AccessoryController::class, 'purchase']);
         Route::post('/{id}/equip', [AccessoryController::class, 'equip']);
         Route::delete('/unequip/{slot}', [AccessoryController::class, 'unequip']);
