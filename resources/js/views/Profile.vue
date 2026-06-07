@@ -573,6 +573,7 @@ onMounted(() => loadData());
   font-size: 14px; cursor: pointer;
   border: 2px solid #0f0f0f;
   transition: transform 0.15s;
+  z-index: 20;
 }
 .profile-avatar-upload:hover { transform: scale(1.1); }
 .profile-info h1 { margin: 0; font-size: 26px; font-family: var(--font-display); }
