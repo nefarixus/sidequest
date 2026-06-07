@@ -6,6 +6,7 @@ use App\Models\Accessory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AdminAccessoryController extends Controller
@@ -25,7 +26,6 @@ class AdminAccessoryController extends Controller
             'type' => 'required|in:frame,title,avatar_overlay,icon,effect',
             'description' => 'nullable|string',
             'price' => 'required|integer|min:0',
-            'image_url' => 'nullable|string|max:500',
             'is_rare' => 'boolean',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
@@ -37,6 +37,47 @@ class AdminAccessoryController extends Controller
         $validated['is_featured'] = $request->boolean('is_featured', false);
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['sort_order'] = $request->integer('sort_order', 0);
+        $validated['image_url'] = null;
+
+        // Обработка медиафайла
+        if ($request->hasFile('media')) {
+            $file = $request->file('media');
+            $allowedTypes = ['image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm'];
+            
+            if (!in_array($file->getMimeType(), $allowedTypes)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Недопустимый формат файла. Допускаются PNG, JPG, GIF, MP4, WebM',
+                ], 422);
+            }
+            
+            // Проверка размера
+            $maxSizeImage = 5 * 1024 * 1024; // 5 МБ
+            $maxSizeVideo = 10 * 1024 * 1024; // 10 МБ
+            $isVideo = str_starts_with($file->getMimeType(), 'video/');
+            $maxSize = $isVideo ? $maxSizeVideo : $maxSizeImage;
+            
+            if ($file->getSize() > $maxSize) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $isVideo 
+                        ? 'Видео должно быть не больше 10 МБ'
+                        : 'Изображение должно быть не больше 5 МБ',
+                ], 422);
+            }
+            
+            // Генерация уникального имени
+            $extension = $file->getClientOriginalExtension();
+            $filename = Str::slug($validated['name']) . '_' . time() . '.' . $extension;
+            
+            // Сохраняем напрямую в public_html/accessories (обход storage symlink)
+            $accessoriesDir = public_path('accessories');
+            if (!is_dir($accessoriesDir)) {
+                @mkdir($accessoriesDir, 0755, true);
+            }
+            $file->move($accessoriesDir, $filename);
+            $validated['image_url'] = '/accessories/' . $filename;
+        }
 
         $accessory = Accessory::create($validated);
 
@@ -56,7 +97,6 @@ class AdminAccessoryController extends Controller
             'type' => 'sometimes|in:frame,title,avatar_overlay,icon,effect',
             'description' => 'nullable|string',
             'price' => 'sometimes|integer|min:0',
-            'image_url' => 'nullable|string|max:500',
             'is_rare' => 'boolean',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
@@ -78,6 +118,55 @@ class AdminAccessoryController extends Controller
         }
         if (isset($validated['sort_order'])) {
             $validated['sort_order'] = $request->integer('sort_order');
+        }
+
+        // Обработка медиафайла при обновлении
+        if ($request->hasFile('media')) {
+            $file = $request->file('media');
+            $allowedTypes = ['image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm'];
+            
+            if (!in_array($file->getMimeType(), $allowedTypes)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Недопустимый формат файла. Допускаются PNG, JPG, GIF, MP4, WebM',
+                ], 422);
+            }
+            
+            // Проверка размера
+            $maxSizeImage = 5 * 1024 * 1024; // 5 МБ
+            $maxSizeVideo = 10 * 1024 * 1024; // 10 МБ
+            $isVideo = str_starts_with($file->getMimeType(), 'video/');
+            $maxSize = $isVideo ? $maxSizeVideo : $maxSizeImage;
+            
+            if ($file->getSize() > $maxSize) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $isVideo 
+                        ? 'Видео должно быть не больше 10 МБ'
+                        : 'Изображение должно быть не больше 5 МБ',
+                ], 422);
+            }
+            
+            // Генерация уникального имени
+            $extension = $file->getClientOriginalExtension();
+            $filename = Str::slug($validated['name'] ?? $accessory->name) . '_' . time() . '.' . $extension;
+            
+            // Сохраняем напрямую в public_html/accessories (обход storage symlink)
+            $accessoriesDir = public_path('accessories');
+            if (!is_dir($accessoriesDir)) {
+                @mkdir($accessoriesDir, 0755, true);
+            }
+            $file->move($accessoriesDir, $filename);
+            
+            // Удаляем старый файл если есть
+            if ($accessory->image_url && str_starts_with($accessory->image_url, '/accessories/')) {
+                $oldPath = public_path($accessory->image_url);
+                if (file_exists($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+            
+            $validated['image_url'] = '/accessories/' . $filename;
         }
 
         $accessory->update($validated);

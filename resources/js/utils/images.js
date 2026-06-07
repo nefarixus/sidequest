@@ -19,5 +19,9 @@ export function imgSrc(img) {
   if (img.startsWith('blob:')) {
     return apiUrl(`/api/images/${img.slice(5)}`);
   }
+  // Пути вида /accessories/... — уже абсолютные, отдаём как есть
+  if (img.startsWith('/')) {
+    return apiUrl(img);
+  }
   return `/images/${img}`;
 }
