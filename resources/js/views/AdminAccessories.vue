@@ -340,15 +340,22 @@ const submitForm = async () => {
       formData.append('sort_order', String(form.sort_order));
       formData.append('media', mediaFile.value);
       
+      // Laravel не понимает PUT в FormData — используем _method
+      if (editingId.value) {
+        formData.append('_method', 'PUT');
+      }
+      
       res = await fetch(url, {
-        method,
+        method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
         },
         body: formData
       });
     } else {
-      res = await (editingId.value ? apiPut : apiPost)(url, form);
+      // При редактировании без файла передаём и image_url чтобы не сбросить
+      const payload = editingId.value ? { ...form, image_url: form.image_url } : form;
+      res = await (editingId.value ? apiPut : apiPost)(url, payload);
     }
     
     const data = await res.json();
