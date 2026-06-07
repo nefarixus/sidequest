@@ -93,6 +93,8 @@ const GET_CACHE_TTL = {
   '/api/favorites/ids': 300000,
   '/api/user/library': 300000,
   '/api/notifications': 180000,
+  '/api/accessories': 120000,  // ДОБАВЬ ЭТУ СТРОКУ
+  '/api/accessories/profile': 60000,  // И ЭТУ
 };
 
 function getCacheTtl(url) {

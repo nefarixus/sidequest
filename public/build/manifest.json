@@ -1,10 +1,10 @@
 {
-  "_Modal.!~{00m}~.js": {
+  "_Modal.!~{00o}~.js": {
     "file": "assets/Modal.CKm5lQDK.css",
-    "src": "_Modal.!~{00m}~.js"
+    "src": "_Modal.!~{00o}~.js"
   },
-  "_Modal.C82ofUCI.js": {
-    "file": "assets/Modal.C82ofUCI.js",
+  "_Modal.B5isoq_s.js": {
+    "file": "assets/Modal.B5isoq_s.js",
     "name": "Modal",
     "imports": [
       "_vendor.CzBtaHkf.js",
@@ -14,8 +14,8 @@
       "assets/Modal.CKm5lQDK.css"
     ]
   },
-  "_download.jbnMfHuh.js": {
-    "file": "assets/download.jbnMfHuh.js",
+  "_download.DvU-1Hz_.js": {
+    "file": "assets/download.DvU-1Hz_.js",
     "name": "download",
     "imports": [
       "resources/js/app.js"
@@ -26,7 +26,7 @@
     "name": "vendor"
   },
   "resources/js/app.js": {
-    "file": "assets/app.CZlBHZNk.js",
+    "file": "assets/app.FsCJvePT.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -52,14 +52,16 @@
       "resources/js/views/DailyQuests.vue",
       "resources/js/views/Achievements.vue",
       "resources/js/views/Popular.vue",
-      "resources/js/views/AccessoryShop.vue"
+      "resources/js/views/AccessoryShop.vue",
+      "resources/js/views/ProfileAccessories.vue",
+      "resources/js/views/AdminAccessories.vue"
     ],
     "css": [
       "assets/app.Cx2c_mcW.css"
     ]
   },
   "resources/js/views/AccessoryShop.vue": {
-    "file": "assets/AccessoryShop.DrhqxL_q.js",
+    "file": "assets/AccessoryShop.BzUP1Bqr.js",
     "name": "AccessoryShop",
     "src": "resources/js/views/AccessoryShop.vue",
     "isDynamicEntry": true,
@@ -68,11 +70,11 @@
       "_vendor.CzBtaHkf.js"
     ],
     "css": [
-      "assets/AccessoryShop.Bq90LCUs.css"
+      "assets/AccessoryShop.Dc9nkkjP.css"
     ]
   },
   "resources/js/views/Achievements.vue": {
-    "file": "assets/Achievements.COuFzd6Y.js",
+    "file": "assets/Achievements.SSNmgHNy.js",
     "name": "Achievements",
     "src": "resources/js/views/Achievements.vue",
     "isDynamicEntry": true,
@@ -85,21 +87,34 @@
     ]
   },
   "resources/js/views/Admin.vue": {
-    "file": "assets/Admin.BZhkdrFD.js",
+    "file": "assets/Admin.DG657amA.js",
     "name": "Admin",
     "src": "resources/js/views/Admin.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor.CzBtaHkf.js",
       "resources/js/app.js",
-      "_Modal.C82ofUCI.js"
+      "_Modal.B5isoq_s.js"
     ],
     "css": [
-      "assets/Admin.BNjCUQEc.css"
+      "assets/Admin.DlPvDJqJ.css"
+    ]
+  },
+  "resources/js/views/AdminAccessories.vue": {
+    "file": "assets/AdminAccessories.DnC6d7rF.js",
+    "name": "AdminAccessories",
+    "src": "resources/js/views/AdminAccessories.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vendor.CzBtaHkf.js",
+      "resources/js/app.js"
+    ],
+    "css": [
+      "assets/AdminAccessories.6SOW9WhH.css"
     ]
   },
   "resources/js/views/Catalog.vue": {
-    "file": "assets/Catalog.BzAXYkgF.js",
+    "file": "assets/Catalog.OfDjdaLF.js",
     "name": "Catalog",
     "src": "resources/js/views/Catalog.vue",
     "isDynamicEntry": true,
@@ -112,7 +127,7 @@
     ]
   },
   "resources/js/views/CategoryPage.vue": {
-    "file": "assets/CategoryPage.BL_M1X50.js",
+    "file": "assets/CategoryPage.C8MHws-m.js",
     "name": "CategoryPage",
     "src": "resources/js/views/CategoryPage.vue",
     "isDynamicEntry": true,
@@ -125,7 +140,7 @@
     ]
   },
   "resources/js/views/Checkout.vue": {
-    "file": "assets/Checkout.lxy-n8wr.js",
+    "file": "assets/Checkout.DunDR894.js",
     "name": "Checkout",
     "src": "resources/js/views/Checkout.vue",
     "isDynamicEntry": true,
@@ -138,7 +153,7 @@
     ]
   },
   "resources/js/views/DailyQuests.vue": {
-    "file": "assets/DailyQuests.DXWr5pHo.js",
+    "file": "assets/DailyQuests.DeOyqOm3.js",
     "name": "DailyQuests",
     "src": "resources/js/views/DailyQuests.vue",
     "isDynamicEntry": true,
@@ -151,7 +166,7 @@
     ]
   },
   "resources/js/views/Home.vue": {
-    "file": "assets/Home._yLh7djt.js",
+    "file": "assets/Home.Blvhvf5D.js",
     "name": "Home",
     "src": "resources/js/views/Home.vue",
     "isDynamicEntry": true,
@@ -164,21 +179,21 @@
     ]
   },
   "resources/js/views/Library.vue": {
-    "file": "assets/Library.BjYavBpL.js",
+    "file": "assets/Library.B-vOZWe7.js",
     "name": "Library",
     "src": "resources/js/views/Library.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor.CzBtaHkf.js",
       "resources/js/app.js",
-      "_download.jbnMfHuh.js"
+      "_download.DvU-1Hz_.js"
     ],
     "css": [
       "assets/Library.C3pnnCWw.css"
     ]
   },
   "resources/js/views/Login.vue": {
-    "file": "assets/Login.Bc7dgc64.js",
+    "file": "assets/Login.BrbyS3nh.js",
     "name": "Login",
     "src": "resources/js/views/Login.vue",
     "isDynamicEntry": true,
@@ -191,7 +206,7 @@
     ]
   },
   "resources/js/views/NewsPage.vue": {
-    "file": "assets/NewsPage.B9tjw5ds.js",
+    "file": "assets/NewsPage.B8j6n5ln.js",
     "name": "NewsPage",
     "src": "resources/js/views/NewsPage.vue",
     "isDynamicEntry": true,
@@ -204,7 +219,7 @@
     ]
   },
   "resources/js/views/Notifications.vue": {
-    "file": "assets/Notifications.B50XA8sR.js",
+    "file": "assets/Notifications.DJKDEQE-.js",
     "name": "Notifications",
     "src": "resources/js/views/Notifications.vue",
     "isDynamicEntry": true,
@@ -217,7 +232,7 @@
     ]
   },
   "resources/js/views/Popular.vue": {
-    "file": "assets/Popular.qGNscPip.js",
+    "file": "assets/Popular.DSgitvtf.js",
     "name": "Popular",
     "src": "resources/js/views/Popular.vue",
     "isDynamicEntry": true,
@@ -230,22 +245,22 @@
     ]
   },
   "resources/js/views/Product.vue": {
-    "file": "assets/Product.CGVoI-Pi.js",
+    "file": "assets/Product.D8b-sqUP.js",
     "name": "Product",
     "src": "resources/js/views/Product.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor.CzBtaHkf.js",
       "resources/js/app.js",
-      "_Modal.C82ofUCI.js",
-      "_download.jbnMfHuh.js"
+      "_Modal.B5isoq_s.js",
+      "_download.DvU-1Hz_.js"
     ],
     "css": [
       "assets/Product.CfFHjnzh.css"
     ]
   },
   "resources/js/views/Profile.vue": {
-    "file": "assets/Profile.a5CcqtSO.js",
+    "file": "assets/Profile.DJAJSHJ7.js",
     "name": "Profile",
     "src": "resources/js/views/Profile.vue",
     "isDynamicEntry": true,
@@ -254,11 +269,24 @@
       "resources/js/app.js"
     ],
     "css": [
-      "assets/Profile.DT9fFJGb.css"
+      "assets/Profile.C1vdNe5u.css"
+    ]
+  },
+  "resources/js/views/ProfileAccessories.vue": {
+    "file": "assets/ProfileAccessories.Dm37gWlA.js",
+    "name": "ProfileAccessories",
+    "src": "resources/js/views/ProfileAccessories.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_vendor.CzBtaHkf.js"
+    ],
+    "css": [
+      "assets/ProfileAccessories.CAuOP5zI.css"
     ]
   },
   "resources/js/views/Register.vue": {
-    "file": "assets/Register.3Q1AuFJH.js",
+    "file": "assets/Register.CPtRNIJo.js",
     "name": "Register",
     "src": "resources/js/views/Register.vue",
     "isDynamicEntry": true,
@@ -271,7 +299,7 @@
     ]
   },
   "resources/js/views/ResetPassword.vue": {
-    "file": "assets/ResetPassword.CKzFMGjb.js",
+    "file": "assets/ResetPassword.D0xZYPvE.js",
     "name": "ResetPassword",
     "src": "resources/js/views/ResetPassword.vue",
     "isDynamicEntry": true,
@@ -284,7 +312,7 @@
     ]
   },
   "resources/js/views/ResetPasswordConfirm.vue": {
-    "file": "assets/ResetPasswordConfirm.qX98qIaZ.js",
+    "file": "assets/ResetPasswordConfirm.DDN0iqYi.js",
     "name": "ResetPasswordConfirm",
     "src": "resources/js/views/ResetPasswordConfirm.vue",
     "isDynamicEntry": true,
@@ -297,7 +325,7 @@
     ]
   },
   "resources/js/views/SearchResults.vue": {
-    "file": "assets/SearchResults.Rgnl9dag.js",
+    "file": "assets/SearchResults.Bh0d5g8Q.js",
     "name": "SearchResults",
     "src": "resources/js/views/SearchResults.vue",
     "isDynamicEntry": true,
