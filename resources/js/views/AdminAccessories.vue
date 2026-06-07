@@ -152,6 +152,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
+import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { getBearerToken } from '../utils/authToken';
 
@@ -195,6 +196,11 @@ const getTypeLabel = (type: string) => {
 };
 
 const getAccessoryImage = (acc: any) => {
+  // Если есть загруженное изображение — показываем его
+  if (acc.image_url) {
+    return imgSrc(acc.image_url);
+  }
+  // Иначе SVG-заглушка с буквами
   const colors: Record<string, string> = {
     frame: '4f46e5',
     title: '7c3aed',
