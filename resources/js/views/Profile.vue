@@ -34,8 +34,8 @@
         <div v-if="equippedTitle?.accessory" class="profile-title">
           {{ equippedTitle.accessory.name }}
         </div>
-        <div class="profile-level" v-else>
-          Уровень {{ user.level || 1 }}
+        <div class="profile-level-badge" v-else>
+          <strong>Уровень {{ user.level || 1 }}</strong>
         </div>
         <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
         <div class="profile-tagline" v-else>Личная библиотека VR-приложений</div>
