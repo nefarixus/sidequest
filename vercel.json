@@ -31,7 +31,7 @@
     },
     {
       "source": "/accessories/(.*)",
-      "destination": "/api/beget?target=accessories&path=:path*"
+      "destination": "/api/beget?target=accessories&path=$1"
     },
     {
       "source": "/logo.ico",
