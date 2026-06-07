@@ -324,6 +324,7 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
+  width: 100%;
 }
 
 .accessory-card {
@@ -334,6 +335,15 @@ onMounted(async () => {
   border: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
+  min-height: 280px !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.accessory-card.icon {
+  min-height: 280px !important;
+  width: auto !important;
+  height: auto !important;
 }
 
 .accessory-card:hover {
