@@ -28,6 +28,7 @@
           &#9998;
         </label>
       </div>
+      <div class="profile-avatar-upload-standalone">&#9998;</div>
       <div class="profile-info">
         <div class="profile-name-row">
           <h1>{{ user.login }}</h1>
@@ -578,17 +579,40 @@ onMounted(() => loadData());
   padding: 0.5rem;
   border-radius: 24px;
 }
+/* Старый карандаш внутри wrapper — скрыт, выбирать аватар будем через standalone */
 .profile-avatar-upload {
-  position: absolute; bottom: -4px; right: -4px;
-  width: 28px; height: 28px; border-radius: 50%;
-  background: #4f46e5; color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 14px; cursor: pointer;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 999;
+}
+
+/* Новый карандаш поверх всего */
+.profile-avatar-upload-standalone {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
   border: 2px solid #0f0f0f;
   transition: transform 0.15s;
-  z-index: 20;
+  z-index: 999;
+  pointer-events: none;
 }
-.profile-avatar-upload:hover { transform: scale(1.1); }
+/* Вся кликабельность через прозрачный карандаш внутри wrapper */
+.profile-avatar-upload-standalone:hover { transform: scale(1.1); }
 .profile-info h1 { margin: 0; font-size: 26px; font-family: var(--font-display); }
 .profile-level, .profile-title {
   margin-top: 0.5rem;
