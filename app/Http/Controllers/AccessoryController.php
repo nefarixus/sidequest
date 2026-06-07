@@ -31,6 +31,9 @@ class AccessoryController extends Controller
         $userId = Auth::id();
 
         $accessoriesWithOwnership = $accessories->map(function ($accessory) use ($userId) {
+            $isOwned = $userId ? $accessory->isOwnedBy($userId) : false;
+            $isEquipped = $userId ? $this->isEquipped($userId, $accessory) : false;
+            
             return [
                 'id' => $accessory->id,
                 'name' => $accessory->name,
@@ -41,8 +44,8 @@ class AccessoryController extends Controller
                 'image_url' => $accessory->image_url,
                 'is_rare' => $accessory->is_rare,
                 'is_featured' => $accessory->is_featured,
-                'is_owned' => $accessory->isOwnedBy($userId),
-                'is_equipped' => $this->isEquipped($userId, $accessory),
+                'is_owned' => $isOwned,
+                'is_equipped' => $isEquipped,
             ];
         });
 

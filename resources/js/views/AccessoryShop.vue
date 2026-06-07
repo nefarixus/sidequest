@@ -41,33 +41,24 @@
           <p v-if="acc.description" class="description">{{ acc.description }}</p>
 
           <div class="accessory-meta">
-            <span v-if="acc.is_owned" class="owned-badge">Куплено</span>
             <span v-if="acc.is_equipped" class="equipped-badge">Активировано</span>
+            <span v-else-if="acc.is_owned" class="owned-badge">Куплено</span>
           </div>
 
           <div class="action-buttons">
-            <template v-if="!acc.is_owned">
-              <button
-                :disabled="userPoints < acc.price"
-                @click="purchaseAccessory(acc)"
-                class="buy-btn"
-              >
-                <span class="price">{{ formatPoints(acc.price || 0) }}</span>
-                <span class="currency">D</span>
-              </button>
-            </template>
-            <template v-else>
-              <button
-                v-if="!acc.is_equipped"
-                @click="equipAccessory(acc)"
-                class="equip-btn"
-              >
-                Активировать
-              </button>
-              <button v-else class="equipped-btn" disabled>
-                Активировано
-              </button>
-            </template>
+            <button v-if="!acc.is_owned && acc.price > 0" @click="purchaseAccessory(acc)" :disabled="userPoints < acc.price" class="buy-btn">
+              <span class="price">{{ formatPoints(acc.price) }}</span>
+              <span class="currency">D</span>
+            </button>
+            <button v-else-if="!acc.is_owned && acc.price === 0" @click="purchaseAccessory(acc)" class="buy-btn free">
+              Получить
+            </button>
+            <button v-else-if="acc.is_owned && !acc.is_equipped" @click="equipAccessory(acc)" class="equip-btn">
+              Активировать
+            </button>
+            <button v-else class="owned-btn" disabled>
+              Приобретено
+            </button>
           </div>
         </div>
       </div>
@@ -109,7 +100,6 @@ const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 const getAccessoryImage = (acc: any) => {
-  // Генерируем SVG placeholder для каждого типа
   const colors: Record<string, string> = {
     'frame': '4f46e5',
     'title': '7c3aed',
@@ -118,7 +108,7 @@ const getAccessoryImage = (acc: any) => {
     'effect': 'ec4899',
   };
   const color = colors[acc.type] || '6b7280';
-  const text = (acc.name || 'Accessory').slice(0, 2).toUpperCase();
+  const text = (acc.name || 'ACC').slice(0, 2).toUpperCase();
   return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' background='%231e1e1e'%3E%3Crect width='100%25' height='100%25' fill='%23${color}' opacity='0.2'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='64' font-weight='bold' fill='%23${color}'%3E${text}%3C/text%3E%3C/svg%3E`;
 };
 
@@ -130,7 +120,7 @@ const fetchAccessories = async () => {
     }
     const data = await res.json();
     accessories.value = data.accessories || [];
-    console.log('Accessories loaded:', accessories.value.length);
+    console.log('Accessories loaded:', accessories.value.length, accessories.value);
   } catch (error: any) {
     if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки аксессуаров:', error);
@@ -142,7 +132,9 @@ const fetchProfile = async () => {
   try {
     const res = await apiGet('/api/accessories/profile');
     if (!res.ok) {
-      throw new Error('Ошибка загрузки профиля');
+      console.warn('Не удалось загрузить профиль:', res.status);
+      userPoints.value = 0;
+      return;
     }
     const data = await res.json();
     userPoints.value = data.points || 0;
@@ -150,6 +142,7 @@ const fetchProfile = async () => {
   } catch (error: any) {
     if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки профиля:', error);
+    userPoints.value = 0;
   }
 };
 
@@ -429,7 +422,7 @@ onMounted(async () => {
 
 .buy-btn,
 .equip-btn,
-.equipped-btn {
+.owned-btn {
   flex: 1;
   padding: 10px 16px;
   border: none;
@@ -451,9 +444,20 @@ onMounted(async () => {
   box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
 }
 
+.buy-btn.free {
+  background: linear-gradient(135deg, #059669, #047857);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+}
+
 .buy-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #8b5cf6, #7c3aed);
   box-shadow: 0 6px 20px rgba(124, 58, 237, 0.5);
+  transform: translateY(-2px);
+}
+
+.buy-btn.free:hover:not(:disabled) {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.5);
   transform: translateY(-2px);
 }
 
@@ -487,7 +491,7 @@ onMounted(async () => {
   transform: translateY(-2px);
 }
 
-.equipped-btn {
+.owned-btn {
   background: linear-gradient(135deg, #2a2a2a, #252525);
   color: #6b7280;
   cursor: default;

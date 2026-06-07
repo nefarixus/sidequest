@@ -110,6 +110,24 @@
       </div>
     </div>
 
+    <!-- Аксессуары -->
+    <div class="profile-section-header">
+      <h2>Аксессуары</h2>
+      <RouterLink to="/profile/accessories" class="accessories-link">Управлять</RouterLink>
+    </div>
+
+    <div v-if="equipped.length === 0" class="empty">
+      У вас пока нет экипированных аксессуаров. 
+      <RouterLink to="/accessories" class="nav-text">Купите</RouterLink> в магазине!
+    </div>
+
+    <div v-else class="equipped-accessories">
+      <div v-for="item in equipped" :key="item.slot" class="equipped-item">
+        <span class="equipped-slot">{{ getSlotLabel(item.slot) }}:</span>
+        <span class="equipped-name">{{ item.accessory?.name }}</span>
+      </div>
+    </div>
+
     </div>
   </main>
 </template>
@@ -145,6 +163,17 @@ const userInitial = computed(() => {
   const name = user.value.login || userEmail.value;
   return name ? name.slice(0, 2).toUpperCase() : '??';
 });
+
+const getSlotLabel = (slot: string) => {
+  const labels: Record<string, string> = {
+    'frame': 'Рамка',
+    'title': 'Звание',
+    'overlay': 'Оверлей',
+    'icon': 'Иконка',
+    'effect': 'Эффект',
+  };
+  return labels[slot] || slot;
+};
 
 const saveProfile = async () => {
   savingProfile.value = true;
@@ -528,6 +557,44 @@ onMounted(() => loadData());
 .profile-save-msg--ok { color: #4ade80; }
 .profile-section-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .profile-section-header h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.accessories-link {
+  color: #a78bfa;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(124, 58, 237, 0.15);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  transition: all 0.2s;
+}
+.accessories-link:hover {
+  background: rgba(124, 58, 237, 0.25);
+  border-color: rgba(124, 58, 237, 0.6);
+}
+.equipped-accessories {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.equipped-item {
+  background: rgba(20,20,20,0.72);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.equipped-slot {
+  font-weight: 600;
+  color: #9ca3af;
+  font-size: 13px;
+}
+.equipped-name {
+  color: #d1d5db;
+  font-size: 14px;
+}
 .empty { text-align: center; color: #9ca3af; font-size: 16px; margin: 40px 0 8px; }
 .orders-list { display: flex; flex-direction: column; gap: 16px; }
 .order-card {
