@@ -497,6 +497,7 @@ onMounted(() => loadData());
   height: calc(100% + 12px);
   border-radius: 24px;
   pointer-events: none;
+  z-index: 5;
 }
 
 .profile-avatar-overlay img {
