@@ -32,7 +32,7 @@
         :class="['accessory-card', acc.type, { rare: acc.is_rare }]"
       >
         <div class="accessory-image">
-          <img :src="acc.image_url || '/placeholder.svg'" :alt="acc.name" />
+          <img :src="getAccessoryImage(acc)" :alt="acc.name" />
           <div v-if="acc.is_rare" class="rare-badge">RARE</div>
         </div>
 
@@ -80,6 +80,7 @@ import { ref, computed, onMounted } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
+import { imgSrc } from '../utils/images';
 
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
@@ -107,6 +108,21 @@ const filteredAccessories = computed(() => {
 
 const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
+
+const getAccessoryImage = (acc: any) => {
+  if (acc.image_url) {
+    return imgSrc(acc.image_url);
+  }
+  // Заглушка в зависимости от типа
+  const placeholders: Record<string, string> = {
+    'frame': '/placeholder-frame.svg',
+    'title': '/placeholder-title.svg',
+    'avatar_overlay': '/placeholder-overlay.svg',
+    'icon': '/placeholder-icon.svg',
+    'effect': '/placeholder-effect.svg',
+  };
+  return placeholders[acc.type] || '/placeholder.svg';
+};
 
 const fetchAccessories = async () => {
   try {
@@ -189,9 +205,10 @@ onMounted(async () => {
   align-items: center;
   margin-bottom: 32px;
   padding: 24px;
-  background: rgba(0,0,0,0.3);
-  border-radius: 16px;
-  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(27, 27, 27, 0.8);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .shop-header h1 {
@@ -199,6 +216,7 @@ onMounted(async () => {
   font-size: 28px;
   font-weight: 700;
   color: #fff;
+  font-family: var(--font-display);
 }
 
 .points-balance {
@@ -206,15 +224,16 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   padding: 12px 24px;
-  background: rgba(124, 58, 237, 0.2);
-  border: 1px solid rgba(124, 58, 237, 0.4);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.3), rgba(109, 40, 217, 0.3));
+  border: 1px solid rgba(124, 58, 237, 0.5);
   border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.3);
 }
 
 .points-icon {
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #000;
   border-radius: 50%;
   display: flex;
@@ -228,6 +247,7 @@ onMounted(async () => {
   font-size: 20px;
   font-weight: 700;
   color: #fbbf24;
+  font-family: var(--font-ui);
 }
 
 .category-tabs {
@@ -238,20 +258,22 @@ onMounted(async () => {
 }
 
 .tab {
-  padding: 12px 24px;
-  border: 1px solid rgba(255,255,255,0.15);
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 999px;
-  background: rgba(42, 42, 42, 0.8);
-  color: #e5e7eb;
+  background: rgba(42, 42, 42, 0.6);
+  color: #d1d5db;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
   font-size: 14px;
   font-weight: 600;
+  font-family: var(--font-ui);
 }
 
 .tab:hover {
-  background: rgba(60, 60, 60, 0.9);
-  border-color: rgba(255,255,255,0.25);
+  background: rgba(60, 60, 60, 0.8);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
 }
 
 .tab.active {
@@ -265,6 +287,7 @@ onMounted(async () => {
   padding: 60px 20px;
   color: #9ca3af;
   font-size: 16px;
+  font-family: var(--font-ui);
 }
 
 .empty-message {
@@ -272,9 +295,10 @@ onMounted(async () => {
   padding: 80px 20px;
   color: #9ca3af;
   font-size: 16px;
-  background: rgba(0,0,0,0.2);
+  font-family: var(--font-ui);
+  background: rgba(0, 0, 0, 0.2);
   border-radius: 16px;
-  border: 1px dashed rgba(255,255,255,0.15);
+  border: 1px dashed rgba(255, 255, 255, 0.15);
 }
 
 .accessories-grid {
@@ -284,17 +308,17 @@ onMounted(async () => {
 }
 
 .accessory-card {
-  background: rgba(30, 30, 30, 0.9);
+  background: rgba(30, 30, 30, 0.8);
   border-radius: 16px;
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
-  border: 1px solid rgba(255,255,255,0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .accessory-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
-  border-color: rgba(124, 58, 237, 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  border-color: rgba(124, 58, 237, 0.5);
 }
 
 .accessory-card.rare {
@@ -316,6 +340,11 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.accessory-card:hover .accessory-image img {
+  transform: scale(1.05);
 }
 
 .rare-badge {
@@ -330,6 +359,7 @@ onMounted(async () => {
   font-size: 11px;
   letter-spacing: 0.5px;
   box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
+  z-index: 1;
 }
 
 .accessory-info {
@@ -341,6 +371,7 @@ onMounted(async () => {
   color: #fff;
   font-size: 18px;
   font-weight: 600;
+  font-family: var(--font-display);
 }
 
 .description {
@@ -348,6 +379,7 @@ onMounted(async () => {
   font-size: 13px;
   margin: 0 0 16px;
   line-height: 1.5;
+  font-family: var(--font-ui);
 }
 
 .accessory-meta {
@@ -365,6 +397,7 @@ onMounted(async () => {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  font-family: var(--font-ui);
 }
 
 .owned-badge {
@@ -393,8 +426,9 @@ onMounted(async () => {
   border-radius: 10px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
   font-size: 14px;
+  font-family: var(--font-ui);
 }
 
 .buy-btn {
@@ -409,6 +443,7 @@ onMounted(async () => {
 .buy-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #8b5cf6, #7c3aed);
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
+  transform: translateY(-1px);
 }
 
 .buy-btn:disabled {
@@ -420,6 +455,7 @@ onMounted(async () => {
 
 .buy-btn .price {
   font-size: 16px;
+  font-weight: 700;
 }
 
 .buy-btn .currency {
@@ -435,12 +471,13 @@ onMounted(async () => {
 .equip-btn:hover {
   background: linear-gradient(135deg, #10b981, #059669);
   box-shadow: 0 4px 16px rgba(5, 150, 105, 0.4);
+  transform: translateY(-1px);
 }
 
 .equipped-btn {
   background: #2a2a2a;
   color: #6b7280;
   cursor: default;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 </style>
