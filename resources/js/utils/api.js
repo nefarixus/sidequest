@@ -42,8 +42,11 @@ const FETCH_TIMEOUT_MS = 12000;
 
 function fetchWithTimeout(url, init) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timeout));
+  // Увеличиваем таймаут для /api/accessories
+  const isAccessories = url.includes('/api/accessories') && !url.includes('/profile');
+  const timeout = isAccessories ? 30000 : FETCH_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeout);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
 /** Один запрос с retry для GET при 502/503 */
