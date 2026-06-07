@@ -59,7 +59,6 @@
         </div>
       </div>
     </div>
-    </div>
 
     <!-- Редактирование профиля -->
     <div class="profile-edit-section">
