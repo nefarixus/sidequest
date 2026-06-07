@@ -555,7 +555,12 @@ onMounted(() => loadData());
   background: radial-gradient(circle, transparent 50%, rgba(124, 58, 237, 0.3) 100%);
   pointer-events: none;
 }
-.profile-avatar-wrapper { position: relative; flex-shrink: 0; }
+.profile-avatar-wrapper {
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+  z-index: 1;
+}
 .profile-avatar-img {
   width: 80px; height: 80px; border-radius: 24px; object-fit: cover;
   box-shadow: 0 12px 32px rgba(0,0,0,0.55);
