@@ -79,7 +79,7 @@ const userPoints = ref(0);
 const activeCategory = ref('all');
 const loading = ref(true);
 const loadError = ref(false);
-const pointsLoading = ref(true);
+const pointsLoading = ref(false);
 
 const categories = [
   { key: 'all', label: 'Все' },
@@ -130,6 +130,13 @@ const fetchAccessories = async () => {
 };
 
 const fetchProfile = async () => {
+  if (!isLoggedIn.value) {
+    userPoints.value = 0;
+    pointsLoading.value = false;
+    return;
+  }
+  
+  pointsLoading.value = true;
   try {
     const res = await apiGet('/api/accessories/profile');
     if (!res.ok) {
