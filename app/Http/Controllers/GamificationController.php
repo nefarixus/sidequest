@@ -862,12 +862,6 @@ class GamificationController extends Controller
 
         return response()->json(['ok' => true]);
     }
-        } catch (\Exception $e) {
-            return response()->json(['ok' => false, 'error' => $e->getMessage()]);
-        }
-
-        return response()->json(['ok' => true]);
-    }
 
     /**
      * Отметить новость как прочитанную.

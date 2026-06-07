@@ -34,34 +34,6 @@
         <div v-if="equippedTitle?.accessory" class="profile-title">
           {{ equippedTitle.accessory.name }}
         </div>
-        <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
-        <div class="profile-tagline" v-else>Личная библиотека VR-приложений</div>
-        <div class="profile-stats">
-          <div class="profile-stat-card">
-            <span class="profile-stat-label">В библиотеке</span>
-            <span class="profile-stat-value">{{ library.length }}</span>
-          </div>
-          <div class="profile-stat-card">
-            <span class="profile-stat-label">Отзывов</span>
-            <span class="profile-stat-value">{{ user.reviews_count || 0 }}</span>
-          </div>
-          <div class="profile-stat-card">
-            <span class="profile-stat-label">Баллы</span>
-            <span class="profile-stat-value">{{ formatPoints(user.points_balance || 0) }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-        <div class="profile-info">
-        <div class="profile-name-row">
-          <h1>{{ user.login }}</h1>
-          <div v-if="equippedIcon?.accessory" class="profile-icon">
-            <img :src="equippedIcon.accessory.image_url" alt="" />
-          </div>
-        </div>
-        <div v-if="equippedTitle?.accessory" class="profile-title">
-          {{ equippedTitle.accessory.name }}
-        </div>
         <div class="profile-level" v-else>
           Уровень {{ user.level || 1 }}
         </div>
@@ -86,6 +58,7 @@
           </div>
         </div>
       </div>
+    </div>
     </div>
 
     <!-- Редактирование профиля -->
@@ -153,7 +126,7 @@ const orders = ref<any[]>([]);
 const accessories = ref<any[]>([]);
 const equipped = ref<any[]>([]);
 const loading = ref(true);
-const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0, points_balance: 0 });
+const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0, points_balance: 0, experience: 0, level: 1 });
 const editForm = ref({ login: '', bio: '' });
 const savingProfile = ref(false);
 const saveMessage = ref('');
