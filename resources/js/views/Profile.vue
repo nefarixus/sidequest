@@ -562,7 +562,7 @@ onMounted(() => loadData());
   z-index: 1;
 }
 .profile-avatar-img {
-  width: 80px; height: 80px; border-radius: 24px; object-fit: cover;
+  width: 80px; height: 80px; border-radius: 10px; object-fit: cover;
   box-shadow: 0 12px 32px rgba(0,0,0,0.55);
 }
 .profile-avatar {
