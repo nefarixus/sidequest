@@ -4,7 +4,7 @@
       <h1>Магазин аксессуаров</h1>
       <div class="points-balance">
         <span class="points-icon">D</span>
-        <span>{{ userPoints }}</span>
+        <span>{{ formatPoints(userPoints) }}</span>
       </div>
     </header>
 
@@ -21,6 +21,10 @@
 
     <div v-if="loading" class="loading-message">Загрузка...</div>
 
+    <div v-else-if="accessories.length === 0" class="empty-message">
+      В магазине пока нет аксессуаров
+    </div>
+
     <div v-else class="accessories-grid">
       <div
         v-for="acc in filteredAccessories"
@@ -28,13 +32,13 @@
         :class="['accessory-card', acc.type, { rare: acc.is_rare }]"
       >
         <div class="accessory-image">
-          <img :src="acc.image_url || '/img/accessories/placeholder.svg'" :alt="acc.name" />
+          <img :src="acc.image_url || '/placeholder.svg'" :alt="acc.name" />
           <div v-if="acc.is_rare" class="rare-badge">RARE</div>
         </div>
 
         <div class="accessory-info">
           <h3>{{ acc.name }}</h3>
-          <p class="description">{{ acc.description }}</p>
+          <p v-if="acc.description" class="description">{{ acc.description }}</p>
 
           <div class="accessory-meta">
             <span v-if="acc.is_owned" class="owned-badge">Куплено</span>
@@ -48,7 +52,7 @@
                 @click="purchaseAccessory(acc)"
                 class="buy-btn"
               >
-                <span class="price">{{ acc.price }}</span>
+                <span class="price">{{ formatPoints(acc.price) }}</span>
                 <span class="currency">D</span>
               </button>
             </template>
@@ -68,10 +72,6 @@
         </div>
       </div>
     </div>
-
-    <div v-if="!loading && filteredAccessories.length === 0" class="empty-message">
-      В этой категории пока нет аксессуаров
-    </div>
   </div>
 </template>
 
@@ -81,12 +81,13 @@ import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 
-const { isLoggedIn, user } = useAuth();
+const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
 
 const userPoints = ref(0);
 const activeCategory = ref('all');
 const loading = ref(true);
+const loadError = ref(false);
 
 const categories = [
   { key: 'all', label: 'Все' },
@@ -104,6 +105,9 @@ const filteredAccessories = computed(() => {
   return accessories.value.filter((a) => a.type === activeCategory.value);
 });
 
+const formatPoints = (p: number) =>
+  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
+
 const fetchAccessories = async () => {
   try {
     const res = await apiGet('/api/accessories');
@@ -113,9 +117,9 @@ const fetchAccessories = async () => {
     const data = await res.json();
     accessories.value = data.accessories || [];
   } catch (error: any) {
-    if (error.name === 'AbortError') return; // игнорируем AbortError
+    if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки аксессуаров:', error);
-    toast.error('Не удалось загрузить магазин');
+    loadError.value = true;
   }
 };
 
@@ -166,12 +170,9 @@ const equipAccessory = async (acc: any) => {
   }
 };
 
-onMounted(() => {
-  fetchAccessories().then(() => {
-    fetchProfile().then(() => {
-      loading.value = false;
-    });
-  });
+onMounted(async () => {
+  await Promise.all([fetchAccessories(), fetchProfile()]);
+  loading.value = false;
 });
 </script>
 
@@ -179,75 +180,136 @@ onMounted(() => {
 .accessory-shop {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 32px 24px;
 }
 
 .shop-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: 32px;
+  padding: 24px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+.shop-header h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
 }
 
 .points-balance {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1.25rem;
-  font-weight: bold;
-  color: #ffd700;
+  gap: 12px;
+  padding: 12px 24px;
+  background: rgba(124, 58, 237, 0.2);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  border-radius: 999px;
+}
+
+.points-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #000;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.points-balance span:last-child {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fbbf24;
 }
 
 .category-tabs {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
+  gap: 10px;
+  margin-bottom: 32px;
   flex-wrap: wrap;
 }
 
 .tab {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 8px;
-  background: #2a2a2a;
-  color: #fff;
+  padding: 12px 24px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 999px;
+  background: rgba(42, 42, 42, 0.8);
+  color: #e5e7eb;
   cursor: pointer;
   transition: all 0.2s;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .tab:hover {
-  background: #3a3a3a;
+  background: rgba(60, 60, 60, 0.9);
+  border-color: rgba(255,255,255,0.25);
 }
 
 .tab.active {
-  background: #7c3aed;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  border-color: #7c3aed;
+  color: #fff;
+}
+
+.loading-message {
+  text-align: center;
+  padding: 60px 20px;
+  color: #9ca3af;
+  font-size: 16px;
+}
+
+.empty-message {
+  text-align: center;
+  padding: 80px 20px;
+  color: #9ca3af;
+  font-size: 16px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 16px;
+  border: 1px dashed rgba(255,255,255,0.15);
 }
 
 .accessories-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.5rem;
+  gap: 24px;
 }
 
 .accessory-card {
-  background: #1e1e1e;
-  border-radius: 12px;
+  background: rgba(30, 30, 30, 0.9);
+  border-radius: 16px;
   overflow: hidden;
-  transition: transform 0.2s;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: 1px solid rgba(255,255,255,0.1);
 }
 
 .accessory-card:hover {
   transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  border-color: rgba(124, 58, 237, 0.4);
 }
 
 .accessory-card.rare {
-  border: 2px solid #ffd700;
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.2);
 }
 
 .accessory-image {
   position: relative;
   aspect-ratio: 1;
-  background: #2a2a2a;
+  background: linear-gradient(135deg, #2a2a2a, #1e1e1e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .accessory-image img {
@@ -258,98 +320,127 @@ onMounted(() => {
 
 .rare-badge {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  background: #ffd700;
+  top: 12px;
+  right: 12px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #000;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-weight: bold;
-  font-size: 0.75rem;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
 }
 
 .accessory-info {
-  padding: 1.25rem;
+  padding: 20px;
 }
 
 .accessory-info h3 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 8px;
   color: #fff;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .description {
-  color: #888;
-  font-size: 0.875rem;
-  margin: 0 0 1rem;
+  color: #9ca3af;
+  font-size: 13px;
+  margin: 0 0 16px;
+  line-height: 1.5;
 }
 
 .accessory-meta {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 
 .owned-badge,
 .equipped-badge {
-  font-size: 0.75rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 4px;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .owned-badge {
-  background: #059669;
-  color: #fff;
+  background: rgba(5, 150, 105, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(5, 150, 105, 0.4);
 }
 
 .equipped-badge {
-  background: #7c3aed;
-  color: #fff;
+  background: rgba(124, 58, 237, 0.2);
+  color: #a78bfa;
+  border: 1px solid rgba(124, 58, 237, 0.4);
 }
 
 .action-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: 10px;
 }
 
 .buy-btn,
 .equip-btn,
 .equipped-btn {
   flex: 1;
-  padding: 0.75rem;
+  padding: 12px 20px;
   border: none;
-  border-radius: 8px;
-  font-weight: bold;
+  border-radius: 10px;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
+  font-size: 14px;
 }
 
 .buy-btn {
-  background: #7c3aed;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
   color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .buy-btn:hover:not(:disabled) {
-  background: #6d28d9;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
 }
 
 .buy-btn:disabled {
   background: #3a3a3a;
-  color: #666;
+  color: #6b7280;
   cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.buy-btn .price {
+  font-size: 16px;
+}
+
+.buy-btn .currency {
+  font-size: 12px;
+  opacity: 0.8;
 }
 
 .equip-btn {
-  background: #059669;
+  background: linear-gradient(135deg, #059669, #047857);
   color: #fff;
 }
 
 .equip-btn:hover {
-  background: #047857;
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 4px 16px rgba(5, 150, 105, 0.4);
 }
 
 .equipped-btn {
   background: #2a2a2a;
-  color: #666;
+  color: #6b7280;
   cursor: default;
+  border: 1px solid rgba(255,255,255,0.1);
 }
 </style>
