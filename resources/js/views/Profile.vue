@@ -190,6 +190,13 @@ const getSlotLabel = (slot: string) => {
 };
 
 const getAccessoryImage = (acc: any) => {
+  // Для званий (title) картинка не нужна
+  if (acc.type === 'title') return '';
+  // Если есть загруженное изображение — показываем его
+  if (acc.image_url) {
+    return imgSrc(acc.image_url);
+  }
+  // Иначе SVG-заглушка с буквами
   const colors: Record<string, string> = {
     'frame': '4f46e5',
     'title': '7c3aed',
