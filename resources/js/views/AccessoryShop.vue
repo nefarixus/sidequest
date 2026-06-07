@@ -71,6 +71,7 @@ import { ref, computed, onMounted } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
+import { imgSrc } from '../utils/images';
 
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
@@ -101,6 +102,11 @@ const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 const getAccessoryImage = (acc: any) => {
+  // Если есть загруженное изображение — показываем его
+  if (acc.image_url) {
+    return imgSrc(acc.image_url);
+  }
+  // Иначе SVG-заглушка с буквами
   const colors: Record<string, string> = {
     'frame': '4f46e5',
     'title': '7c3aed',

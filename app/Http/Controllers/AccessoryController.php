@@ -33,20 +33,20 @@ class AccessoryController extends Controller
 
         \Log::info('Accessories loaded', ['count' => $accessories->count(), 'time_ms' => (microtime(true) - $startTime) * 1000]);
 
-        $userId = Auth::id();
+        $user = Auth::user();
 
         // Получаем ВСЕ owned accessories за 1 запрос через relationship
         $ownedAccessoryIds = [];
         $equippedMap = [];
         
-        if ($userId) {
+        if ($user) {
             $ownedAccessoryIds = $user->accessories()->pluck('id')->toArray();
             
             \Log::info('Owned accessories loaded', ['count' => count($ownedAccessoryIds)]);
             
             // Получаем ВСЕ equipped accessories за 1 запрос
             $equipped = \Illuminate\Support\Facades\DB::table('user_equipped_accessories')
-                ->where('user_id', $userId)
+                ->where('user_id', $user->id)
                 ->get(['accessory_id', 'slot'])
                 ->toArray();
             
