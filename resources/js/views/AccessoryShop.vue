@@ -80,7 +80,6 @@ import { ref, computed, onMounted } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
-import { imgSrc } from '../utils/images';
 
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
@@ -110,18 +109,17 @@ const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);
 
 const getAccessoryImage = (acc: any) => {
-  if (acc.image_url) {
-    return imgSrc(acc.image_url);
-  }
-  // Заглушка в зависимости от типа
-  const placeholders: Record<string, string> = {
-    'frame': '/placeholder-frame.svg',
-    'title': '/placeholder-title.svg',
-    'avatar_overlay': '/placeholder-overlay.svg',
-    'icon': '/placeholder-icon.svg',
-    'effect': '/placeholder-effect.svg',
+  // Генерируем SVG placeholder для каждого типа
+  const colors: Record<string, string> = {
+    'frame': '4f46e5',
+    'title': '7c3aed',
+    'avatar_overlay': '059669',
+    'icon': 'd97706',
+    'effect': 'ec4899',
   };
-  return placeholders[acc.type] || '/placeholder.svg';
+  const color = colors[acc.type] || '6b7280';
+  const text = (acc.name || 'Accessory').slice(0, 2).toUpperCase();
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' background='%231e1e1e'%3E%3Crect width='100%25' height='100%25' fill='%23${color}' opacity='0.2'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='64' font-weight='bold' fill='%23${color}'%3E${text}%3C/text%3E%3C/svg%3E`;
 };
 
 const fetchAccessories = async () => {
@@ -132,6 +130,7 @@ const fetchAccessories = async () => {
     }
     const data = await res.json();
     accessories.value = data.accessories || [];
+    console.log('Accessories loaded:', accessories.value.length);
   } catch (error: any) {
     if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки аксессуаров:', error);
@@ -147,6 +146,7 @@ const fetchProfile = async () => {
     }
     const data = await res.json();
     userPoints.value = data.points || 0;
+    console.log('User points:', userPoints.value);
   } catch (error: any) {
     if (error.name === 'AbortError') return;
     console.error('Ошибка загрузки профиля:', error);
@@ -205,10 +205,10 @@ onMounted(async () => {
   align-items: center;
   margin-bottom: 32px;
   padding: 24px;
-  background: rgba(27, 27, 27, 0.8);
+  background: linear-gradient(135deg, rgba(27, 27, 27, 0.9), rgba(35, 35, 35, 0.9));
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
 .shop-header h1 {
@@ -224,15 +224,15 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   padding: 12px 24px;
-  background: linear-gradient(135deg, rgba(124, 58, 237, 0.3), rgba(109, 40, 217, 0.3));
-  border: 1px solid rgba(124, 58, 237, 0.5);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.4), rgba(109, 40, 217, 0.4));
+  border: 1px solid rgba(124, 58, 237, 0.6);
   border-radius: 999px;
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.3);
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .points-icon {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #000;
   border-radius: 50%;
@@ -240,14 +240,16 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 16px;
+  font-size: 18px;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.5);
 }
 
 .points-balance span:last-child {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: #fbbf24;
   font-family: var(--font-ui);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .category-tabs {
@@ -261,7 +263,7 @@ onMounted(async () => {
   padding: 10px 20px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 999px;
-  background: rgba(42, 42, 42, 0.6);
+  background: rgba(42, 42, 42, 0.7);
   color: #d1d5db;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -271,15 +273,16 @@ onMounted(async () => {
 }
 
 .tab:hover {
-  background: rgba(60, 60, 60, 0.8);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(60, 60, 60, 0.9);
+  border-color: rgba(255, 255, 255, 0.3);
   color: #fff;
 }
 
 .tab.active {
   background: linear-gradient(135deg, #7c3aed, #6d28d9);
-  border-color: #7c3aed;
+  border-color: #8b5cf6;
   color: #fff;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
 }
 
 .loading-message {
@@ -308,22 +311,24 @@ onMounted(async () => {
 }
 
 .accessory-card {
-  background: rgba(30, 30, 30, 0.8);
+  background: linear-gradient(180deg, rgba(30, 30, 30, 0.95), rgba(25, 25, 25, 0.95));
   border-radius: 16px;
   overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
 }
 
 .accessory-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  border-color: rgba(124, 58, 237, 0.5);
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  border-color: rgba(139, 92, 246, 0.5);
 }
 
 .accessory-card.rare {
   border: 2px solid #fbbf24;
-  box-shadow: 0 0 20px rgba(251, 191, 36, 0.2);
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.25), inset 0 0 20px rgba(251, 191, 36, 0.05);
 }
 
 .accessory-image {
@@ -344,7 +349,7 @@ onMounted(async () => {
 }
 
 .accessory-card:hover .accessory-image img {
-  transform: scale(1.05);
+  transform: scale(1.08);
 }
 
 .rare-badge {
@@ -358,12 +363,15 @@ onMounted(async () => {
   font-weight: 800;
   font-size: 11px;
   letter-spacing: 0.5px;
-  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.5);
   z-index: 1;
 }
 
 .accessory-info {
   padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .accessory-info h3 {
@@ -372,6 +380,7 @@ onMounted(async () => {
   font-size: 18px;
   font-weight: 600;
   font-family: var(--font-display);
+  line-height: 1.3;
 }
 
 .description {
@@ -380,6 +389,7 @@ onMounted(async () => {
   margin: 0 0 16px;
   line-height: 1.5;
   font-family: var(--font-ui);
+  flex: 1;
 }
 
 .accessory-meta {
@@ -401,15 +411,15 @@ onMounted(async () => {
 }
 
 .owned-badge {
-  background: rgba(5, 150, 105, 0.2);
+  background: rgba(5, 150, 105, 0.25);
   color: #34d399;
-  border: 1px solid rgba(5, 150, 105, 0.4);
+  border: 1px solid rgba(5, 150, 105, 0.5);
 }
 
 .equipped-badge {
-  background: rgba(124, 58, 237, 0.2);
+  background: rgba(124, 58, 237, 0.25);
   color: #a78bfa;
-  border: 1px solid rgba(124, 58, 237, 0.4);
+  border: 1px solid rgba(124, 58, 237, 0.5);
 }
 
 .action-buttons {
@@ -438,19 +448,21 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
 }
 
 .buy-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #8b5cf6, #7c3aed);
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.5);
+  transform: translateY(-2px);
 }
 
 .buy-btn:disabled {
-  background: #3a3a3a;
+  background: linear-gradient(135deg, #3a3a3a, #333333);
   color: #6b7280;
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.7;
+  box-shadow: none;
 }
 
 .buy-btn .price {
@@ -460,22 +472,23 @@ onMounted(async () => {
 
 .buy-btn .currency {
   font-size: 12px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .equip-btn {
   background: linear-gradient(135deg, #059669, #047857);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
 }
 
 .equip-btn:hover {
   background: linear-gradient(135deg, #10b981, #059669);
-  box-shadow: 0 4px 16px rgba(5, 150, 105, 0.4);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.5);
+  transform: translateY(-2px);
 }
 
 .equipped-btn {
-  background: #2a2a2a;
+  background: linear-gradient(135deg, #2a2a2a, #252525);
   color: #6b7280;
   cursor: default;
   border: 1px solid rgba(255, 255, 255, 0.1);
