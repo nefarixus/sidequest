@@ -835,13 +835,11 @@ class GamificationController extends Controller
         $today = now()->toDateString();
 
         try {
-            // Сначала пробуем обновить существующую запись
             $updated = DB::table('user_sessions')
                 ->where('user_id', $user->id)
                 ->where('date', $today)
                 ->update(['minutes' => DB::raw('minutes + 1'), 'updated_at' => now()]);
 
-            // Если записи нет — создаём
             if ($updated === 0) {
                 DB::table('user_sessions')->insert([
                     'user_id' => $user->id,
@@ -851,6 +849,19 @@ class GamificationController extends Controller
                     'updated_at' => now(),
                 ]);
             }
+
+            DB::table('users')
+                ->where('id', $user->id)
+                ->increment('experience', 1);
+
+            $this->updateUserLevel($user->id);
+
+        } catch (\Exception $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
         } catch (\Exception $e) {
             return response()->json(['ok' => false, 'error' => $e->getMessage()]);
         }
@@ -986,6 +997,51 @@ class GamificationController extends Controller
             } catch (\Exception $e2) {
                 // silent
             }
+        }
+    }
+
+    private function updateUserLevel(int $userId): void
+    {
+        $user = DB::table('users')->where('id', $userId)->first();
+        if (!$user) return;
+
+        $experience = (int) $user->experience;
+        $level = 1;
+        $required = 100;
+        $currentExp = $experience;
+
+        while ($currentExp >= $required) {
+            $currentExp -= $required;
+            $level++;
+            $required += 50;
+        }
+
+        if ($level > $user->level) {
+            DB::table('users')
+                ->where('id', $userId)
+                ->update([
+                    'level' => $level,
+                    'updated_at' => now(),
+                ]);
+
+            try {
+                DB::table('notifications')->insert([
+                    'user_id' => $userId,
+                    'type' => 'level_up',
+                    'title' => 'Новый уровень!',
+                    'message' => 'Вы достигли уровня ' . $level,
+                    'data' => json_encode(['level' => $level]),
+                    'is_read' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (\Exception $e) {
+                // notifications table may not exist
+            }
+        } else {
+            DB::table('users')
+                ->where('id', $userId)
+                ->update(['level' => $level]);
         }
     }
 }

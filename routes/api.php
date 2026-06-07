@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AccessoryController;
+use App\Http\Controllers\AdminAccessoryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProductController;
@@ -93,10 +95,27 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/gamification/log-advanced-search', [GamificationController::class, 'logAdvancedSearch']);
     Route::post('/gamification/product-view/{id}', [GamificationController::class, 'logProductView'])->whereNumber('id');
 
+    // Магазин аксессуаров
+    Route::prefix('accessories')->group(function () {
+        Route::get('/', [AccessoryController::class, 'index']);
+        Route::post('/{id}/purchase', [AccessoryController::class, 'purchase']);
+        Route::post('/{id}/equip', [AccessoryController::class, 'equip']);
+        Route::delete('/unequip/{slot}', [AccessoryController::class, 'unequip']);
+        Route::get('/profile', [AccessoryController::class, 'profile']);
+    });
+
     Route::prefix('admin')->group(function () {
         Route::get('/b2/check', [AdminConfigController::class, 'checkB2Config']);
         Route::post('/b2/clear-cache', [AdminConfigController::class, 'clearConfig']);
         Route::post('/b2/setup-cors', [AdminCorsController::class, 'setupB2Cors']);
+        
+        // Управление аксессуарами
+        Route::get('/accessories', [AdminAccessoryController::class, 'index']);
+        Route::post('/accessories', [AdminAccessoryController::class, 'store']);
+        Route::put('/accessories/{id}', [AdminAccessoryController::class, 'update']);
+        Route::delete('/accessories/{id}', [AdminAccessoryController::class, 'destroy']);
+        Route::post('/accessories/bulk-import', [AdminAccessoryController::class, 'bulkImport']);
+        
         Route::get('/products', [AdminController::class, 'products']);
         Route::get('/products/{id}', [AdminController::class, 'product']);
         Route::post('/products/b2/presign-upload', [AdminController::class, 'presignProductDownload']);

@@ -19,6 +19,7 @@ const NewsPage = () => import('../views/NewsPage.vue');
 const DailyQuests = () => import('../views/DailyQuests.vue');
 const Achievements = () => import('../views/Achievements.vue');
 const Popular = () => import('../views/Popular.vue');
+const AccessoryShop = () => import('../views/AccessoryShop.vue');
 
 const routes = [
   { path: '/', component: Home },
@@ -46,6 +47,7 @@ const routes = [
   { path: '/popular', component: Popular },
   { path: '/daily-quests', component: DailyQuests },
   { path: '/achievements', component: Achievements },
+  { path: '/accessories', component: AccessoryShop },
 ];
 
 const router = createRouter({

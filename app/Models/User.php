@@ -27,6 +27,8 @@ class User extends Authenticatable
         'avatar',
         'bio',
         'last_active_at',
+        'experience',
+        'level',
     ];
 
     protected $hidden = [
@@ -83,5 +85,57 @@ class User extends Authenticatable
     public function unreadNotifications()
     {
         return $this->notifications()->where('is_read', false);
+    }
+
+    public function accessories()
+    {
+        return $this->belongsToMany(Accessory::class, 'user_accessories')
+            ->withPivot('unlocked_at')
+            ->withTimestamps();
+    }
+
+    public function equippedAccessories()
+    {
+        return $this->hasMany(UserEquippedAccessory::class);
+    }
+
+    public function getEquippedFrameAttribute()
+    {
+        return UserEquippedAccessory::where('user_id', $this->id)
+            ->where('slot', 'frame')
+            ->with('accessory')
+            ->first();
+    }
+
+    public function getEquippedTitleAttribute()
+    {
+        return UserEquippedAccessory::where('user_id', $this->id)
+            ->where('slot', 'title')
+            ->with('accessory')
+            ->first();
+    }
+
+    public function getEquippedOverlayAttribute()
+    {
+        return UserEquippedAccessory::where('user_id', $this->id)
+            ->where('slot', 'overlay')
+            ->with('accessory')
+            ->first();
+    }
+
+    public function getEquippedIconAttribute()
+    {
+        return UserEquippedAccessory::where('user_id', $this->id)
+            ->where('slot', 'icon')
+            ->with('accessory')
+            ->first();
+    }
+
+    public function getEquippedEffectAttribute()
+    {
+        return UserEquippedAccessory::where('user_id', $this->id)
+            ->where('slot', 'effect')
+            ->with('accessory')
+            ->first();
     }
 }

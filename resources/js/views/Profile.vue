@@ -12,17 +12,28 @@
 
     <div v-else class="profile-container">
     <!-- Шапка профиля -->
-    <div class="profile-header">
+    <div class="profile-header" :class="equippedFrame?.accessory?.slug || ''">
       <div class="profile-avatar-wrapper">
         <img v-if="user.avatar_url" :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
+        <div v-if="equippedOverlay?.accessory" class="profile-avatar-overlay">
+          <img :src="equippedOverlay.accessory.image_url" alt="" />
+        </div>
         <div v-else class="profile-avatar">{{ userInitial }}</div>
         <label class="profile-avatar-upload" title="Сменить аватар">
           <input type="file" accept="image/*" @change="onAvatarChange" hidden>
-          ✎
+          &#9998;
         </label>
       </div>
       <div class="profile-info">
-        <h1>{{ user.login }}</h1>
+        <div class="profile-name-row">
+          <h1>{{ user.login }}</h1>
+          <div v-if="equippedIcon?.accessory" class="profile-icon">
+            <img :src="equippedIcon.accessory.image_url" alt="" />
+          </div>
+        </div>
+        <div v-if="equippedTitle?.accessory" class="profile-title">
+          {{ equippedTitle.accessory.name }}
+        </div>
         <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
         <div class="profile-tagline" v-else>Личная библиотека VR-приложений</div>
         <div class="profile-stats">
@@ -37,6 +48,41 @@
           <div class="profile-stat-card">
             <span class="profile-stat-label">Баллы</span>
             <span class="profile-stat-value">{{ formatPoints(user.points_balance || 0) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+        <div class="profile-info">
+        <div class="profile-name-row">
+          <h1>{{ user.login }}</h1>
+          <div v-if="equippedIcon?.accessory" class="profile-icon">
+            <img :src="equippedIcon.accessory.image_url" alt="" />
+          </div>
+        </div>
+        <div v-if="equippedTitle?.accessory" class="profile-title">
+          {{ equippedTitle.accessory.name }}
+        </div>
+        <div class="profile-level" v-else>
+          Уровень {{ user.level || 1 }}
+        </div>
+        <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
+        <div class="profile-tagline" v-else>Личная библиотека VR-приложений</div>
+        <div class="profile-stats">
+          <div class="profile-stat-card">
+            <span class="profile-stat-label">В библиотеке</span>
+            <span class="profile-stat-value">{{ library.length }}</span>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-label">Отзывов</span>
+            <span class="profile-stat-value">{{ user.reviews_count || 0 }}</span>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-label">Баллы</span>
+            <span class="profile-stat-value">{{ formatPoints(user.points_balance || 0) }}</span>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-label">Опыт</span>
+            <span class="profile-stat-value">{{ formatPoints(user.experience || 0) }}</span>
           </div>
         </div>
       </div>
@@ -104,12 +150,20 @@ const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
 const library = ref<any[]>([]);
 const orders = ref<any[]>([]);
+const accessories = ref<any[]>([]);
+const equipped = ref<any[]>([]);
 const loading = ref(true);
-const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0 });
+const user = ref<any>({ login: '', bio: '', avatar: null, reviews_count: 0, points_balance: 0 });
 const editForm = ref({ login: '', bio: '' });
 const savingProfile = ref(false);
 const saveMessage = ref('');
 const saveOk = ref(false);
+
+const equippedFrame = computed(() => equipped.value.find((e: any) => e.slot === 'frame'));
+const equippedTitle = computed(() => equipped.value.find((e: any) => e.slot === 'title'));
+const equippedOverlay = computed(() => equipped.value.find((e: any) => e.slot === 'overlay'));
+const equippedIcon = computed(() => equipped.value.find((e: any) => e.slot === 'icon'));
+const equippedEffect = computed(() => equipped.value.find((e: any) => e.slot === 'effect'));
 
 const userInitial = computed(() => {
   const name = user.value.login || userEmail.value;
@@ -277,6 +331,9 @@ const loadData = async () => {
   Promise.all([
     apiGet('/api/user/library').then(r => r.ok && r.json().then((d: any) => library.value = d)).catch(() => {}),
     apiGet('/api/user/orders').then(r => r.ok && r.json().then((d: any) => orders.value = d)).catch(() => {}),
+    apiGet('/api/accessories/profile').then(r => r.ok && r.json().then((d: any) => {
+      equipped.value = d.equipped || [];
+    })).catch(() => {}),
   ]);
 };
 
@@ -304,7 +361,130 @@ onMounted(() => loadData());
   text-align: center;
   color: #9ca3af;
 }
-.profile-header { display: flex; align-items: center; gap: 24px; margin-bottom: 28px; }
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.profile-icon img {
+  width: 24px;
+  height: 24px;
+}
+
+.profile-title {
+  background: #7c3aed;
+  color: #fff;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  display: inline-block;
+}
+
+.profile-level {
+  background: #2563eb;
+  color: #fff;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  display: inline-block;
+  font-weight: 600;
+}
+
+.profile-level-badge {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  margin-top: 0.5rem;
+  display: inline-block;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.level-bar {
+  margin-top: 0.75rem;
+  background: rgba(0,0,0,0.3);
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.level-progress {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.profile-avatar-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 24px;
+  pointer-events: none;
+}
+
+.profile-avatar-overlay img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-header.standard-frame {
+  border: 3px solid #444;
+  padding: 0.5rem;
+  border-radius: 24px;
+  background: transparent;
+}
+
+.profile-header.neon-frame {
+  border: 3px solid #00ff88;
+  padding: 0.5rem;
+  border-radius: 24px;
+  box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+  background: transparent;
+}
+
+.profile-header.gold-frame {
+  border: 3px solid #ffd700;
+  padding: 0.5rem;
+  border-radius: 24px;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+  background: transparent;
+}
+
+.profile-header.rainbow-frame {
+  border: 3px solid transparent;
+  padding: 0.5rem;
+  border-radius: 24px;
+  background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000) border-box;
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+  background-clip: padding-box, border-box;
+  background-size: 400%;
+  animation: rainbow 20s linear infinite;
+}
+
+@keyframes rainbow {
+  0% { background-position: 0%; }
+  100% { background-position: 400%; }
+}
+
+.profile-effect {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  right: -10px;
+  bottom: -10px;
+  border-radius: 24px;
+  background: radial-gradient(circle, transparent 50%, rgba(124, 58, 237, 0.3) 100%);
+  pointer-events: none;
+}
 .profile-avatar-wrapper { position: relative; flex-shrink: 0; }
 .profile-avatar-img {
   width: 80px; height: 80px; border-radius: 24px; object-fit: cover;
@@ -314,6 +494,14 @@ onMounted(() => loadData());
   width: 80px; height: 80px; border-radius: 24px; background: #2a2a2a;
   display: flex; align-items: center; justify-content: center;
   font-size: 26px; font-weight: 800; letter-spacing: 0.08em;
+}
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+  padding: 0.5rem;
+  border-radius: 24px;
 }
 .profile-avatar-upload {
   position: absolute; bottom: -4px; right: -4px;
@@ -326,6 +514,9 @@ onMounted(() => loadData());
 }
 .profile-avatar-upload:hover { transform: scale(1.1); }
 .profile-info h1 { margin: 0; font-size: 26px; font-family: var(--font-display); }
+.profile-level, .profile-title {
+  margin-top: 0.5rem;
+}
 .profile-tagline { margin-top: 6px; font-size: 13px; color: #9ca3af; }
 .profile-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .profile-stat-card {
