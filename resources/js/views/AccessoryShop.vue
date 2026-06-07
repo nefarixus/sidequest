@@ -37,7 +37,7 @@
         </div>
 
         <div class="accessory-info">
-          <h3>{{ acc.name }}</h3>
+          <h3>{{ acc.name || 'Без названия' }}</h3>
           <p v-if="acc.description" class="description">{{ acc.description }}</p>
 
           <div class="accessory-meta">
@@ -52,7 +52,7 @@
                 @click="purchaseAccessory(acc)"
                 class="buy-btn"
               >
-                <span class="price">{{ formatPoints(acc.price) }}</span>
+                <span class="price">{{ formatPoints(acc.price || 0) }}</span>
                 <span class="currency">D</span>
               </button>
             </template>
@@ -203,17 +203,17 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 32px;
-  padding: 24px;
+  margin-bottom: 24px;
+  padding: 18px;
   background: linear-gradient(135deg, rgba(27, 27, 27, 0.9), rgba(35, 35, 35, 0.9));
-  border-radius: 24px;
+  border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
 .shop-header h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   color: #fff;
   font-family: var(--font-display);
@@ -222,8 +222,8 @@ onMounted(async () => {
 .points-balance {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 24px;
+  gap: 10px;
+  padding: 10px 18px;
   background: linear-gradient(135deg, rgba(124, 58, 237, 0.4), rgba(109, 40, 217, 0.4));
   border: 1px solid rgba(124, 58, 237, 0.6);
   border-radius: 999px;
@@ -231,8 +231,8 @@ onMounted(async () => {
 }
 
 .points-icon {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #000;
   border-radius: 50%;
@@ -240,12 +240,12 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 14px;
   box-shadow: 0 2px 8px rgba(251, 191, 36, 0.5);
 }
 
 .points-balance span:last-child {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
   color: #fbbf24;
   font-family: var(--font-ui);
@@ -254,20 +254,20 @@ onMounted(async () => {
 
 .category-tabs {
   display: flex;
-  gap: 10px;
-  margin-bottom: 32px;
+  gap: 8px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
 .tab {
-  padding: 10px 20px;
+  padding: 8px 16px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 999px;
   background: rgba(42, 42, 42, 0.7);
   color: #d1d5db;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   font-family: var(--font-ui);
 }
@@ -306,8 +306,8 @@ onMounted(async () => {
 
 .accessories-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
 }
 
 .accessory-card {
@@ -354,30 +354,30 @@ onMounted(async () => {
 
 .rare-badge {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 8px;
+  right: 8px;
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #000;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 9px;
   letter-spacing: 0.5px;
-  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.5);
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.5);
   z-index: 1;
 }
 
 .accessory-info {
-  padding: 20px;
+  padding: 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .accessory-info h3 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: #fff;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
   font-family: var(--font-display);
   line-height: 1.3;
@@ -385,25 +385,25 @@ onMounted(async () => {
 
 .description {
   color: #9ca3af;
-  font-size: 13px;
-  margin: 0 0 16px;
-  line-height: 1.5;
+  font-size: 12px;
+  margin: 0 0 12px;
+  line-height: 1.4;
   font-family: var(--font-ui);
   flex: 1;
 }
 
 .accessory-meta {
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 6px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
 .owned-badge,
 .equipped-badge {
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 6px;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -424,20 +424,20 @@ onMounted(async () => {
 
 .action-buttons {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .buy-btn,
 .equip-btn,
 .equipped-btn {
   flex: 1;
-  padding: 12px 20px;
+  padding: 10px 16px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-size: 14px;
+  font-size: 13px;
   font-family: var(--font-ui);
 }
 
