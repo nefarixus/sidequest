@@ -65,8 +65,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { apiGet, apiPost } from '../utils/api';
+import { apiGet } from '../utils/api';
 import { useToast } from '../stores/toast';
+import { getBearerToken } from '../utils/authToken';
 
 const toast = useToast();
 
@@ -147,7 +148,12 @@ const equipAccessory = async (acc: any) => {
 
 const unequipAccessory = async (acc: any) => {
   try {
-    const res = await apiPost(`/api/accessories/unequip/${acc.type}`, {});
+    const res = await fetch(`/api/accessories/unequip/${acc.type}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${getBearerToken()}`
+      }
+    });
     const data = await res.json();
     
     if (res.ok) {
