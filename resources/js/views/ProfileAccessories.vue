@@ -65,7 +65,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { apiGet } from '../utils/api';
+import { apiGet, apiPost } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { getBearerToken } from '../utils/authToken';
 
@@ -119,7 +119,8 @@ const fetchProfile = async () => {
     
     // Обновляем is_equipped для каждого аксессуара
     const updated = ownedAccessories.value.map(acc => {
-      const equipped = equippedAccessories.value.find(e => e.slot === acc.type);
+      const slot = typeToSlot[acc.type] || acc.type;
+      const equipped = equippedAccessories.value.find(e => e.slot === slot);
       return {
         ...acc,
         is_equipped: equipped && equipped.accessory?.id === acc.id
@@ -139,6 +140,14 @@ const fetchProfile = async () => {
   }
 };
 
+const typeToSlot: Record<string, string> = {
+  'frame': 'frame',
+  'title': 'title',
+  'avatar_overlay': 'overlay',
+  'icon': 'icon',
+  'effect': 'effect',
+};
+
 const equipAccessory = async (acc: any) => {
   try {
     const res = await apiPost(`/api/accessories/${acc.id}/equip`, {});
@@ -156,8 +165,9 @@ const equipAccessory = async (acc: any) => {
 };
 
 const unequipAccessory = async (acc: any) => {
+  const slot = typeToSlot[acc.type] || acc.type;
   try {
-    const res = await fetch(`/api/accessories/unequip/${acc.type}`, {
+    const res = await fetch(`/api/accessories/unequip/${slot}`, {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${getBearerToken()}`
