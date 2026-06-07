@@ -3,6 +3,9 @@
 /node_modules
 /vendor
 /public/hot
+/public/build
+/public/index.html
+/public/styles
 /storage/*.key
 .DS_Store
 /.replit
