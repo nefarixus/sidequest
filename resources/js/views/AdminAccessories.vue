@@ -150,7 +150,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
+import { apiGet, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
@@ -326,37 +326,35 @@ const submitForm = async () => {
       return;
     }
     
-    // Если есть медиафайл, отправляем как FormData
-    let res;
-    if (mediaFile.value) {
-      const formData = new FormData();
-      formData.append('name', form.name);
-      formData.append('type', form.type);
-      formData.append('description', form.description);
-      formData.append('price', String(form.price));
-      formData.append('is_rare', String(form.is_rare));
-      formData.append('is_featured', String(form.is_featured));
-      formData.append('is_active', String(form.is_active));
-      formData.append('sort_order', String(form.sort_order));
-      formData.append('media', mediaFile.value);
-      
-      // Laravel не понимает PUT в FormData — используем _method
-      if (editingId.value) {
-        formData.append('_method', 'PUT');
-      }
-      
-      res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        body: formData
-      });
-    } else {
-      // При редактировании без файла передаём и image_url чтобы не сбросить
-      const payload = editingId.value ? { ...form, image_url: form.image_url } : form;
-      res = await (editingId.value ? apiPut : apiPost)(url, payload);
+    // Всегда используем FormData, чтобы Laravel корректно принял поля
+    const formData = new FormData();
+    formData.append('name', form.name);
+    formData.append('type', form.type);
+    formData.append('description', form.description || '');
+    formData.append('price', String(form.price));
+    formData.append('is_rare', form.is_rare ? '1' : '0');
+    formData.append('is_featured', form.is_featured ? '1' : '0');
+    formData.append('is_active', form.is_active ? '1' : '0');
+    formData.append('sort_order', String(form.sort_order));
+    
+    // При редактировании передаём image_url чтобы не сбросить
+    if (editingId.value) {
+      formData.append('_method', 'PUT');
+      formData.append('image_url', form.image_url || '');
     }
+    
+    // Медиафайл — только если выбран новый
+    if (mediaFile.value) {
+      formData.append('media', mediaFile.value);
+    }
+    
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      },
+      body: formData
+    });
     
     const data = await res.json();
     
