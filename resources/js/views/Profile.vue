@@ -93,7 +93,7 @@
 
     <div v-else class="owned-accessories">
       <div v-for="acc in owned" :key="acc.id" class="owned-item">
-        <div class="owned-image">
+        <div v-if="acc.type !== 'title'" class="owned-image">
           <img :src="getAccessoryImage(acc)" :alt="acc.name" />
         </div>
         <div class="owned-info">

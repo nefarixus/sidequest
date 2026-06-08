@@ -22,7 +22,7 @@
         </div>
         <div class="accessories-grid">
           <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
-            <div class="accessory-image">
+            <div v-if="acc.type !== 'title'" class="accessory-image">
               <img :src="getAccessoryImage(acc)" :alt="acc.name" />
             </div>
             <div class="accessory-info">
@@ -214,7 +214,7 @@ const editAccessory = (acc: any) => {
   form.image_url = acc.image_url || '';
   form.is_rare = acc.is_rare; form.is_featured = acc.is_featured;
   form.is_active = acc.is_active; form.sort_order = acc.sort_order || 0;
-  activeTab.value = 'add';
+  removeMedia();
 };
 
 const cancelEdit = () => { editingId.value = null; resetForm(); };

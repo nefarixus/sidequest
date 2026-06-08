@@ -31,14 +31,14 @@
         :key="acc.id"
         :class="['accessory-card', acc.type, { rare: acc.is_rare }]"
       >
-        <div class="accessory-image">
+        <div v-if="acc.type !== 'title'" class="accessory-image">
           <img :src="getAccessoryImage(acc)" :alt="acc.name" />
           <div v-if="acc.is_rare" class="rare-badge">RARE</div>
         </div>
 
         <div class="accessory-info">
           <h3>{{ acc.name || 'Без названия' }}</h3>
-          <p v-if="acc.description" class="description">{{ acc.description }}</p>
+          <p v-if="acc.description && acc.type !== 'title'" class="description">{{ acc.description }}</p>
 
           <div class="accessory-meta">
             <span v-if="acc.is_equipped" class="equipped-badge">Активировано</span>

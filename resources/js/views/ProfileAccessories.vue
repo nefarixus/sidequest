@@ -37,14 +37,14 @@
             :key="acc.id"
             :class="['accessory-card', { equipped: acc.is_equipped }]"
           >
-            <div class="accessory-image">
+            <div v-if="acc.type !== 'title'" class="accessory-image">
               <img :src="getAccessoryImage(acc)" :alt="acc.name" />
               <div v-if="acc.is_equipped" class="equipped-badge">Активировано</div>
             </div>
 
             <div class="accessory-info">
               <h3>{{ acc.name }}</h3>
-              <p v-if="acc.description" class="description">{{ acc.description }}</p>
+              <p v-if="acc.description && acc.type !== 'title'" class="description">{{ acc.description }}</p>
               <button
                 v-if="!acc.is_equipped"
                 @click="equipAccessory(acc)"
