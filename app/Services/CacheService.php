@@ -26,6 +26,7 @@ class CacheService
     {
         return Cache::remember(self::CACHE_CATEGORIES, self::CACHE_TTL, function () {
             return \App\Models\Category::select('id', 'name', 'slug', 'description')
+                ->withCount('products')
                 ->orderBy('name')
                 ->get()
                 ->map(fn($c) => [
@@ -33,6 +34,7 @@ class CacheService
                     'name' => $c->name,
                     'slug' => $c->slug,
                     'description' => $c->description,
+                    'products_count' => $c->products_count,
                 ])
                 ->toArray();
         });
@@ -44,13 +46,16 @@ class CacheService
     public static function getTags(): array
     {
         return Cache::remember(self::CACHE_TAGS, self::CACHE_TTL, function () {
-            return \App\Models\Tag::select('id', 'name', 'slug')
+            return \App\Models\Tag::select('id', 'name', 'slug', 'color')
+                ->withCount('products')
                 ->orderBy('name')
                 ->get()
                 ->map(fn($t) => [
                     'id' => $t->id,
                     'name' => $t->name,
                     'slug' => $t->slug,
+                    'color' => $t->color,
+                    'products_count' => $t->products_count,
                 ])
                 ->toArray();
         });
