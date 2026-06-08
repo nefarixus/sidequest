@@ -27,7 +27,6 @@
           <input id="avatarInput" type="file" accept="image/*" @change="onAvatarChange" hidden>
         </label>
       </div>
-      <label for="avatarInput" class="profile-avatar-upload-standalone">&#9998;</label>
       <div class="profile-info">
         <div class="profile-name-row">
           <h1>{{ user.login }}</h1>
@@ -590,28 +589,6 @@ onMounted(() => loadData());
   z-index: 999;
 }
 
-/* Новый карандаш поверх всего */
-.profile-avatar-upload-standalone {
-  position: absolute;
-  bottom: -4px;
-  right: -4px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #4f46e5;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  cursor: pointer;
-  border: 2px solid #0f0f0f;
-  transition: transform 0.15s;
-  z-index: 999;
-  pointer-events: none;
-}
-/* Вся кликабельность через прозрачный карандаш внутри wrapper */
-.profile-avatar-upload-standalone:hover { transform: scale(1.1); }
 .profile-info h1 { margin: 0; font-size: 26px; font-family: var(--font-display); }
 .profile-level, .profile-title {
   margin-top: 0.5rem;
