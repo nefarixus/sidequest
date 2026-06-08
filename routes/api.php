@@ -72,7 +72,6 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/user/profile', [UserController::class, 'updateProfile']);
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
     Route::get('/user/orders', [UserController::class, 'orders']);
-    Route::get('/profile', [UserController::class, 'fullProfile']);  // Добавлен маршрут для получения полного профиля пользователя
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
