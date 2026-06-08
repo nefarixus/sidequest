@@ -38,70 +38,16 @@ class UserController extends Controller
      */
     public function show(Request $request)
     {
-        $user = $request->user();
-        
-        if (!$user) {
-            return response()->json(['error' => 'Unauthorized'], 401);
-        }
+        $user = $request->user()->loadCount([
+            'products as library_count',
+            'reviews as reviews_count',
+        ]);
 
         $this->migrateLegacyDataAvatar($user);
 
-        // Load user with appended attributes
         $user->append('avatar_url');
 
-        // Get user's library (products in user_products)
-        $library = $user->products()->with(['categories', 'tags'])->get();
-
-        // Get user's orders
-        $orders = $user->orders()->with(['items.product'])->orderBy('created_at', 'desc')->get();
-
-        // Get user's owned accessories
-        $ownedAccessories = $user->accessories()
-            ->withPivot('unlocked_at')
-            ->orderByDesc('pivot_unlocked_at')
-            ->get()
-            ->map(function ($accessory) {
-                return [
-                    'id' => $accessory->id,
-                    'name' => $accessory->name,
-                    'type' => $accessory->type,
-                    'image_url' => $accessory->image_url,
-                    'price' => $accessory->price,
-                    'is_rare' => $accessory->is_rare,
-                    'is_featured' => $accessory->is_featured,
-                    'unlocked_at' => $accessory->pivot->unlocked_at,
-                ];
-            });
-
-        // Get user's equipped accessories using the same approach as in profile() method
-        $equippedAccessories = UserEquippedAccessory::getUserEquipped($user->id);
-        
-        return response()->json([
-            'user' => $user,
-            'library' => $library,
-            'orders' => $orders->map(function ($order) {
-                return [
-                    'id' => $order->id,
-                    'total' => $order->total,
-                    'status' => $order->status,
-                    'created_at' => $order->created_at->format('d.m.Y H:i'),
-                    'items' => $order->items->map(function ($item) {
-                        return [
-                            'product_id' => $item->product_id,
-                            'product_name' => $item->product->name ?? 'Неизвестный продукт',
-                            'product_img' => $item->product->img ?? null,
-                            'quantity' => $item->quantity,
-                            'points_spent' => $item->points_spent,
-                        ];
-                    }),
-                ];
-            }),
-            'owned_accessories' => $ownedAccessories,
-            'equipped_frame' => $equippedAccessories['frame'] ?? null,
-            'equipped_overlay' => $equippedAccessories['overlay'] ?? null,
-            'equipped_icon' => $equippedAccessories['icon'] ?? null,
-            'equipped_title' => $equippedAccessories['title'] ?? null,
-        ]);
+        return response()->json($user);
     }
 
     /**
@@ -282,77 +228,6 @@ document.getElementById("upform").addEventListener("submit", async function(e) {
 </body>
 </html>';
         exit;
-    }
-
-    /**
-     * Get full user profile including accessories, library, and orders.
-     */
-    public function fullProfile(Request $request)
-    {
-        $user = $request->user();
-        
-        if (!$user) {
-            return response()->json(['error' => 'Unauthorized'], 401);
-        }
-
-        $this->migrateLegacyDataAvatar($user);
-
-        // Load user with appended attributes
-        $user->append('avatar_url');
-
-        // Get user's library (products in user_products)
-        $library = $user->products()->with(['categories', 'tags'])->get();
-
-        // Get user's orders
-        $orders = $user->orders()->with(['items.product'])->orderBy('created_at', 'desc')->get();
-
-        // Get user's owned accessories
-        $ownedAccessories = $user->accessories()
-            ->withPivot('unlocked_at')
-            ->orderByDesc('pivot_unlocked_at')
-            ->get()
-            ->map(function ($accessory) {
-                return [
-                    'id' => $accessory->id,
-                    'name' => $accessory->name,
-                    'type' => $accessory->type,
-                    'image_url' => $accessory->image_url,
-                    'price' => $accessory->price,
-                    'is_rare' => $accessory->is_rare,
-                    'is_featured' => $accessory->is_featured,
-                    'unlocked_at' => $accessory->pivot->unlocked_at,
-                ];
-            });
-
-        // Get user's equipped accessories using the same approach as in profile() method
-        $equippedAccessories = \App\Models\UserEquippedAccessory::getUserEquipped($user->id);
-        
-        return response()->json([
-            'user' => $user,
-            'library' => $library,
-            'orders' => $orders->map(function ($order) {
-                return [
-                    'id' => $order->id,
-                    'total' => $order->total,
-                    'status' => $order->status,
-                    'created_at' => $order->created_at->format('d.m.Y H:i'),
-                    'items' => $order->items->map(function ($item) {
-                        return [
-                            'product_id' => $item->product_id,
-                            'product_name' => $item->product->name ?? 'Неизвестный продукт',
-                            'product_img' => $item->product->img ?? null,
-                            'quantity' => $item->quantity,
-                            'points_spent' => $item->points_spent,
-                        ];
-                    }),
-                ];
-            }),
-            'owned_accessories' => $ownedAccessories,
-            'equipped_frame' => $equippedAccessories['frame'] ?? null,
-            'equipped_overlay' => $equippedAccessories['overlay'] ?? null,
-            'equipped_icon' => $equippedAccessories['icon'] ?? null,
-            'equipped_title' => $equippedAccessories['title'] ?? null,
-        ]);
     }
 
     /**

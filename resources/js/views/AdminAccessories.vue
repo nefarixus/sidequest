@@ -128,7 +128,6 @@ const loading = ref(false);
 const accessories = ref<any[]>([]);
 const activeCategory = ref('frame');
 const filteredAccessories = computed(() => {
-  if (activeCategory.value === 'all') return accessories.value;
   return accessories.value.filter((a: any) => a.type === activeCategory.value);
 });
 const saving = ref(false);

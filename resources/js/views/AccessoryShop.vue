@@ -93,7 +93,6 @@ const categories = [
 const accessories = ref<any[]>([]);
 
 const filteredAccessories = computed(() => {
-  if (activeCategory.value === 'all') return accessories.value;
   return accessories.value.filter((a) => a.type === activeCategory.value);
 });
 

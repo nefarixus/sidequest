@@ -88,7 +88,6 @@ const tabs = [
 ];
 
 const filteredAccessories = computed(() => {
-  if (activeTab.value === 'all') return ownedAccessories.value; // Это оставляем для совместимости, если потребуется
   return ownedAccessories.value.filter((a) => a.type === activeTab.value);
 });
 
