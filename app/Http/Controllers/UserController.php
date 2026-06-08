@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Notification;
+use App\Models\UserEquippedAccessory;
 use App\Services\ImageStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -277,5 +278,30 @@ document.getElementById("upform").addEventListener("submit", async function(e) {
         }
 
         return response()->json(['message' => 'Logged out successfully.']);
+    }
+    
+    /**
+     * Get the authenticated user's full profile including equipped accessories.
+     */
+    public function fullProfile(Request $request)
+    {
+        $user = $request->user();
+        
+        if (!$user) {
+            return response()->json(['error' => 'User not authenticated'], 401);
+        }
+
+        $this->migrateLegacyDataAvatar($user);
+
+        // Get equipped accessories using the UserEquippedAccessory model
+        $equippedAccessories = UserEquippedAccessory::getUserEquipped($user->id);
+
+        // Format the response to include user info and equipped accessories
+        $profileData = [
+            'user' => $user->append('avatar_url')->toArray(),
+            'equipped_accessories' => $equippedAccessories,
+        ];
+
+        return response()->json($profileData);
     }
 }
