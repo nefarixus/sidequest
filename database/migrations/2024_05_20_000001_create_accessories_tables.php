@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
-            $table->enum('type', ['frame', 'title', 'avatar_overlay', 'icon', 'effect']);
+            $table->enum('type', ['frame', 'title', 'avatar_overlay', 'icon']);
             $table->text('description')->nullable();
             $table->integer('price')->default(0);
             $table->string('image_url')->nullable();
@@ -36,7 +36,7 @@ return new class extends Migration
         Schema::create('user_equipped_accessories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->enum('slot', ['frame', 'title', 'overlay', 'icon', 'effect']);
+            $table->enum('slot', ['frame', 'title', 'overlay', 'icon']);
             $table->foreignId('accessory_id')->constrained('accessories');
             $table->timestamp('equipped_at');
             $table->timestamps();

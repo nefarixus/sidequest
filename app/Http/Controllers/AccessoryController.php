@@ -87,7 +87,6 @@ class AccessoryController extends Controller
                 'title' => 'Звания',
                 'avatar_overlay' => 'Оверлеи',
                 'icon' => 'Иконки',
-                'effect' => 'Эффекты',
             ],
         ]);
     }
@@ -172,7 +171,6 @@ class AccessoryController extends Controller
             'title' => 'title',
             'avatar_overlay' => 'overlay',
             'icon' => 'icon',
-            'effect' => 'effect',
         ];
 
         $slot = $typeToSlot[$accessory->type] ?? null;
@@ -198,7 +196,7 @@ class AccessoryController extends Controller
     {
         $user = Auth::user();
 
-        $validSlots = ['frame', 'title', 'overlay', 'icon', 'effect'];
+        $validSlots = ['frame', 'title', 'overlay', 'icon'];
 
         if (!in_array($slot, $validSlots)) {
             return response()->json([
@@ -257,7 +255,6 @@ class AccessoryController extends Controller
             'title' => 'title',
             'avatar_overlay' => 'overlay',
             'icon' => 'icon',
-            'effect' => 'effect',
         ];
 
         $slot = $typeToSlot[$accessory->type] ?? null;

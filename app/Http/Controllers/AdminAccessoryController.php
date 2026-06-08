@@ -30,7 +30,7 @@ class AdminAccessoryController extends Controller
         
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'type' => 'required|in:frame,title,avatar_overlay,icon,effect',
+            'type' => 'required|in:frame,title,avatar_overlay,icon',
             'description' => 'nullable|string',
             'price' => 'required|integer|min:0',
             'is_rare' => 'boolean',
@@ -76,7 +76,7 @@ class AdminAccessoryController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
-            'type' => 'sometimes|in:frame,title,avatar_overlay,icon,effect',
+            'type' => 'sometimes|in:frame,title,avatar_overlay,icon',
             'description' => 'nullable|string',
             'price' => 'sometimes|integer|min:0',
             'is_rare' => 'boolean',
@@ -130,7 +130,7 @@ class AdminAccessoryController extends Controller
         $validated = $request->validate([
             'accessories' => 'required|array',
             'accessories.*.name' => 'required|string|max:255',
-            'accessories.*.type' => 'required|in:frame,title,avatar_overlay,icon,effect',
+            'accessories.*.type' => 'required|in:frame,title,avatar_overlay,icon',
             'accessories.*.description' => 'nullable|string',
             'accessories.*.price' => 'required|integer|min:0',
             'accessories.*.image_url' => 'nullable|string|max:500',

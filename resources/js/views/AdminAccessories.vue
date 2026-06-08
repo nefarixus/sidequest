@@ -13,11 +13,9 @@
       <template v-else>
         <!-- Фильтр по категориям -->
         <div class="category-tabs">
-          <button :class="['tab', { active: activeCategory === 'frame' }]" @click="activeCategory = 'frame'">Рамки</button>
           <button :class="['tab', { active: activeCategory === 'title' }]" @click="activeCategory = 'title'">Звания</button>
           <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Рамка аватара</button>
           <button :class="['tab', { active: activeCategory === 'icon' }]" @click="activeCategory = 'icon'">Иконки</button>
-          <button :class="['tab', { active: activeCategory === 'effect' }]" @click="activeCategory = 'effect'">Эффекты</button>
         </div>
         <div class="accessories-grid">
           <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
@@ -126,7 +124,7 @@ const toast = useToast();
 const activeTab = ref('list');
 const loading = ref(false);
 const accessories = ref<any[]>([]);
-const activeCategory = ref('frame');
+const activeCategory = ref('title');
 const filteredAccessories = computed(() => {
   return accessories.value.filter((a: any) => a.type === activeCategory.value);
 });

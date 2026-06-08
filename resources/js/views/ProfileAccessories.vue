@@ -77,14 +77,12 @@ const error = ref('');
 const userPoints = ref(0);
 const ownedAccessories = ref<any[]>([]);
 const equippedAccessories = ref<any[]>([]);
-const activeTab = ref('frame'); // Изменил на 'frame' вместо 'all'
+const activeTab = ref('title'); // Изменил на 'title' вместо 'frame'
 
 const tabs = [
-  { key: 'frame', label: 'Рамки' },
   { key: 'title', label: 'Звания' },
   { key: 'avatar_overlay', label: 'Рамка аватара' },
   { key: 'icon', label: 'Иконки' },
-  { key: 'effect', label: 'Эффекты' },
 ];
 
 const filteredAccessories = computed(() => {
@@ -105,7 +103,6 @@ const getAccessoryImage = (acc: any) => {
     'title': '7c3aed',
     'avatar_overlay': '059669',
     'icon': 'd97706',
-    'effect': 'ec4899',
   };
   const color = colors[acc.type] || '6b7280';
   const name = acc.name || 'ACC';
@@ -119,8 +116,8 @@ const fetchProfile = async () => {
     if (!res.ok) throw new Error('Failed to fetch profile');
     const data = await res.json();
     userPoints.value = data.points || 0;
-    ownedAccessories.value = data.owned_accessories || [];
-    equippedAccessories.value = data.equipped_accessories || [];
+    ownedAccessories.value = data.owned || [];
+    equippedAccessories.value = data.equipped || [];
   } catch (err: any) {
     error.value = err.message;
     console.error(err);

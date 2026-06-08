@@ -57,7 +57,6 @@ class UserController extends Controller
         $userData['equipped_title'] = $user->getEquippedTitleAttribute();
         $userData['equipped_overlay'] = $user->getEquippedOverlayAttribute();
         $userData['equipped_icon'] = $user->getEquippedIconAttribute();
-        $userData['equipped_effect'] = $user->getEquippedEffectAttribute();
 
         $userData['avatar_url'] = $user->avatar_url;
 

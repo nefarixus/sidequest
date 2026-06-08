@@ -131,12 +131,4 @@ class User extends Authenticatable
             ->with('accessory')
             ->first();
     }
-
-    public function getEquippedEffectAttribute()
-    {
-        return UserEquippedAccessory::where('user_id', $this->id)
-            ->where('slot', 'effect')
-            ->with('accessory')
-            ->first();
-    }
 }

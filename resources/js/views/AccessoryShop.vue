@@ -86,7 +86,6 @@ const categories = [
   { key: 'title', label: 'Звания' },
   { key: 'avatar_overlay', label: 'Рамка аватара' },
   { key: 'icon', label: 'Иконки' },
-  { key: 'effect', label: 'Эффекты' },
 ];
 
 const accessories = ref<any[]>([]);
