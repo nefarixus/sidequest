@@ -82,14 +82,14 @@
       <div v-if="form.type !== 'title'" class="form-group media-uploader-group">
         <label>Медиа файл (картинка/анимация)</label>
         <div class="media-uploader" :class="{ 'has-file': mediaFile }">
-          <input ref="mediaInput" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif,.mp4,.webm" @change="onMediaSelect" hidden />
+          <input ref="mediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif,.mp4,.webm" @change="onMediaSelect" hidden />
           <div v-if="mediaPreview" class="media-preview">
             <img v-if="mediaType === 'image'" :src="mediaPreview" alt="Preview" />
             <video v-else-if="mediaType === 'video'" :src="mediaPreview" controls muted loop class="video-preview"></video>
             <div v-else class="no-preview">Нет предпросмотра</div>
             <button type="button" @click.stop="removeMedia" class="remove-media-btn" title="Удалить файл">&#10005;</button>
           </div>
-          <div v-else class="media-upload-placeholder" @click="$refs.mediaInput.click()">
+          <div v-else class="media-upload-placeholder" @click="mediaInputRef?.click()">
             <div class="upload-icon">&#8681;</div>
             <div class="upload-text">
               <span class="upload-title">Нажмите или перетащите файл</span>
@@ -135,16 +135,24 @@ const saving = ref(false);
 const message = ref('');
 const ok = ref(false);
 const editingId = ref<number | null>(null);
-const mediaInput = ref<HTMLInputElement | null>(null);
+const mediaInputRef = ref<HTMLInputElement | null>(null);
 const mediaFile = ref<File | null>(null);
 const mediaPreview = ref<string | null>(null);
 const mediaType = ref<'image' | 'video' | null>(null);
 const mediaError = ref<string | null>(null);
 
-const form = reactive({
-  name: '', type: 'frame', description: '', price: 0,
-  image_url: '', is_rare: false, is_featured: false,
-  is_active: true, sort_order: 0,
+const form = ref({
+  id: null,
+  name: '',
+  type: 'frame',
+  description: '',
+  price: 0,
+  image: null as File | null, // Добавляем тип для изображения
+  image_url: '',
+  is_rare: false,
+  is_featured: false,
+  is_active: true,
+  sort_order: 0
 });
 
 const getTypeLabel = (type: string) => {
@@ -176,7 +184,15 @@ const loadAccessories = async () => {
   finally { loading.value = false; }
 };
 
-const onTypeChange = () => { form.sort_order = 0; removeMedia(); };
+const onTypeChange = () => {
+  // При изменении типа аксессуара на 'title', очищаем поле изображения
+  if (form.value.type === 'title') {
+    form.value.image = null;
+    if (mediaInputRef.value) {
+      mediaInputRef.value.value = '';
+    }
+  }
+};
 
 const onMediaSelect = (event: Event) => {
   const input = event.target as HTMLInputElement;
@@ -203,76 +219,90 @@ const removeMedia = () => {
   mediaPreview.value = null;
   mediaType.value = null;
   mediaError.value = null;
-  if (mediaInput.value) mediaInput.value.value = '';
+  if (mediaInputRef.value) mediaInputRef.value.value = '';
 };
 
 const editAccessory = (acc: any) => {
   editingId.value = acc.id;
-  form.name = acc.name; form.type = acc.type;
-  form.description = acc.description || ''; form.price = acc.price;
-  form.image_url = acc.image_url || '';
-  form.is_rare = acc.is_rare; form.is_featured = acc.is_featured;
-  form.is_active = acc.is_active; form.sort_order = acc.sort_order || 0;
-  removeMedia();
+  form.value.name = acc.name; 
+  form.value.type = acc.type;
+  form.value.description = acc.description || ''; 
+  form.value.price = acc.price;
+  form.value.image_url = acc.image_url || '';
+  form.value.is_rare = acc.is_rare; 
+  form.value.is_featured = acc.is_featured;
+  form.value.is_active = acc.is_active; 
+  form.value.sort_order = acc.sort_order || 0;
+  activeTab.value = 'add';
 };
 
 const cancelEdit = () => { editingId.value = null; resetForm(); };
 
 const resetForm = () => {
-  form.name = ''; form.type = 'frame'; form.description = '';
-  form.price = 0; form.image_url = ''; form.is_rare = false;
-  form.is_featured = false; form.is_active = true; form.sort_order = 0;
-  removeMedia();
+  editingId.value = null;
+  form.value.name = ''; 
+  form.value.type = 'frame'; 
+  form.value.description = '';
+  form.value.price = 0; 
+  form.value.image_url = ''; 
+  form.value.is_rare = false;
+  form.value.is_featured = false; 
+  form.value.is_active = true; 
+  form.value.sort_order = 0;
 };
 
 const submitForm = async () => {
   saving.value = true;
-  message.value = '';
   mediaError.value = null;
   try {
-    const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/admin/accessories';
+    const formData = new FormData();
+    formData.append('name', form.value.name);
+    formData.append('type', form.value.type);
+    formData.append('description', form.value.description || '');
+    formData.append('price', String(form.value.price));
+    formData.append('is_rare', form.value.is_rare ? '1' : '0');
+    formData.append('is_featured', form.value.is_featured ? '1' : '0');
+    formData.append('is_active', form.value.is_active ? '1' : '0');
+    formData.append('sort_order', String(form.value.sort_order));
+
+    // Обработка изображения: если выбран новый файл, отправляем его, иначе используем существующий URL
+    if (mediaFile.value) {
+      formData.append('image', mediaFile.value);
+    } else {
+      formData.append('image_url', form.value.image_url || '');
+    }
+
+    const url = editingId.value ? `/api/accessories/${editingId.value}` : '/api/accessories';
+    const method = editingId.value ? 'PUT' : 'POST';
+
     const token = getBearerToken();
     if (!token) {
-      message.value = 'Вы не авторизованы';
-      ok.value = false;
-      saving.value = false;
-      return;
+      throw new Error('Вы не авторизованы');
     }
-    const formData = new FormData();
-    formData.append('name', form.name);
-    formData.append('type', form.type);
-    formData.append('description', form.description || '');
-    formData.append('price', String(form.price));
-    formData.append('is_rare', form.is_rare ? '1' : '0');
-    formData.append('is_featured', form.is_featured ? '1' : '0');
-    formData.append('is_active', form.is_active ? '1' : '0');
-    formData.append('sort_order', String(form.sort_order));
-    if (editingId.value) {
-      formData.append('_method', 'PUT');
-      formData.append('image_url', form.image_url || '');
-    }
-    if (mediaFile.value) formData.append('media', mediaFile.value);
+
     const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` },
+      method,
       body: formData,
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
     });
+
     const data = await res.json();
     if (res.ok) {
-      toast.success(data.message);
+      toast.success(data.message || (editingId.value ? 'Аксессуар обновлен' : 'Аксессуар создан'));
       resetForm();
       editingId.value = null;
       await loadAccessories();
       activeTab.value = 'list';
     } else {
-      message.value = data.message || 'Ошибка';
-      ok.value = false;
-      toast.error(message.value);
+      throw new Error(data.message || 'Failed to save accessory');
     }
-  } catch {
-    message.value = 'Сетевая ошибка';
-    ok.value = false;
-  } finally { saving.value = false; }
+  } catch (err: any) {
+    toast.error(err.message || 'Ошибка при сохранении');
+  } finally {
+    saving.value = false;
+  }
 };
 
 const deleteAccessory = async (id: number) => {
