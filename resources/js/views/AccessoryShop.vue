@@ -77,13 +77,12 @@ const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
 
 const userPoints = ref(0);
-const activeCategory = ref('all');
+const activeCategory = ref('frame');
 const loading = ref(true);
 const loadError = ref(false);
 const pointsLoading = ref(false);
 
 const categories = [
-  { key: 'all', label: 'Все' },
   { key: 'frame', label: 'Рамки' },
   { key: 'title', label: 'Звания' },
   { key: 'avatar_overlay', label: 'Рамка аватара' },
@@ -346,6 +345,11 @@ onMounted(async () => {
   height: auto !important;
 }
 
+.accessory-card.title {
+  min-height: 200px !important;
+  height: auto !important;
+}
+
 .accessory-card.icon {
   min-height: 280px !important;
   width: auto !important;
@@ -424,6 +428,10 @@ onMounted(async () => {
   flex: 1;
 }
 
+.accessory-info .description {
+  flex: 1;
+}
+
 .accessory-meta {
   display: flex;
   gap: 6px;
@@ -457,6 +465,7 @@ onMounted(async () => {
 .action-buttons {
   display: flex;
   gap: 8px;
+  margin-top: auto;
 }
 
 .buy-btn,
