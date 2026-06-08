@@ -133,7 +133,7 @@ class UserController extends Controller
         if (!$file) {
             Log::warning('[Avatar] No file received. PHP limits: upload_max=' . $uploadMax . ' post_max=' . $postMax);
             return response()->json([
-                'message' => 'Файл не загружен. Возможно, превышен лимит PHP (' . $uploadMax . '). Обратитесь к администратору.',
+                'message' => 'Файл не загружен. Возможно, превышена граница PHP (' . $uploadMax . '). Обратитесь к администратору.',
             ], 422);
         }
 
@@ -159,75 +159,192 @@ class UserController extends Controller
     }
 
     /**
+     * Get full user profile including accessories, library, and orders.
+     */
+    public function fullProfile(Request $request)
+    {
+        $user = $request->user();
+        
+        if (!$user) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $this->migrateLegacyDataAvatar($user);
+
+        // Load user with appended attributes
+        $user->append('avatar_url');
+
+        // Get user's library (products in user_products)
+        $library = $user->products()->with(['categories', 'tags'])->get();
+
+        // Get user's orders
+        $orders = $user->orders()->with(['items.product'])->orderBy('created_at', 'desc')->get();
+
+        // Get user's owned accessories
+        $ownedAccessories = $user->accessories()
+            ->withPivot('unlocked_at')
+            ->orderByDesc('pivot_unlocked_at')
+            ->get()
+            ->map(function ($accessory) {
+                return [
+                    'id' => $accessory->id,
+                    'name' => $accessory->name,
+                    'type' => $accessory->type,
+                    'image_url' => $accessory->image_url,
+                    'price' => $accessory->price,
+                    'is_rare' => $accessory->is_rare,
+                    'is_featured' => $accessory->is_featured,
+                    'unlocked_at' => $accessory->pivot->unlocked_at,
+                ];
+            });
+
+        // Get user's equipped accessories
+        $equippedAccessories = \App\Models\UserEquippedAccessory::where('user_id', $user->id)->get();
+        
+        // Format equipped accessories by type
+        $equippedFrame = null;
+        $equippedOverlay = null;
+        $equippedIcon = null;
+        $equippedTitle = null;
+        
+        foreach ($equippedAccessories as $equipped) {
+            switch ($equipped->slot) {
+                case 'frame':
+                    $equippedFrame = $equipped->load('accessory');
+                    break;
+                case 'overlay':
+                    $equippedOverlay = $equipped->load('accessory');
+                    break;
+                case 'icon':
+                    $equippedIcon = $equipped->load('accessory');
+                    break;
+                case 'title':
+                    $equippedTitle = $equipped->load('accessory');
+                    break;
+            }
+        }
+
+        return response()->json([
+            'user' => $user,
+            'library' => $library,
+            'orders' => $orders->map(function ($order) {
+                return [
+                    'id' => $order->id,
+                    'total' => $order->total,
+                    'status' => $order->status,
+                    'created_at' => $order->created_at->format('d.m.Y H:i'),
+                    'items' => $order->items->map(function ($item) {
+                        return [
+                            'product_id' => $item->product_id,
+                            'product_name' => $item->product->name ?? 'Неизвестный продукт',
+                            'product_img' => $item->product->img ?? null,
+                            'quantity' => $item->quantity,
+                            'points_spent' => $item->points_spent,
+                        ];
+                    }),
+                ];
+            }),
+            'owned_accessories' => $ownedAccessories,
+            'equipped_frame' => $equippedFrame,
+            'equipped_overlay' => $equippedOverlay,
+            'equipped_icon' => $equippedIcon,
+            'equipped_title' => $equippedTitle,
+        ]);
+    }
+
+    /**
      * HTML-форма загрузки аватара для popup (обход Vercel лимита ~4.5 МБ).
      */
     public function avatarUploadPage()
     {
-        echo '<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Загрузка аватара</title>
-<style>
-body{background:#111;color:#fff;font-family:sans-serif;margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center}
-.card{background:#1a1a2e;padding:30px;border-radius:16px;text-align:center;max-width:450px;width:90%}
-h2{color:#a78bfa;margin-top:0}
-.info{color:#9ca3af;font-size:13px;margin:12px 0}
-input[type=file]{display:block;margin:16px auto;color:#ccc;font-size:14px;width:100%;box-sizing:border-box}
-button{background:#7c3aed;color:#fff;border:none;padding:14px 40px;border-radius:30px;font-size:16px;font-weight:bold;cursor:pointer;width:100%}
-button:hover{background:#6d28d9}
-.loading{display:none;color:#fbbf24;margin-top:12px}.loading.active{display:block}
-.error{color:#f87171;margin-top:12px}
-.success{color:#4ade80;margin-top:12px}
-</style>
-</head>
-<body>
-<div class="card">
-<h2>Загрузка аватара</h2>
-<p class="info">Допустимые форматы: jpg, jpeg, png, webp, gif (до 5 МБ)</p>
-<form id="upform" enctype="multipart/form-data">
-<input type="file" name="avatar" accept="image/*" required>
-<button type="submit">Загрузить</button>
-<div class="loading" id="loading">Загрузка...</div>
-<div class="error" id="err"></div>
-<div class="success" id="ok"></div>
-</form>
-<script>
-// Токен передаётся через window.name (сохраняется при навигации на Beget)
-let token = window.name || "";
-if (!token || token.length < 20) {
-  document.getElementById("err").textContent = "Ошибка авторизации. Закройте окно и попробуйте снова.";
-}
-document.getElementById("upform").addEventListener("submit", async function(e) {
-  e.preventDefault();
-  const fd = new FormData(this);
-  document.getElementById("loading").classList.add("active");
-  document.getElementById("err").textContent = "";
-  try {
-    const res = await fetch("/api/user/avatar", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
-      body: fd
-    });
-    const data = await res.json();
-    if (res.ok) {
-      document.getElementById("ok").textContent = "Аватар обновлён!";
-      try { window.opener.postMessage({type:"avatar-uploaded", avatar_url: data.avatar_url}, "*"); } catch(e) {}
-      setTimeout(() => window.close(), 1200);
-    } else {
-      document.getElementById("err").textContent = data.message || "Ошибка загрузки";
+        return view('avatar-upload');
     }
-  } catch(err) {
-    document.getElementById("err").textContent = "Сетевая ошибка. Попробуйте ещё раз.";
-  } finally {
-    document.getElementById("loading").classList.remove("active");
-  }
-});
-</script>
-</div>
-</body>
-</html>';
-        exit;
+
+    /**
+     * Get full user profile data including accessories and orders.
+     */
+    public function profile(Request $request)
+    {
+        $user = $request->user();
+
+        // Load user with related counts
+        $user = $user->loadCount([
+            'products as library_count',
+            'reviews as reviews_count',
+        ]);
+
+        $this->migrateLegacyDataAvatar($user);
+
+        $user->append('avatar_url');
+
+        // Получаем аксессуары пользователя
+        $ownedAccessories = $user->accessories()
+            ->withPivot('unlocked_at')
+            ->orderByDesc('pivot_unlocked_at')
+            ->get()
+            ->map(function ($accessory) {
+                return [
+                    'id' => $accessory->id,
+                    'name' => $accessory->name,
+                    'type' => $accessory->type,
+                    'image_url' => $accessory->image_url,
+                    'price' => $accessory->price,
+                    'is_rare' => $accessory->is_rare,
+                    'is_featured' => $accessory->is_featured,
+                    'is_active' => $accessory->is_active,
+                ];
+            });
+
+        // Получаем экипированные аксессуары
+        $equippedAccessories = \App\Models\UserEquippedAccessory::getUserEquipped($user->id);
+
+        // Получаем заказы пользователя
+        $orders = \App\Models\Order::where('user_id', $user->id)
+            ->with(['items' => function($query) {
+                $query->with('product');
+            }])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function ($order) {
+                return [
+                    'id' => $order->id,
+                    'status' => $order->status,
+                    'total' => $order->total,
+                    'created_at' => $order->created_at->format('d.m.Y H:i'),
+                    'items' => $order->items->map(function ($item) {
+                        return [
+                            'product_id' => $item->product_id,
+                            'product_name' => $item->product->name ?? 'Неизвестный продукт',
+                            'product_img' => $item->product->img ?? null,
+                            'quantity' => $item->quantity,
+                            'points_spent' => $item->points_spent,
+                        ];
+                    }),
+                ];
+            });
+
+        // Получаем библиотеку пользователя
+        $library = $user->products()->get()->map(function ($product) {
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'description' => $product->description,
+                'img' => $product->img,
+                'created_at' => $product->created_at->format('d.m.Y'),
+            ];
+        });
+
+        return response()->json([
+            'user' => $user,
+            'library' => $library,
+            'orders' => $orders,
+            'owned_accessories' => $ownedAccessories,
+            'equipped_frame' => $equippedAccessories['frame'] ?? null,
+            'equipped_overlay' => $equippedAccessories['overlay'] ?? null,
+            'equipped_icon' => $equippedAccessories['icon'] ?? null,
+            'equipped_title' => $equippedAccessories['title'] ?? null,
+        ]);
     }
 
     /**

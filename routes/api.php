@@ -27,14 +27,17 @@ use App\Http\Controllers\AdminConfigController;
 use App\Http\Controllers\AdminFormUploadController;
 use App\Http\Controllers\AdminCorsController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route as RouteFacade;
 
 /** Публичный каталог без сессии */
 $publicWithoutSession = [
     EnsureFrontendRequestsAreStateful::class,
     \App\Http\Middleware\RecoverInvalidSessionCookie::class,
     \App\Http\Middleware\EncryptCookies::class,
-    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
-    \Illuminate\Session\Middleware\StartSession::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
 ];
 
 Route::get('/health', [HealthController::class, 'show'])->withoutMiddleware($publicWithoutSession);
@@ -144,6 +147,9 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::post('/achievements', [AdminGamificationController::class, 'storeAchievement']);
         Route::put('/achievements/{id}', [AdminGamificationController::class, 'updateAchievement']);
         Route::delete('/achievements/{id}', [AdminGamificationController::class, 'destroyAchievement']);
+        
+        // Маршрут для получения полного профиля пользователя
+        Route::get('/profile', [UserController::class, 'fullProfile']);
     });
 });
 
