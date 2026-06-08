@@ -17,7 +17,7 @@
         <h2>Ваши аксессуары</h2>
         
         <div v-if="ownedAccessories.length === 0" class="empty-state">
-          <p>У вас пока нет аксессуаров. Купите их в <router-link to="/shop">магазине</router-link></p>
+          <p>У вас пока нет аксессуаров. Купите их в <router-link to="/accessories">магазине</router-link></p>
         </div>
 
         <div v-else class="accessories-tabs">
