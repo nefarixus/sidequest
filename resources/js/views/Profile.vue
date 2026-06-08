@@ -13,7 +13,7 @@
     <div v-else class="profile-container">
     <!-- Шапка профиля -->
     <div class="profile-header" :class="equippedFrame?.accessory?.slug || ''" style="position:relative">
-      <div class="profile-avatar-wrapper">
+      <div class="profile-avatar-wrapper" @click="avatarInputRef?.click()">
         <template v-if="user.avatar_url">
           <img :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
           <div v-if="equippedOverlay?.accessory?.image_url" class="profile-avatar-overlay">
@@ -23,10 +23,8 @@
         <template v-else>
           <div class="profile-avatar">{{ userInitial }}</div>
         </template>
-        <label for="avatarInput" class="profile-avatar-upload" title="Сменить аватар">
-          <input id="avatarInput" type="file" accept="image/*" @change="onAvatarChange" hidden>
-        </label>
       </div>
+      <input ref="avatarInputRef" type="file" accept="image/*" @change="onAvatarChange" style="display:none">
       <div class="profile-info">
         <div class="profile-name-row">
           <h1>{{ user.login }}</h1>
@@ -171,6 +169,8 @@ const equippedTitle = computed(() => equipped.value.find((e: any) => e.slot === 
 const equippedOverlay = computed(() => equipped.value.find((e: any) => e.slot === 'overlay'));
 const equippedIcon = computed(() => equipped.value.find((e: any) => e.slot === 'icon'));
 const equippedEffect = computed(() => equipped.value.find((e: any) => e.slot === 'effect'));
+
+const avatarInputRef = ref<HTMLInputElement | null>(null);
 
 const userInitial = computed(() => {
   const name = user.value.login || userEmail.value;
@@ -576,17 +576,6 @@ onMounted(() => loadData());
   margin-bottom: 28px;
   padding: 0.5rem;
   border-radius: 24px;
-}
-/* Старый карандаш внутри wrapper — скрыт, выбирать аватар будем через standalone */
-.profile-avatar-upload {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  z-index: 999;
 }
 
 .profile-info h1 { margin: 0; font-size: 26px; font-family: var(--font-display); }
