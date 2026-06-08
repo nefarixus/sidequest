@@ -27,17 +27,14 @@ use App\Http\Controllers\AdminConfigController;
 use App\Http\Controllers\AdminFormUploadController;
 use App\Http\Controllers\AdminCorsController;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
-use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
-use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Route as RouteFacade;
 
 /** Публичный каталог без сессии */
 $publicWithoutSession = [
     EnsureFrontendRequestsAreStateful::class,
     \App\Http\Middleware\RecoverInvalidSessionCookie::class,
     \App\Http\Middleware\EncryptCookies::class,
-    AddQueuedCookiesToResponse::class,
-    StartSession::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Session\Middleware\StartSession::class,
 ];
 
 Route::get('/health', [HealthController::class, 'show'])->withoutMiddleware($publicWithoutSession);
@@ -75,6 +72,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::post('/user/profile', [UserController::class, 'updateProfile']);
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
     Route::get('/user/orders', [UserController::class, 'orders']);
+    Route::get('/profile', [UserController::class, 'fullProfile']);  // Добавлен маршрут для получения полного профиля пользователя
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
@@ -147,9 +145,6 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::post('/achievements', [AdminGamificationController::class, 'storeAchievement']);
         Route::put('/achievements/{id}', [AdminGamificationController::class, 'updateAchievement']);
         Route::delete('/achievements/{id}', [AdminGamificationController::class, 'destroyAchievement']);
-        
-        // Маршрут для получения полного профиля пользователя
-        Route::get('/profile', [UserController::class, 'fullProfile']);
     });
 });
 
