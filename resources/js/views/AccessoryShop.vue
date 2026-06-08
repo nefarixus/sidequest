@@ -77,7 +77,7 @@ const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
 
 const userPoints = ref(0);
-const activeCategory = ref('frame');
+const activeCategory = ref('title');
 const loading = ref(true);
 const loadError = ref(false);
 const pointsLoading = ref(false);
