@@ -42,13 +42,26 @@ class UserController extends Controller
         $user = $request->user()->loadCount([
             'products as library_count',
             'reviews as reviews_count',
+        ])->load([
+            'equippedAccessories' => function ($query) {
+                $query->with('accessory');
+            },
+            'accessories' // Load owned accessories
         ]);
 
         $this->migrateLegacyDataAvatar($user);
 
-        $user->append('avatar_url');
+        // Manually append the equipped accessories attributes since they depend on relationships
+        $userData = $user->toArray();
+        $userData['equipped_frame'] = $user->getEquippedFrameAttribute();
+        $userData['equipped_title'] = $user->getEquippedTitleAttribute();
+        $userData['equipped_overlay'] = $user->getEquippedOverlayAttribute();
+        $userData['equipped_icon'] = $user->getEquippedIconAttribute();
+        $userData['equipped_effect'] = $user->getEquippedEffectAttribute();
 
-        return response()->json($user);
+        $userData['avatar_url'] = $user->avatar_url;
+
+        return response()->json($userData);
     }
 
     /**
@@ -280,28 +293,4 @@ document.getElementById("upform").addEventListener("submit", async function(e) {
         return response()->json(['message' => 'Logged out successfully.']);
     }
     
-    /**
-     * Get the authenticated user's full profile including equipped accessories.
-     */
-    public function fullProfile(Request $request)
-    {
-        $user = $request->user();
-        
-        if (!$user) {
-            return response()->json(['error' => 'User not authenticated'], 401);
-        }
-
-        $this->migrateLegacyDataAvatar($user);
-
-        // Get equipped accessories using the UserEquippedAccessory model
-        $equippedAccessories = UserEquippedAccessory::getUserEquipped($user->id);
-
-        // Format the response to include user info and equipped accessories
-        $profileData = [
-            'user' => $user->append('avatar_url')->toArray(),
-            'equipped_accessories' => $equippedAccessories,
-        ];
-
-        return response()->json($profileData);
-    }
 }

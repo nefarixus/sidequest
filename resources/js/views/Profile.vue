@@ -180,25 +180,29 @@ const userInitial = computed(() => {
 });
 
 const fetchProfile = async () => {
+  console.log('[Profile] Fetching profile started');
   try {
-    const res = await apiGet('/api/profile');
+    const res = await apiGet('/api/user');
     if (!res.ok) throw new Error('Failed to fetch profile');
     const data = await res.json();
-    user.value = data.user;
-    library.value = data.library;
-    orders.value = data.orders || [];
-    owned.value = data.owned_accessories || [];
+    console.log('[Profile] Profile loaded:', data);
+    
+    user.value = data;
+    library.value = data.library || [];
+    owned.value = data.accessories || [];
+
+    // Extract equipped accessories from the user object
     equippedFrame.value = data.equipped_frame;
-    equippedOverlay.value = data.equipped_overlay;
     equippedIcon.value = data.equipped_icon;
     equippedTitle.value = data.equipped_title;
+    equippedOverlay.value = data.equipped_overlay;
+    equippedEffect.value = data.equipped_effect;
 
-    // Заполняем форму данными пользователя
-    editForm.value.login = data.user.login;
-    editForm.value.bio = data.user.bio || '';
-  } catch (err: any) {
-    console.error(err);
-  } finally {
+    loading.value = false;
+    console.log('[Profile] Profile loaded successfully');
+  } catch (error: any) {
+    console.error('[Profile] Error loading profile:', error);
+    errorMessage.value = error.message || 'Failed to load profile';
     loading.value = false;
   }
 };
@@ -207,7 +211,7 @@ const saveProfile = async () => {
   savingProfile.value = true;
   saveMessage.value = '';
   try {
-    const res = await apiPost('/api/profile', editForm.value);
+    const res = await apiPost('/api/user/profile', editForm.value);
     const data = await res.json();
     if (res.ok) {
       user.value.login = data.user.login;
@@ -236,26 +240,23 @@ const onAvatarChange = async (e: Event) => {
 
   const formData = new FormData();
   formData.append('avatar', file);
+  
+  // NOTE: /api/user/avatar — специальный endpoint для загрузки аватаров (обход Vercel CORS)
+  //       см. UserController::avatarUploadPage() для HTML-формы (popup)
+  const res = await fetch('/api/user/avatar', {
+    method: 'POST',
+    body: formData,
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  });
 
-  try {
-    const token = getBearerToken();
-    const res = await fetch('/api/profile/avatar', {
-      method: 'POST',
-      body: formData,
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
-
-    const data = await res.json();
-    if (res.ok) {
-      user.value.avatar_url = data.avatar_url;
-      toast.success('Аватар обновлен!');
-    } else {
-      throw new Error(data.message || 'Failed to upload avatar');
-    }
-  } catch (err: any) {
-    toast.error(err.message || 'Ошибка при загрузке аватара');
+  const data = await res.json();
+  if (res.ok) {
+    user.value.avatar_url = data.avatar_url;
+    toast.success('Аватар обновлен!');
+  } else {
+    throw new Error(data.message || 'Failed to upload avatar');
   }
 };
 

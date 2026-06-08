@@ -69,7 +69,6 @@ Route::post('/admin/form-upload', [AdminFormUploadController::class, 'uploadForm
 Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->group(function () {
     Route::get('/user', [UserController::class, 'show']);
     Route::get('/user/avatar', [UserController::class, 'avatar']);
-    Route::post('/user/profile', [UserController::class, 'updateProfile']);
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
     Route::get('/user/orders', [UserController::class, 'orders']);
     Route::get('/notifications', [NotificationController::class, 'index']);
