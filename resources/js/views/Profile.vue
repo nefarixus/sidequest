@@ -162,6 +162,9 @@ const equippedFrame = ref<any>(null);
 const equippedOverlay = ref<any>(null);
 const equippedIcon = ref<any>(null);
 const equippedTitle = ref<any>(null);
+const equippedEffect = ref<any>(null);
+
+const errorMessage = ref<string | null>(null);
 
 const avatarInputRef = ref<HTMLInputElement>();
 
