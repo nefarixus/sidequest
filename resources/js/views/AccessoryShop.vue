@@ -83,7 +83,6 @@ const loadError = ref(false);
 const pointsLoading = ref(false);
 
 const categories = [
-  { key: 'frame', label: 'Рамки' },
   { key: 'title', label: 'Звания' },
   { key: 'avatar_overlay', label: 'Рамка аватара' },
   { key: 'icon', label: 'Иконки' },
