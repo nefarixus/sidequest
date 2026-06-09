@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "/api/beget.js"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/api/beget.js"
     }
   ],
   "headers": [
