@@ -40,6 +40,7 @@
         </div>
       </template>
     </div>
+    
 
     <div v-if="activeTab === 'add'" class="accessory-form">
       <h2>{{ editingId ? 'Редактировать' : 'Добавить новый' }}</h2>
@@ -144,7 +145,7 @@ const form = ref({
   type: 'frame',
   description: '',
   price: 0,
-  image: null as File | null, // Добавляем тип для изображения
+  image: null as File | null, // Добавляем тип для изображения =(
   image_url: '',
   is_rare: false,
   is_featured: false,
