@@ -172,11 +172,27 @@ class AdminAccessoryController extends Controller
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $accessory = Accessory::findOrFail($id);
         $accessory->delete();
-        return response()->json(['ok' => true, 'message' => 'Аксессуар удалён']);
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Аксессуар удалён',
+        ]);
+    }
+    
+    /**
+     * Display the specified accessory.
+     */
+    public function show(int $id): JsonResponse
+    {
+        $accessory = Accessory::findOrFail($id);
+
+        return response()->json([
+            'accessory' => $accessory,
+        ]);
     }
 
     public function bulkImport(Request $request): JsonResponse

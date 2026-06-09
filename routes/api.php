@@ -128,6 +128,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         // Управление аксессуарами
         Route::get('/accessories', [AdminAccessoryController::class, 'index']);
         Route::post('/accessories', [AdminAccessoryController::class, 'store']);
+        Route::get('/accessories/{id}', [AdminAccessoryController::class, 'show']);  // Добавлен маршрут для получения одного аксессуара
         Route::put('/accessories/{id}', [AdminAccessoryController::class, 'update']);
         Route::delete('/accessories/{id}', [AdminAccessoryController::class, 'destroy']);
         Route::post('/accessories/bulk-import', [AdminAccessoryController::class, 'bulkImport']);
