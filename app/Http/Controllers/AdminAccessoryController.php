@@ -11,8 +11,18 @@ use Illuminate\Http\UploadedFile;
 
 class AdminAccessoryController extends Controller
 {
-    public function index(): JsonResponse
+    private function requireAdmin(Request $request)
     {
+        $user = $request->user();
+        if (!$user || $user->role !== 'admin') {
+            abort(403, 'Доступ запрещён. Требуются права администратора.');
+        }
+        return $user;
+    }
+    
+    public function index(Request $request): JsonResponse
+    {
+        $this->requireAdmin($request);
         $accessories = Accessory::orderBy('sort_order')->orderBy('id')->get();
         return response()->json([
             'accessories' => $accessories,
@@ -21,6 +31,7 @@ class AdminAccessoryController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->requireAdmin($request);
         Log::info('[AdminAccessory] STORE request', [
             'method' => $request->method(),
             'has_file' => $request->hasFile('media') ? 'YES' : 'NO',
@@ -66,6 +77,7 @@ class AdminAccessoryController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
+        $this->requireAdmin($request);
         Log::info('[AdminAccessory] UPDATE raw input data', [
             'method' => $request->method(),
             'all_input' => $request->all(),
@@ -246,6 +258,7 @@ class AdminAccessoryController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
+        $this->requireAdmin($request);
         $accessory = Accessory::findOrFail($id);
         $accessory->delete();
 
@@ -258,8 +271,9 @@ class AdminAccessoryController extends Controller
     /**
      * Display the specified accessory.
      */
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
+        $this->requireAdmin($request);
         $accessory = Accessory::findOrFail($id);
 
         return response()->json([
@@ -269,6 +283,7 @@ class AdminAccessoryController extends Controller
 
     public function bulkImport(Request $request): JsonResponse
     {
+        $this->requireAdmin($request);
         $validated = $request->validate([
             'accessories' => 'required|array',
             'accessories.*.name' => 'required|string|max:255',
