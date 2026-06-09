@@ -70,9 +70,16 @@ class AdminAccessoryController extends Controller
             'has_file' => $request->hasFile('media') ? 'YES' : 'NO',
             'all_files' => array_keys($request->allFiles()),
             'content_type' => $request->header('Content-Type'),
+            'request_data' => $request->except(['media']),
         ]);
 
         $accessory = Accessory::findOrFail($id);
+        Log::info('[AdminAccessory] Found accessory', [
+            'id' => $accessory->id,
+            'name' => $accessory->name,
+            'type' => $accessory->type,
+            'image_url' => $accessory->image_url,
+        ]);
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
@@ -95,20 +102,44 @@ class AdminAccessoryController extends Controller
         if (isset($validated['sort_order'])) $validated['sort_order'] = $request->integer('sort_order');
 
         if ($request->hasFile('media')) {
+            Log::info('[AdminAccessory] Processing media upload', [
+                'original_name' => $request->file('media')->getClientOriginalName(),
+                'type' => $request->file('media')->getMimeType(),
+                'size' => $request->file('media')->getSize(),
+            ]);
+            
             $result = $this->saveMediaFile($request->file('media'), $validated['name'] ?? $accessory->name);
             if ($result['error']) {
+                Log::error('[AdminAccessory] Media save error', ['error' => $result['error']]);
                 return response()->json(['ok' => false, 'message' => $result['error']], 422);
             }
             
             // Удаляем старый файл
             if ($accessory->image_url && str_starts_with($accessory->image_url, '/accessories/')) {
                 $oldPath = public_path($accessory->image_url);
-                if (file_exists($oldPath)) @unlink($oldPath);
+                Log::info('[AdminAccessory] Attempting to delete old file', ['path' => $oldPath, 'exists' => file_exists($oldPath)]);
+                if (file_exists($oldPath)) {
+                    $deleted = @unlink($oldPath);
+                    Log::info('[AdminAccessory] Old file deletion result', ['success' => $deleted]);
+                }
+            } elseif ($accessory->image_url && str_starts_with($accessory->image_url, '/storage/accessories/')) {
+                // Если файл был в storage, удаляем его оттуда
+                $relativePath = substr($accessory->image_url, strlen('/storage/'));
+                $oldPath = storage_path('app/public/' . $relativePath);
+                Log::info('[AdminAccessory] Attempting to delete old file from storage', ['path' => $oldPath, 'exists' => file_exists($oldPath)]);
+                if (file_exists($oldPath)) {
+                    $deleted = @unlink($oldPath);
+                    Log::info('[AdminAccessory] Old storage file deletion result', ['success' => $deleted]);
+                }
             }
             
             $validated['image_url'] = $result['url'];
+            Log::info('[AdminAccessory] New image URL set', ['url' => $result['url']]);
+        } else {
+            Log::info('[AdminAccessory] No media file in request, keeping current image');
         }
 
+        Log::info('[AdminAccessory] Updating accessory with data', ['validated' => $validated]);
         $accessory->update($validated);
 
         return response()->json([
@@ -204,14 +235,34 @@ class AdminAccessoryController extends Controller
         
         Log::info('[AdminAccessory] public_path: ' . $publicDir);
         Log::info('[AdminAccessory] target dir: ' . $targetDir);
+        Log::info('[AdminAccessory] target dir exists: ' . (is_dir($targetDir) ? 'yes' : 'no'));
+        Log::info('[AdminAccessory] parent dir writable: ' . (is_writable(dirname($targetDir)) ? 'yes' : 'no'));
 
         // Создаём директорию если нет
         if (!is_dir($targetDir)) {
+            $prevMask = umask(0); // Временно сбрасываем маску прав
             $mkdirResult = @mkdir($targetDir, 0755, true);
+            umask($prevMask); // Восстанавливаем маску
+            
             Log::info('[AdminAccessory] mkdir result: ' . ($mkdirResult ? 'ok' : 'fail'));
             if (!$mkdirResult) {
                 $error = error_get_last();
-                return ['error' => 'Не удалось создать директорию: ' . ($error['message'] ?? 'неизвестная ошибка'), 'url' => null];
+                Log::error('[AdminAccessory] mkdir error: ' . ($error['message'] ?? 'unknown error'));
+                
+                // Пробуем создать через storage директорию как альтернативу
+                $storageDir = storage_path('app/public/accessories');
+                if (!is_dir($storageDir)) {
+                    $storageMkdirResult = @mkdir($storageDir, 0755, true);
+                    if ($storageMkdirResult) {
+                        Log::info('[AdminAccessory] Using storage directory as fallback');
+                        $targetDir = $storageDir;
+                    } else {
+                        return ['error' => 'Не удалось создать директорию: ' . ($error['message'] ?? 'неизвестная ошибка'), 'url' => null];
+                    }
+                } else {
+                    Log::info('[AdminAccessory] Using existing storage directory as fallback');
+                    $targetDir = $storageDir;
+                }
             }
         }
 
@@ -261,6 +312,13 @@ class AdminAccessoryController extends Controller
             return ['error' => 'Файл не был сохранён (пустой или отсутствует)', 'url' => null];
         }
 
-        return ['error' => null, 'url' => '/accessories/' . $filename];
+        // Определяем URL в зависимости от того, где сохранили файл
+        if (strpos($targetDir, storage_path()) === 0) {
+            // Если файл сохранен в storage, то используем ссылку на /storage/
+            return ['error' => null, 'url' => '/storage/accessories/' . $filename];
+        } else {
+            // Если файл сохранен в public, то используем ссылку на /accessories/
+            return ['error' => null, 'url' => '/accessories/' . $filename];
+        }
     }
 }

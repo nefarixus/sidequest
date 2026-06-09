@@ -65,6 +65,23 @@ Route::get('/products/{id}/similar', [ProductController::class, 'similar'])->wit
 Route::get('/admin/form-upload', [AdminFormUploadController::class, 'showForm'])->withoutMiddleware($publicWithoutSession);
 Route::post('/admin/form-upload', [AdminFormUploadController::class, 'uploadForm'])->withoutMiddleware($publicWithoutSession);
 
+// Маршрут для обслуживания файлов из storage (для файлов аксессуаров)
+Route::get('/storage/{path}', function (string $path) {
+    $fullPath = storage_path('app/public/' . $path);
+    
+    if (!file_exists($fullPath)) {
+        abort(404);
+    }
+    
+    $mimeType = mime_content_type($fullPath);
+    $response = response()->file($fullPath, [
+        'Content-Type' => $mimeType,
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+    
+    return $response;
+})->where('path', '.*')->withoutMiddleware($publicWithoutSession);
+
 // Аутентифицированные маршруты
 Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->group(function () {
     Route::get('/user', [UserController::class, 'show']);

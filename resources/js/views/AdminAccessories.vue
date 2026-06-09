@@ -40,7 +40,6 @@
         </div>
       </template>
     </div>
-    
 
     <div v-if="activeTab === 'add'" class="accessory-form">
       <h2>{{ editingId ? 'Редактировать' : 'Добавить новый' }}</h2>
@@ -145,7 +144,7 @@ const form = ref({
   type: 'frame',
   description: '',
   price: 0,
-  image: null as File | null, // Добавляем тип для изображения =(
+  image: null as File | null, // Добавляем тип для изображения
   image_url: '',
   is_rare: false,
   is_featured: false,
@@ -270,7 +269,7 @@ const submitForm = async () => {
       formData.append('image_url', form.value.image_url || '');
     }
 
-    const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/admin/accessories';
+    const url = editingId.value ? `/api/accessories/${editingId.value}` : '/api/accessories';
     const method = editingId.value ? 'PUT' : 'POST';
 
     const token = getBearerToken();
@@ -290,9 +289,11 @@ const submitForm = async () => {
     if (res.ok) {
       toast.success(data.message || (editingId.value ? 'Аксессуар обновлен' : 'Аксессуар создан'));
       resetForm();
-      await loadAccessories(); // Обновляем список после успешного действия
+      editingId.value = null;
+      await loadAccessories();
+      activeTab.value = 'list';
     } else {
-      toast.error(data.message || 'Ошибка при сохранении');
+      throw new Error(data.message || 'Failed to save accessory');
     }
   } catch (err: any) {
     toast.error(err.message || 'Ошибка при сохранении');

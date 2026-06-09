@@ -216,12 +216,6 @@ onMounted(fetchProfile);
   height: auto !important;
 }
 
-.accessory-card.icon {
-  min-height: 280px !important;
-  width: auto !important;
-  height: auto !important;
-}
-
 .accessory-card:hover { 
   transform: translateY(-6px); 
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); 

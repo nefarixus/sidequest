@@ -18,6 +18,10 @@
       "destination": "/api/beget?target=sanctum&path=:path*"
     },
     {
+      "source": "/storage/:path*",
+      "destination": "/api/beget?target=storage&path=:path*"
+    },
+    {
       "source": "/build/(.*)",
       "destination": "/build/$1"
     },
