@@ -253,59 +253,23 @@ async function submitForm() {
   ok.value = false;
 
   try {
-    // Проверяем токен в localStorage и cookie
-    let token = localStorage.getItem('token');
+    // Отладочная информация
+    console.log('DEBUG: Starting submitForm');
+    console.log('DEBUG: Token exists:', !!localStorage.getItem('token'));
+    console.log('DEBUG: Editing ID:', editingId.value);
+    console.log('DEBUG: Form data keys:', Object.keys(form.value));
+    console.log('DEBUG: Media file selected:', !!mediaFile.value);
+    console.log('DEBUG: VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
+
+    // Просто проверяем токен в localStorage
+    const token = localStorage.getItem('token');
     
-    // Если токен не найден в localStorage, пробуем получить из cookie
     if (!token) {
-      const cookies = document.cookie.split(';');
-      for (let i = 0; i < cookies.length; i++) {
-        const cookie = cookies[i].trim();
-        if (cookie.startsWith('token=')) {
-          token = cookie.substring('token='.length, cookie.length);
-          break;
-        }
-      }
+      console.log('DEBUG: Token not found in localStorage');
+      throw new Error('Токен авторизации не найден. Пожалуйста, войдите в систему.');
     }
     
-    // Если токен все еще не найден, проверяем наличие сессии через sanctum
-    if (!token) {
-      // Для Laravel Sanctum проверяем сессию
-      const csrfResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/sanctum/csrf-cookie`);
-      if (!csrfResponse.ok) {
-        throw new Error('Требуется аутентификация. Пожалуйста, войдите в систему.');
-      }
-      
-      // Проверяем, есть ли пользователь в сессии
-      const userResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/user`, {
-        credentials: 'include'
-      });
-      
-      if (!userResponse.ok) {
-        window.location.href = '/login';
-        throw new Error('Требуется аутентификация. Пожалуйста, войдите в систему.');
-      }
-      
-      // Если пользователь аутентифицирован, продолжаем без токена (используем сессию)
-      token = null;
-    }
-    
-    // Если токен найден, проверяем его валидность
-    if (token) {
-      const authCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/user`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (!authCheck.ok) {
-        // Если токен недействителен, пробуем получить его заново или направляем на вход
-        localStorage.removeItem('token');
-        window.location.href = '/login';
-        throw new Error('Требуется авторизация');
-      }
-    }
+    console.log('DEBUG: Token retrieved from localStorage');
 
     const formData = new FormData();
     
@@ -313,47 +277,63 @@ async function submitForm() {
     for (const key in form.value) {
       if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
         formData.append(key, form.value[key]);
+        console.log(`DEBUG: Added form field ${key}: ${form.value[key]}`);
       }
     }
     
     // Обработка изображения: если выбран новый файл, отправляем его, иначе используем существующий URL
     if (mediaFile.value) {
       formData.append('media', mediaFile.value);
+      console.log('DEBUG: Added media file to form data');
     } else {
       // При обновлении отправляем текущий image_url, если он есть
       if (editingId.value && form.value.image_url) {
         formData.append('image_url', form.value.image_url);
+        console.log('DEBUG: Added existing image_url to form data');
       } else {
         formData.append('image_url', form.value.image_url || '');
+        console.log('DEBUG: Added empty image_url to form data');
       }
     }
 
     // Определяем URL и метод
     // Используем базовый URL, но убираем лишние части, если VITE_API_BASE_URL не определен
     let baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    console.log('DEBUG: Base URL before processing:', baseUrl);
+    
     // Убираем завершающий слэш, если есть
     baseUrl = baseUrl.replace(/\/$/, '');
+    console.log('DEBUG: Base URL after processing:', baseUrl);
     
     // Если baseUrl пустой, используем относительный путь
     const url = editingId.value 
       ? `${baseUrl ? baseUrl + '/' : ''}api/admin/accessories/${editingId.value}`
       : `${baseUrl ? baseUrl + '/' : ''}api/admin/accessories`;
     const method = editingId.value ? 'PUT' : 'POST';
+    
+    console.log('DEBUG: Final request URL:', url);
+    console.log('DEBUG: Request method:', method);
+    console.log('DEBUG: Authorization header:', `Bearer ${token.substring(0, 10)}...`);
 
     // Выполняем запрос с использованием fetch
     const response = await fetch(url, {
       method,
       body: formData,
       headers: {
-        // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
         'Authorization': `Bearer ${token}`,
+        // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
       },
     });
 
+    console.log('DEBUG: Response status:', response.status);
+    console.log('DEBUG: Response headers:', [...response.headers.entries()]);
+    
     // Проверяем статус ответа
     if (!response.ok) {
+      console.log('DEBUG: Response not OK, status:', response.status);
       // Проверяем, является ли ошибка 401 (Unauthorized)
       if (response.status === 401) {
+        console.log('DEBUG: 401 error - clearing token and redirecting');
         // Очищаем токен из localStorage, если он недействителен
         localStorage.removeItem('token');
         window.location.href = '/login'; // Перенаправляем на страницу входа
@@ -363,6 +343,7 @@ async function submitForm() {
 
     // Читаем тело ответа как текст, а затем парсим как JSON
     const responseText = await response.text();
+    console.log('DEBUG: Response text (first 200 chars):', responseText.substring(0, 200));
     let result;
     
     try {
