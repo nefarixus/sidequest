@@ -115,7 +115,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { apiGet, apiDelete } from '../utils/api';
+import { apiGet, apiDelete, apiPostForm, apiPutForm } from '../utils/api';
+import { getBearerToken } from '../utils/authToken';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 
@@ -253,18 +254,11 @@ async function submitForm() {
   ok.value = false;
 
   try {
-    // Проверяем аутентификацию через сессию Laravel Sanctum
-    const authCheckResponse = await fetch('/api/user', {
-      method: 'GET',
-      credentials: 'include', // Включаем куки для сессионной аутентификации
-      headers: {
-        'Accept': 'application/json',
-      }
-    });
-
-    if (!authCheckResponse.ok) {
-      // Если не аутентентифицированы, перенаправляем на страницу входа
-      window.location.href = '/login';
+    // Проверяем наличие токена аутентификации
+    const token = getBearerToken();
+    if (!token) {
+      message.value = 'Токен авторизации не найден. Пожалуйста, войдите в систему.';
+      ok.value = false;
       return;
     }
 
@@ -273,7 +267,7 @@ async function submitForm() {
     // Добавляем все текстовые поля
     for (const key in form.value) {
       if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
-        formData.append(key, form.value[key]);
+        formData.append(key, String(form.value[key]));
       }
     }
     
@@ -289,40 +283,41 @@ async function submitForm() {
       }
     }
 
-    // Определяем URL и метод
-    // Используем относительный путь, так как VITE_API_BASE_URL не определен
+    // Определяем URL и используем соответствующий метод API
+    // Используем apiPostForm / apiPutForm, которые корректно передают Bearer-токен
     const url = editingId.value 
       ? `/api/admin/accessories/${editingId.value}`
       : `/api/admin/accessories`;
-    const method = editingId.value ? 'PUT' : 'POST';
 
-    console.log('DEBUG: Response status:', response.status);
-    console.log('DEBUG: Response headers:', [...response.headers.entries()]);
-    
-    // Проверяем статус ответа
+    let response;
+    if (editingId.value) {
+      // Для PUT используем apiPutForm (передаёт токен через buildHeaders)
+      response = await apiPutForm(url, formData);
+    } else {
+      // Для POST используем apiPostForm (передаёт токен через buildHeaders)
+      response = await apiPostForm(url, formData);
+    }
+
     if (!response.ok) {
-      console.log('DEBUG: Response not OK, status:', response.status);
-      // Проверяем, является ли ошибка 401 (Unauthorized)
       if (response.status === 401) {
-        console.log('DEBUG: 401 error - clearing token and redirecting');
-        // Очищаем токен из localStorage, если он недействителен
-        localStorage.removeItem('token');
-        window.location.href = '/login'; // Перенаправляем на страницу входа
+        message.value = 'Ошибка авторизации. Пожалуйста, войдите в систему заново.';
+        ok.value = false;
+        return;
       }
-      throw new Error(`HTTP error! status: ${response.status}`);
+      
+      // Пробуем прочитать тело ошибки
+      const errorText = await response.text().catch(() => '');
+      let errorData;
+      try {
+        errorData = JSON.parse(errorText);
+      } catch {
+        errorData = null;
+      }
+      throw new Error(errorData?.message || `HTTP error! status: ${response.status}`);
     }
 
-    // Читаем тело ответа как текст, а затем парсим как JSON
-    const responseText = await response.text();
-    console.log('DEBUG: Response text (first 200 chars):', responseText.substring(0, 200));
-    let result;
-    
-    try {
-      result = JSON.parse(responseText);
-    } catch (parseError) {
-      console.error('Failed to parse JSON response:', responseText);
-      throw new Error('Invalid JSON response from server');
-    }
+    // Читаем тело ответа как JSON
+    const result = await response.json();
 
     if (result.ok) {
       ok.value = true;
