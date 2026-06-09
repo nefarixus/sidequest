@@ -267,7 +267,12 @@ async function submitForm() {
     // Добавляем все текстовые поля
     for (const key in form.value) {
       if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
-        formData.append(key, String(form.value[key]));
+        // Булевы поля отправляем как "1"/"0" для корректной валидации boolean в Laravel
+        if (typeof form.value[key] === 'boolean') {
+          formData.append(key, form.value[key] ? '1' : '0');
+        } else {
+          formData.append(key, String(form.value[key]));
+        }
       }
     }
     
