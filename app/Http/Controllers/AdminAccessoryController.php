@@ -136,7 +136,17 @@ class AdminAccessoryController extends Controller
             $validated['image_url'] = $result['url'];
             Log::info('[AdminAccessory] New image URL set', ['url' => $result['url']]);
         } else {
-            Log::info('[AdminAccessory] No media file in request, keeping current image');
+            Log::info('[AdminAccessory] No media file in request, checking for image_url parameter');
+            // Если файл не загружается, проверяем, передан ли параметр image_url
+            $imageUrl = $request->input('image_url');
+            if ($imageUrl !== null) {
+                Log::info('[AdminAccessory] Using provided image_url', ['url' => $imageUrl]);
+                $validated['image_url'] = $imageUrl;
+            } else {
+                Log::info('[AdminAccessory] No image_url provided, keeping current image');
+                // Оставляем текущее значение image_url без изменений
+                unset($validated['image_url']); // Не обновляем поле image_url
+            }
         }
 
         Log::info('[AdminAccessory] Updating accessory with data', ['validated' => $validated]);
