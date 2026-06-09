@@ -289,7 +289,7 @@ const submitForm = async () => {
     if (res.ok) {
       toast.success(data.message || (editingId.value ? 'Аксессуар обновлен' : 'Аксессуар создан'));
       resetForm();
-      await fetchAccessories(); // Обновляем список после успешного действия
+      await loadAccessories(); // Обновляем список после успешного действия
     } else {
       toast.error(data.message || 'Ошибка при сохранении');
     }
