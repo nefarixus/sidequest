@@ -253,24 +253,58 @@ async function submitForm() {
   ok.value = false;
 
   try {
-    // Проверяем токен через API-запрос для проверки аутентификации
-    const token = localStorage.getItem('token');
+    // Проверяем токен в localStorage и cookie
+    let token = localStorage.getItem('token');
+    
+    // Если токен не найден в localStorage, пробуем получить из cookie
     if (!token) {
-      throw new Error('Токен авторизации не найден. Пожалуйста, войдите в систему.');
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.startsWith('token=')) {
+          token = cookie.substring('token='.length, cookie.length);
+          break;
+        }
+      }
     }
     
-    const authCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/user`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+    // Если токен все еще не найден, проверяем наличие сессии через sanctum
+    if (!token) {
+      // Для Laravel Sanctum проверяем сессию
+      const csrfResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/sanctum/csrf-cookie`);
+      if (!csrfResponse.ok) {
+        throw new Error('Требуется аутентификация. Пожалуйста, войдите в систему.');
       }
-    });
+      
+      // Проверяем, есть ли пользователь в сессии
+      const userResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/user`, {
+        credentials: 'include'
+      });
+      
+      if (!userResponse.ok) {
+        window.location.href = '/login';
+        throw new Error('Требуется аутентификация. Пожалуйста, войдите в систему.');
+      }
+      
+      // Если пользователь аутентифицирован, продолжаем без токена (используем сессию)
+      token = null;
+    }
     
-    if (!authCheck.ok) {
-      // Если токен недействителен, пробуем получить его заново или направляем на вход
-      localStorage.removeItem('token');
-      window.location.href = '/login';
-      throw new Error('Требуется авторизация');
+    // Если токен найден, проверяем его валидность
+    if (token) {
+      const authCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/user`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!authCheck.ok) {
+        // Если токен недействителен, пробуем получить его заново или направляем на вход
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+        throw new Error('Требуется авторизация');
+      }
     }
 
     const formData = new FormData();
