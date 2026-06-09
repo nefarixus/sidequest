@@ -1,46 +1,52 @@
 {
   "version": 2,
-  "builds": [
-    {
-      "src": "package.json",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "public"
-      }
+  "buildCommand": "npm ci && npm run build && node scripts/generate-vercel-index.mjs && cp -r styles public/styles",
+  "outputDirectory": "public",
+  "installCommand": "npm ci",
+  "functions": {
+    "api/beget.js": {
+      "maxDuration": 300
     }
-  ],
+  },
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "/api/beget.js"
+      "destination": "/api/beget?target=api&path=:path*"
     },
     {
-      "source": "/admin/:path*",
-      "destination": "/api/beget.js"
+      "source": "/sanctum/:path*",
+      "destination": "/api/beget?target=sanctum&path=:path*"
+    },
+    {
+      "source": "/storage/:path*",
+      "destination": "/api/beget?target=storage&path=:path*"
+    },
+    {
+      "source": "/build/(.*)",
+      "destination": "/build/$1"
+    },
+    {
+      "source": "/styles/(.*)",
+      "destination": "/styles/$1"
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": "/images/$1"
+    },
+    {
+      "source": "/accessories/(.*)",
+      "destination": "/api/beget?target=accessories&path=$1"
+    },
+    {
+      "source": "/logo.ico",
+      "destination": "/logo.ico"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
-    {
-      "source": "/api/(.*)",
-      "headers": [
-        {
-          "key": "Access-Control-Allow-Origin",
-          "value": "*"
-        },
-        {
-          "key": "Access-Control-Allow-Methods",
-          "value": "GET, POST, PUT, DELETE, OPTIONS"
-        },
-        {
-          "key": "Access-Control-Allow-Headers",
-          "value": "Content-Type, Authorization, X-Requested-With"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
-    },
     {
       "source": "/build/(.*)",
       "headers": [
@@ -51,11 +57,29 @@
       ]
     },
     {
-      "source": "/static/(.*)",
+      "source": "/images/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/styles/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     }
