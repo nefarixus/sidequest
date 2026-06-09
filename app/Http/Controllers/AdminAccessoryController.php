@@ -81,16 +81,22 @@ class AdminAccessoryController extends Controller
             'image_url' => $accessory->image_url,
         ]);
 
-        $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'type' => 'sometimes|in:frame,title,avatar_overlay,icon',
-            'description' => 'nullable|string',
-            'price' => 'sometimes|integer|min:0',
-            'is_rare' => 'boolean',
-            'is_featured' => 'boolean',
-            'is_active' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ]);
+        // Валидируем только те поля, которые были переданы в запросе
+        $rules = [];
+        $requestData = $request->all();
+        
+        if (isset($requestData['name'])) $rules['name'] = 'string|max:255';
+        if (isset($requestData['type'])) $rules['type'] = 'in:frame,title,avatar_overlay,icon';
+        if (isset($requestData['description'])) $rules['description'] = 'nullable|string';
+        if (isset($requestData['price'])) $rules['price'] = 'integer|min:0';
+        if (isset($requestData['is_rare'])) $rules['is_rare'] = 'boolean';
+        if (isset($requestData['is_featured'])) $rules['is_featured'] = 'boolean';
+        if (isset($requestData['is_active'])) $rules['is_active'] = 'boolean';
+        if (isset($requestData['sort_order'])) $rules['sort_order'] = 'integer|min:0';
+
+        $validated = $request->validate($rules);
+        
+        Log::info('[AdminAccessory] Validated fields', ['validated' => $validated]);
 
         if (isset($validated['name'])) {
             $validated['slug'] = Str::slug($validated['name']);
@@ -150,12 +156,19 @@ class AdminAccessoryController extends Controller
         }
 
         Log::info('[AdminAccessory] Updating accessory with data', ['validated' => $validated]);
-        $accessory->update($validated);
+        
+        // Только обновляем те поля, которые были переданы
+        if (!empty($validated)) {
+            $accessory->update($validated);
+            Log::info('[AdminAccessory] Accessory updated successfully');
+        } else {
+            Log::info('[AdminAccessory] No fields to update');
+        }
 
         return response()->json([
             'ok' => true,
             'message' => 'Аксессуар обновлён',
-            'accessory' => $accessory,
+            'accessory' => $accessory->refresh(),
         ]);
     }
 

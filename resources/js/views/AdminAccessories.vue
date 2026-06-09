@@ -265,7 +265,12 @@ const submitForm = async () => {
     if (mediaFile.value) {
       formData.append('media', mediaFile.value);
     } else {
-      formData.append('image_url', form.value.image_url || '');
+      // При обновлении отправляем текущий image_url, если он есть
+      if (editingId.value && form.value.image_url) {
+        formData.append('image_url', form.value.image_url);
+      } else {
+        formData.append('image_url', form.value.image_url || '');
+      }
     }
 
     const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/admin/accessories';
