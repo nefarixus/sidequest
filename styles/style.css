@@ -47,14 +47,12 @@ body {
     flex: 1;
 }
 
-.container.container-full {
-    display: flex;
-    flex-direction: column;
+#main-container {
     flex: 1;
 }
 
 .site-footer {
-    margin-top: auto;
+    flex-shrink: 0;
 }
 
 /* scroll settings */
