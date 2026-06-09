@@ -269,7 +269,7 @@ const submitForm = async () => {
       formData.append('image_url', form.value.image_url || '');
     }
 
-    const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/accessories';
+    const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/admin/accessories';
     const method = editingId.value ? 'PUT' : 'POST';
 
     const token = getBearerToken();
