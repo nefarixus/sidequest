@@ -36,19 +36,15 @@ body {
 #app {
     width: 100%;
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
 }
 
 /* Прибиваем футер к низу */
 .page-wrapper {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    min-height: 100vh;
     width: 100%;
     min-width: 0;
-    overflow-x: hidden;
-    position: relative;
 }
 
 .container.container-full {
@@ -58,7 +54,6 @@ body {
     min-width: 0;
     flex: 1;
     box-sizing: border-box;
-    overflow-x: hidden;
 }
 
 .site-footer {
