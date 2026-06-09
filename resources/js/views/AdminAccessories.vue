@@ -115,10 +115,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { apiGet, apiDelete } from '../utils/api';
+import { apiGet, apiDelete, apiPostForm, apiPutForm } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
-import { getBearerToken } from '../utils/authToken';
 
 const toast = useToast();
 const activeTab = ref('list');
@@ -264,26 +263,19 @@ const submitForm = async () => {
 
     // Обработка изображения: если выбран новый файл, отправляем его, иначе используем существующий URL
     if (mediaFile.value) {
-      formData.append('image', mediaFile.value);
+      formData.append('media', mediaFile.value);
     } else {
       formData.append('image_url', form.value.image_url || '');
     }
 
     const url = editingId.value ? `/api/accessories/${editingId.value}` : '/api/accessories';
-    const method = editingId.value ? 'PUT' : 'POST';
 
-    const token = getBearerToken();
-    if (!token) {
-      throw new Error('Вы не авторизованы');
+    let res;
+    if (editingId.value) {
+      res = await apiPutForm(url, formData);
+    } else {
+      res = await apiPostForm(url, formData);
     }
-
-    const res = await fetch(url, {
-      method,
-      body: formData,
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
 
     const data = await res.json();
     if (res.ok) {
