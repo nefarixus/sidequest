@@ -115,7 +115,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { apiGet, apiDelete, apiPostForm, apiPutForm } from '../utils/api';
+import { apiGet, apiDelete, apiPostForm } from '../utils/api';
 import { getBearerToken } from '../utils/authToken';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
@@ -288,18 +288,19 @@ async function submitForm() {
       }
     }
 
-    // Определяем URL и используем соответствующий метод API
-    // Используем apiPostForm / apiPutForm, которые корректно передают Bearer-токен
+    // Laravel не умеет парсить multipart/form-data через PUT/PATCH напрямую.
+    // Для обновления с файлом используем POST + _method=PUT (стандартный обходной путь Laravel).
     const url = editingId.value 
       ? `/api/admin/accessories/${editingId.value}`
       : `/api/admin/accessories`;
 
     let response;
     if (editingId.value) {
-      // Для PUT используем apiPutForm (передаёт токен через buildHeaders)
-      response = await apiPutForm(url, formData);
+      // Для обновления с файлом: POST + _method=PUT
+      formData.append('_method', 'PUT');
+      response = await apiPostForm(url, formData);
     } else {
-      // Для POST используем apiPostForm (передаёт токен через buildHeaders)
+      // Для создания: POST
       response = await apiPostForm(url, formData);
     }
 
