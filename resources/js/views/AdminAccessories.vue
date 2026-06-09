@@ -269,7 +269,7 @@ const submitForm = async () => {
       formData.append('image_url', form.value.image_url || '');
     }
 
-    const url = editingId.value ? `/api/accessories/${editingId.value}` : '/api/accessories';
+    const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/accessories';
     const method = editingId.value ? 'PUT' : 'POST';
 
     const token = getBearerToken();
@@ -289,11 +289,9 @@ const submitForm = async () => {
     if (res.ok) {
       toast.success(data.message || (editingId.value ? 'Аксессуар обновлен' : 'Аксессуар создан'));
       resetForm();
-      editingId.value = null;
-      await loadAccessories();
-      activeTab.value = 'list';
+      await fetchAccessories(); // Обновляем список после успешного действия
     } else {
-      throw new Error(data.message || 'Failed to save accessory');
+      toast.error(data.message || 'Ошибка при сохранении');
     }
   } catch (err: any) {
     toast.error(err.message || 'Ошибка при сохранении');
