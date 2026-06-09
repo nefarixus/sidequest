@@ -253,11 +253,19 @@ async function submitForm() {
   ok.value = false;
 
   try {
-    const token = localStorage.getItem('token');
+    // Проверяем токен через API-запрос для проверки аутентификации
+    const authCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/user`, {
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        'Content-Type': 'application/json'
+      }
+    });
     
-    // Проверяем, что токен существует
-    if (!token) {
-      throw new Error('Токен авторизации не найден. Пожалуйста, войдите в систему.');
+    if (!authCheck.ok) {
+      // Если токен недействителен, пробуем получить его заново или направляем на вход
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+      throw new Error('Требуется авторизация');
     }
 
     const formData = new FormData();
@@ -282,13 +290,10 @@ async function submitForm() {
     }
 
     // Определяем URL и метод
-    // Проверяем, что VITE_API_BASE_URL определен и не равен undefined
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
-    const cleanBaseUrl = baseUrl.replace(/\/$/, ''); // Убираем завершающий слэш, если есть
-    
+    // Используем тот же базовый URL, что и для других запросов
     const url = editingId.value 
-      ? `${cleanBaseUrl}/api/admin/accessories/${editingId.value}`
-      : `${cleanBaseUrl}/api/admin/accessories`;
+      ? `${import.meta.env.VITE_API_BASE_URL}/api/admin/accessories/${editingId.value}`
+      : `${import.meta.env.VITE_API_BASE_URL}/api/admin/accessories`;
     const method = editingId.value ? 'PUT' : 'POST';
 
     // Выполняем запрос с использованием fetch
@@ -297,7 +302,7 @@ async function submitForm() {
       body: formData,
       headers: {
         // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
-        'Authorization': `Bearer ${token}`,
+        'Authorization': `Bearer ${localStorage.getItem('token')}`,
       },
     });
 
