@@ -253,6 +253,13 @@ async function submitForm() {
   ok.value = false;
 
   try {
+    const token = localStorage.getItem('token');
+    
+    // Проверяем, что токен существует
+    if (!token) {
+      throw new Error('Токен авторизации не найден. Пожалуйста, войдите в систему.');
+    }
+
     const formData = new FormData();
     
     // Добавляем все текстовые поля
@@ -290,12 +297,18 @@ async function submitForm() {
       body: formData,
       headers: {
         // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        'Authorization': `Bearer ${token}`,
       },
     });
 
     // Проверяем статус ответа
     if (!response.ok) {
+      // Проверяем, является ли ошибка 401 (Unauthorized)
+      if (response.status === 401) {
+        // Очищаем токен из localStorage, если он недействителен
+        localStorage.removeItem('token');
+        window.location.href = '/login'; // Перенаправляем на страницу входа
+      }
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
