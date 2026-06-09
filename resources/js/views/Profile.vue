@@ -83,34 +83,8 @@
     <!-- Аксессуары -->
     <div class="profile-section-header">
       <h2>Аксессуары</h2>
-      <RouterLink to="/profile/accessories" class="accessories-link">Управлять</RouterLink>
+      <RouterLink to="/profile/accessories" class="accessories-link">Управлять аксессуарами</RouterLink>
     </div>
-
-    <div v-if="owned.length === 0" class="empty">
-      У вас пока нет аксессуаров. 
-      <RouterLink to="/accessories" class="nav-text">Купите</RouterLink> в магазине!
-    </div>
-
-    <div v-else class="owned-accessories">
-      <div v-for="acc in owned" :key="acc.id" class="owned-item">
-        <div v-if="acc.type !== 'title'" class="owned-image">
-          <img :src="getAccessoryImage(acc)" :alt="acc.name" />
-        </div>
-        <div class="owned-info">
-          <h4>{{ acc.name }}</h4>
-          <span class="owned-type">{{ getSlotLabel(acc.type) }}</span>
-          <button
-            v-if="!isEquipped(acc)"
-            @click="equipAccessory(acc)"
-            class="equip-btn"
-          >
-            Активировать
-          </button>
-          <span v-else class="equipped-badge">Активировано</span>
-        </div>
-      </div>
-    </div>
-
     <!-- История заказов -->
     <div class="profile-section-header">
       <h2>История заказов</h2>

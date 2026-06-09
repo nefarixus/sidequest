@@ -239,8 +239,30 @@ onMounted(fetchProfile);
   transition: transform .3s ease; 
 }
 
-.accessory-card:hover .accessory-image img { 
+.accessory-card:hover .accessory-image img:not(.accessory-icon-img) { 
   transform: scale(1.08); 
+}
+
+/* Специальный стиль для иконок: маленькое изображение по центру на тёмном фоне */
+.accessory-card.icon .accessory-image { 
+  aspect-ratio: 1; 
+  background: radial-gradient(circle, #2a2a2a, #1a1a1a); 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+.accessory-card.icon .accessory-image img { 
+  width: 64px; 
+  height: 64px; 
+  object-fit: contain; 
+  transition: transform .3s ease; 
+}
+
+.accessory-card.icon:hover .accessory-image img { 
+  transform: scale(1.15); 
 }
 
 .equipped-badge { 

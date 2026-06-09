@@ -144,7 +144,7 @@ const form = ref({
   type: 'frame',
   description: '',
   price: 0,
-  image: null as File | null, // Добавляем тип для изображения
+  image: null as File | null,
   image_url: '',
   is_rare: false,
   is_featured: false,
@@ -182,7 +182,6 @@ const loadAccessories = async () => {
 };
 
 const onTypeChange = () => {
-  // При изменении типа аксессуара на 'title', очищаем поле изображения
   if (form.value.type === 'title') {
     form.value.image = null;
     if (mediaInputRef.value) {
@@ -254,7 +253,6 @@ async function submitForm() {
   ok.value = false;
 
   try {
-    // Проверяем наличие токена аутентификации
     const token = getBearerToken();
     if (!token) {
       message.value = 'Токен авторизации не найден. Пожалуйста, войдите в систему.';
@@ -264,10 +262,8 @@ async function submitForm() {
 
     const formData = new FormData();
     
-    // Добавляем все текстовые поля
     for (const key in form.value) {
       if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
-        // Булевы поля отправляем как "1"/"0" для корректной валидации boolean в Laravel
         if (typeof form.value[key] === 'boolean') {
           formData.append(key, form.value[key] ? '1' : '0');
         } else {
@@ -276,11 +272,9 @@ async function submitForm() {
       }
     }
     
-    // Обработка изображения: если выбран новый файл, отправляем его, иначе используем существующий URL
     if (mediaFile.value) {
       formData.append('media', mediaFile.value);
     } else {
-      // При обновлении отправляем текущий image_url, если он есть
       if (editingId.value && form.value.image_url) {
         formData.append('image_url', form.value.image_url);
       } else {
@@ -288,19 +282,15 @@ async function submitForm() {
       }
     }
 
-    // Laravel не умеет парсить multipart/form-data через PUT/PATCH напрямую.
-    // Для обновления с файлом используем POST + _method=PUT (стандартный обходной путь Laravel).
     const url = editingId.value 
       ? `/api/admin/accessories/${editingId.value}`
       : `/api/admin/accessories`;
 
     let response;
     if (editingId.value) {
-      // Для обновления с файлом: POST + _method=PUT
       formData.append('_method', 'PUT');
       response = await apiPostForm(url, formData);
     } else {
-      // Для создания: POST
       response = await apiPostForm(url, formData);
     }
 
@@ -311,7 +301,6 @@ async function submitForm() {
         return;
       }
       
-      // Пробуем прочитать тело ошибки
       const errorText = await response.text().catch(() => '');
       let errorData;
       try {
@@ -322,16 +311,14 @@ async function submitForm() {
       throw new Error(errorData?.message || `HTTP error! status: ${response.status}`);
     }
 
-    // Читаем тело ответа как JSON
     const result = await response.json();
 
     if (result.ok) {
       ok.value = true;
       message.value = result.message || (editingId.value ? 'Аксессуар обновлён' : 'Аксессуар создан');
       resetForm();
-      await loadAccessories(); // Обновляем список
+      await loadAccessories();
       
-      // Если это обновление, закрываем форму
       if (editingId.value) {
         editingId.value = null;
       }
@@ -371,10 +358,22 @@ onMounted(loadAccessories);
 .category-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
 .loading, .empty { text-align: center; padding: 60px 20px; color: #9ca3af; font-size: 16px; }
 .accessories-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 16px; }
-.accessory-card { background: rgba(30,30,30,.9); border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); }
+.accessory-card { 
+  background: rgba(30,30,30,.9); 
+  border-radius: 16px; 
+  overflow: hidden; 
+  border: 1px solid rgba(255,255,255,.1); 
+  display: flex; 
+  flex-direction: column;
+}
 .accessory-image { aspect-ratio: 1; background: linear-gradient(135deg,#2a2a2a,#1e1e1e); display: flex; align-items: center; justify-content: center; }
 .accessory-image img { width: 100%; height: 100%; object-fit: contain; }
-.accessory-info { padding: 14px; }
+.accessory-info { 
+  padding: 14px; 
+  display: flex; 
+  flex-direction: column; 
+  flex: 1;
+}
 .accessory-info h3 { margin: 0 0 6px; color: #fff; font-size: 15px; font-weight: 600; }
 .type { color: #9ca3af; font-size: 12px; margin: 0 0 4px; }
 .price { color: #fbbf24; font-weight: 700; font-size: 14px; margin: 0 0 8px; }
@@ -383,7 +382,7 @@ onMounted(loadAccessories);
 .rare-badge { background: #fbbf24; color: #000; }
 .featured-badge { background: #7c3aed; color: #fff; }
 .inactive-badge { background: #6b7280; color: #fff; }
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
 .edit-btn, .delete-btn { flex: 1; padding: 8px 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
 .edit-btn { background: linear-gradient(135deg,#059669,#047857); color: #fff; }
 .delete-btn { background: linear-gradient(135deg,#dc2626,#b91c1c); color: #fff; }
