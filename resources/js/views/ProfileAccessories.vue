@@ -249,27 +249,6 @@ onMounted(fetchProfile);
   transform: scale(1.08); 
 }
 
-/* Специальный стиль для иконок: изображение по центру с отступами */
-.accessory-card.icon .accessory-image { 
-  aspect-ratio: 1; 
-  background: radial-gradient(circle, #2a2a2a, #1a1a1a); 
-  display: flex; 
-  align-items: center; 
-  justify-content: center; 
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.accessory-card.icon .accessory-image img { 
-  width: 100%; 
-  height: 100%; 
-  object-fit: contain; 
-  transition: transform .3s ease; 
-}
-
-.accessory-card.icon:hover .accessory-image img { 
-  transform: scale(1.12); 
-}
 
 .equipped-badge { 
   position: absolute; 
