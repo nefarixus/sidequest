@@ -253,23 +253,20 @@ async function submitForm() {
   ok.value = false;
 
   try {
-    // Отладочная информация
-    console.log('DEBUG: Starting submitForm');
-    console.log('DEBUG: Token exists:', !!localStorage.getItem('token'));
-    console.log('DEBUG: Editing ID:', editingId.value);
-    console.log('DEBUG: Form data keys:', Object.keys(form.value));
-    console.log('DEBUG: Media file selected:', !!mediaFile.value);
-    console.log('DEBUG: VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
+    // Проверяем аутентификацию через сессию Laravel Sanctum
+    const authCheckResponse = await fetch('/api/user', {
+      method: 'GET',
+      credentials: 'include', // Включаем куки для сессионной аутентификации
+      headers: {
+        'Accept': 'application/json',
+      }
+    });
 
-    // Просто проверяем токен в localStorage
-    const token = localStorage.getItem('token');
-    
-    if (!token) {
-      console.log('DEBUG: Token not found in localStorage');
-      throw new Error('Токен авторизации не найден. Пожалуйста, войдите в систему.');
+    if (!authCheckResponse.ok) {
+      // Если не аутентентифицированы, перенаправляем на страницу входа
+      window.location.href = '/login';
+      return;
     }
-    
-    console.log('DEBUG: Token retrieved from localStorage');
 
     const formData = new FormData();
     
@@ -277,53 +274,27 @@ async function submitForm() {
     for (const key in form.value) {
       if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
         formData.append(key, form.value[key]);
-        console.log(`DEBUG: Added form field ${key}: ${form.value[key]}`);
       }
     }
     
     // Обработка изображения: если выбран новый файл, отправляем его, иначе используем существующий URL
     if (mediaFile.value) {
       formData.append('media', mediaFile.value);
-      console.log('DEBUG: Added media file to form data');
     } else {
       // При обновлении отправляем текущий image_url, если он есть
       if (editingId.value && form.value.image_url) {
         formData.append('image_url', form.value.image_url);
-        console.log('DEBUG: Added existing image_url to form data');
       } else {
         formData.append('image_url', form.value.image_url || '');
-        console.log('DEBUG: Added empty image_url to form data');
       }
     }
 
     // Определяем URL и метод
-    // Используем базовый URL, но убираем лишние части, если VITE_API_BASE_URL не определен
-    let baseUrl = import.meta.env.VITE_API_BASE_URL || '';
-    console.log('DEBUG: Base URL before processing:', baseUrl);
-    
-    // Убираем завершающий слэш, если есть
-    baseUrl = baseUrl.replace(/\/$/, '');
-    console.log('DEBUG: Base URL after processing:', baseUrl);
-    
-    // Если baseUrl пустой, используем относительный путь
+    // Используем относительный путь, так как VITE_API_BASE_URL не определен
     const url = editingId.value 
-      ? `${baseUrl ? baseUrl + '/' : ''}api/admin/accessories/${editingId.value}`
-      : `${baseUrl ? baseUrl + '/' : ''}api/admin/accessories`;
+      ? `/api/admin/accessories/${editingId.value}`
+      : `/api/admin/accessories`;
     const method = editingId.value ? 'PUT' : 'POST';
-    
-    console.log('DEBUG: Final request URL:', url);
-    console.log('DEBUG: Request method:', method);
-    console.log('DEBUG: Authorization header:', `Bearer ${token.substring(0, 10)}...`);
-
-    // Выполняем запрос с использованием fetch
-    const response = await fetch(url, {
-      method,
-      body: formData,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
-      },
-    });
 
     console.log('DEBUG: Response status:', response.status);
     console.log('DEBUG: Response headers:', [...response.headers.entries()]);
