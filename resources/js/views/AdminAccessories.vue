@@ -275,9 +275,13 @@ async function submitForm() {
     }
 
     // Определяем URL и метод
+    // Проверяем, что VITE_API_BASE_URL определен и не равен undefined
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    const cleanBaseUrl = baseUrl.replace(/\/$/, ''); // Убираем завершающий слэш, если есть
+    
     const url = editingId.value 
-      ? `${import.meta.env.VITE_API_BASE_URL}/api/admin/accessories/${editingId.value}`
-      : `${import.meta.env.VITE_API_BASE_URL}/api/admin/accessories`;
+      ? `${cleanBaseUrl}/api/admin/accessories/${editingId.value}`
+      : `${cleanBaseUrl}/api/admin/accessories`;
     const method = editingId.value ? 'PUT' : 'POST';
 
     // Выполняем запрос с использованием fetch
