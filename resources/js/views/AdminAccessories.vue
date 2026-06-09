@@ -247,20 +247,21 @@ const resetForm = () => {
   form.value.sort_order = 0;
 };
 
-const submitForm = async () => {
+async function submitForm() {
   saving.value = true;
-  mediaError.value = null;
+  message.value = '';
+  ok.value = false;
+
   try {
     const formData = new FormData();
-    formData.append('name', form.value.name);
-    formData.append('type', form.value.type);
-    formData.append('description', form.value.description || '');
-    formData.append('price', String(form.value.price));
-    formData.append('is_rare', form.value.is_rare ? '1' : '0');
-    formData.append('is_featured', form.value.is_featured ? '1' : '0');
-    formData.append('is_active', form.value.is_active ? '1' : '0');
-    formData.append('sort_order', String(form.value.sort_order));
-
+    
+    // Добавляем все текстовые поля
+    for (const key in form.value) {
+      if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
+        formData.append(key, form.value[key]);
+      }
+    }
+    
     // Обработка изображения: если выбран новый файл, отправляем его, иначе используем существующий URL
     if (mediaFile.value) {
       formData.append('media', mediaFile.value);
@@ -273,31 +274,60 @@ const submitForm = async () => {
       }
     }
 
-    const url = editingId.value ? `/api/admin/accessories/${editingId.value}` : '/api/admin/accessories';
+    // Определяем URL и метод
+    const url = editingId.value 
+      ? `${import.meta.env.VITE_API_BASE_URL}/api/admin/accessories/${editingId.value}`
+      : `${import.meta.env.VITE_API_BASE_URL}/api/admin/accessories`;
+    const method = editingId.value ? 'PUT' : 'POST';
 
-    let res;
-    if (editingId.value) {
-      res = await apiPutForm(url, formData);
-    } else {
-      res = await apiPostForm(url, formData);
+    // Выполняем запрос с использованием fetch
+    const response = await fetch(url, {
+      method,
+      body: formData,
+      headers: {
+        // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
+        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+      },
+    });
+
+    // Проверяем статус ответа
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const data = await res.json();
-    if (res.ok) {
-      toast.success(data.message || (editingId.value ? 'Аксессуар обновлен' : 'Аксессуар создан'));
+    // Читаем тело ответа как текст, а затем парсим как JSON
+    const responseText = await response.text();
+    let result;
+    
+    try {
+      result = JSON.parse(responseText);
+    } catch (parseError) {
+      console.error('Failed to parse JSON response:', responseText);
+      throw new Error('Invalid JSON response from server');
+    }
+
+    if (result.ok) {
+      ok.value = true;
+      message.value = result.message || (editingId.value ? 'Аксессуар обновлён' : 'Аксессуар создан');
       resetForm();
-      editingId.value = null;
-      await loadAccessories();
-      activeTab.value = 'list';
+      await loadAccessories(); // Обновляем список
+      
+      // Если это обновление, закрываем форму
+      if (editingId.value) {
+        editingId.value = null;
+      }
     } else {
-      throw new Error(data.message || 'Failed to save accessory');
+      ok.value = false;
+      message.value = result.message || 'Ошибка при сохранении';
     }
-  } catch (err: any) {
-    toast.error(err.message || 'Ошибка при сохранении');
+  } catch (error) {
+    console.error('Submit error:', error);
+    ok.value = false;
+    message.value = error.message || 'Ошибка при отправке запроса';
   } finally {
     saving.value = false;
   }
-};
+}
 
 const deleteAccessory = async (id: number) => {
   if (!confirm('Удалить аксессуар?')) return;

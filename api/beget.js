@@ -15,6 +15,7 @@
  */
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { Buffer } from 'buffer';
 
 const ORIGIN = (process.env.BEGET_ORIGIN || 'http://rxeltyi.beget.tech').replace(/\/$/, '');
 
@@ -137,6 +138,15 @@ async function readBodyLimit(req, maxBytes) {
   return Buffer.concat(chunks);
 }
 
+function isValidJson(str) {
+  try {
+    JSON.parse(str);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 export default async function handler(req, res) {
   const target = req.query.target === 'sanctum' 
     ? 'sanctum' 
@@ -233,10 +243,52 @@ export default async function handler(req, res) {
   try {
     const upstream = await fetchUpstream();
     res.status(upstream.status);
-    forwardResponseHeaders(upstream, res);
-
+    
+    // Process headers
+    const contentType = upstream.headers.get('content-type') || 'application/json';
+    const contentEncoding = upstream.headers.get('content-encoding');
+    
+    // Copy headers, skipping hop-by-hop headers
+    upstream.headers.forEach((value, key) => {
+      if (HOP_BY_HOP.has(key.toLowerCase())) return;
+      if (key.toLowerCase() === 'set-cookie') return;
+      res.setHeader(key, value);
+    });
+    
+    // Handle response body
     if (upstream.body) {
-      await pipeline(Readable.fromWeb(upstream.body), res);
+      let responseBody;
+      
+      // Handle gzip encoded responses
+      if (contentEncoding === 'gzip') {
+        const buffer = await upstream.arrayBuffer();
+        responseBody = Buffer.from(buffer).toString('utf8');
+        res.setHeader('content-type', contentType.includes('application/json') 
+          ? 'application/json; charset=utf-8' 
+          : contentType);
+        res.setHeader('content-length', Buffer.byteLength(responseBody, 'utf8'));
+        res.end(responseBody);
+      } 
+      // Handle JSON responses
+      else if (contentType.includes('application/json')) {
+        responseBody = await upstream.text();
+        
+        // Validate JSON before sending
+        if (isValidJson(responseBody)) {
+          res.setHeader('content-type', 'application/json; charset=utf-8');
+          res.setHeader('content-length', Buffer.byteLength(responseBody, 'utf8'));
+          res.end(responseBody);
+        } else {
+          // Fallback to plain text if invalid JSON
+          res.setHeader('content-type', 'text/plain; charset=utf-8');
+          res.setHeader('content-length', Buffer.byteLength(responseBody, 'utf8'));
+          res.end(responseBody);
+        }
+      }
+      // Handle other content types
+      else {
+        await pipeline(Readable.fromWeb(upstream.body), res);
+      }
     } else {
       res.end();
     }
@@ -256,9 +308,3 @@ export default async function handler(req, res) {
     }
   }
 }
-
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
