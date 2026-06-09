@@ -115,7 +115,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { apiGet, apiDelete, apiPostForm, apiPutForm } from '../utils/api';
+import { apiGet, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 
@@ -261,15 +261,50 @@ async function submitForm() {
     console.log('DEBUG: Media file selected:', !!mediaFile.value);
     console.log('DEBUG: VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
 
-    // Просто проверяем токен в localStorage
-    const token = localStorage.getItem('token');
+    // Пробуем получить токен из localStorage
+    let token = localStorage.getItem('token');
     
+    // Если токен не найден в localStorage, пробуем получить из cookie
     if (!token) {
-      console.log('DEBUG: Token not found in localStorage');
-      throw new Error('Токен авторизации не найден. Пожалуйста, войдите в систему.');
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.startsWith('token=')) {
+          token = cookie.substring('token='.length, cookie.length);
+          break;
+        }
+      }
     }
     
-    console.log('DEBUG: Token retrieved from localStorage');
+    if (!token) {
+      console.log('DEBUG: Token not found in localStorage or cookies');
+      // Попробуем получить CSRF токен и использовать сессию
+      try {
+        const csrfResponse = await fetch('/sanctum/csrf-cookie');
+        console.log('DEBUG: CSRF cookie response status:', csrfResponse.status);
+        
+        // Проверим, аутентифицирован ли пользователь
+        const userResponse = await fetch('/api/user', {
+          credentials: 'include'
+        });
+        console.log('DEBUG: User check response status:', userResponse.status);
+        
+        if (!userResponse.ok) {
+          console.log('DEBUG: User not authenticated, redirecting to login');
+          window.location.href = '/login';
+          return;
+        }
+        
+        // Если пользователь аутентифицирован через сессию, продолжаем
+        console.log('DEBUG: User authenticated via session');
+      } catch (csrfError) {
+        console.error('CSRF or session error:', csrfError);
+        window.location.href = '/login';
+        return;
+      }
+    } else {
+      console.log('DEBUG: Token retrieved from storage');
+    }
 
     const formData = new FormData();
     
@@ -305,7 +340,8 @@ async function submitForm() {
     baseUrl = baseUrl.replace(/\/$/, '');
     console.log('DEBUG: Base URL after processing:', baseUrl);
     
-    // Если baseUrl пустой, используем относительный путь
+    // Формируем URL в зависимости от наличия baseUrl
+    // Если baseUrl пустой, используем относительный путь к API
     const url = editingId.value 
       ? `${baseUrl ? baseUrl + '/' : ''}api/admin/accessories/${editingId.value}`
       : `${baseUrl ? baseUrl + '/' : ''}api/admin/accessories`;
@@ -313,16 +349,24 @@ async function submitForm() {
     
     console.log('DEBUG: Final request URL:', url);
     console.log('DEBUG: Request method:', method);
-    console.log('DEBUG: Authorization header:', `Bearer ${token.substring(0, 10)}...`);
+    if (token) {
+      console.log('DEBUG: Authorization header will be used');
+    } else {
+      console.log('DEBUG: Session authentication will be used');
+    }
 
     // Выполняем запрос с использованием fetch
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(url, {
       method,
       body: formData,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        // Не добавляем Content-Type для multipart/form-data - браузер установит его самостоятельно с boundary
-      },
+      headers: headers,
+      // Используем credentials для поддержки сессии Laravel Sanctum
+      credentials: 'include'
     });
 
     console.log('DEBUG: Response status:', response.status);
