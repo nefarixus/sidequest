@@ -107,6 +107,12 @@ const getAccessoryImage = (acc: any) => {
   const color = colors[acc.type] || '6b7280';
   const name = acc.name || 'ACC';
   const text = name.length >= 2 ? name.slice(0, 2).toUpperCase() : name.toUpperCase();
+  
+  // Для иконок — компактная заглушка 64×64 (без текста названия)
+  if (acc.type === 'icon') {
+    return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231e1e1e'/%3E%3Crect width='64' height='64' fill='%23${color}' opacity='0.25'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='24' font-weight='bold' fill='%23${color}'%3E${text}%3C/text%3E%3C/svg%3E`;
+  }
+  
   return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Crect width='300' height='300' fill='%231e1e1e'/%3E%3Crect width='300' height='300' fill='%23${color}' opacity='0.2'/%3E%3Ctext x='50%25' y='48%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='72' font-weight='bold' fill='%23${color}'%3E${text}%3C/text%3E%3Ctext x='50%25' y='62%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='14' fill='%239ca3af'%3E${name}%3C/text%3E%3C/svg%3E`;
 };
 
@@ -243,26 +249,26 @@ onMounted(fetchProfile);
   transform: scale(1.08); 
 }
 
-/* Специальный стиль для иконок: маленькое изображение по центру на тёмном фоне */
+/* Специальный стиль для иконок: изображение по центру с отступами */
 .accessory-card.icon .accessory-image { 
   aspect-ratio: 1; 
   background: radial-gradient(circle, #2a2a2a, #1a1a1a); 
   display: flex; 
   align-items: center; 
   justify-content: center; 
-  padding: 32px;
+  padding: 24px;
   box-sizing: border-box;
 }
 
 .accessory-card.icon .accessory-image img { 
-  width: 64px; 
-  height: 64px; 
+  width: 100%; 
+  height: 100%; 
   object-fit: contain; 
   transition: transform .3s ease; 
 }
 
 .accessory-card.icon:hover .accessory-image img { 
-  transform: scale(1.15); 
+  transform: scale(1.12); 
 }
 
 .equipped-badge { 
