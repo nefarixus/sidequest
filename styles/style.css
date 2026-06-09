@@ -37,18 +37,28 @@ body {
     width: 100%;
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
 }
 
 /* Прибиваем футер к низу */
 .page-wrapper {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
     flex: 1;
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    position: relative;
 }
 
-#main-container {
+.container.container-full {
+    margin-left: var(--sidebar-w);
+    width: calc(100vw - var(--sidebar-w));
+    max-width: calc(100vw - var(--sidebar-w));
+    min-width: 0;
     flex: 1;
+    box-sizing: border-box;
+    overflow-x: hidden;
 }
 
 .site-footer {
@@ -438,31 +448,6 @@ aside a {
 .notif-item__name { font-size: 13px; font-weight: 600; color: #f9fafb; }
 .notif-item__sub { font-size: 11px; color: rgba(229, 231, 235, 0.72); margin-top: 4px; }
 .notif-item__time { font-size: 11px; color: #9ca3af; margin-top: 4px; }
-
-/* container content */
-
-.page-wrapper {
-  width: 100%;
-  min-width: 0;
-  overflow-x: hidden;
-  position: relative;
-}
-
-.page-wrapper,
-.page-wrapper * {
-  box-sizing: border-box;
-}
-
-.container,
-.container-full {
-    margin-left: var(--sidebar-w);
-    width: calc(100vw - var(--sidebar-w));
-    max-width: calc(100vw - var(--sidebar-w));
-    min-width: 0;
-    min-height: 100vh;
-    box-sizing: border-box;
-    overflow-x: hidden;
-}
 
 /* Страницы на всю ширину области справа от сайдбара */
 .container .news-page,
