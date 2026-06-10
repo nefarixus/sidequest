@@ -215,7 +215,6 @@ import { apiPost, apiGet, apiDelete } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
-import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 import { useFavorites } from '../stores/favorites';
 
 import { imgSrc } from '../utils/images';
@@ -268,12 +267,15 @@ const onDownload = async () => {
 
 const canDeleteReview = (r: any) => isAdmin.value || (isLoggedIn.value && r.user_id === userId?.value);
 
+let loggedViewProductId: number | null = null;
+
 const logProductView = async (id: number) => {
-  if (!isLoggedIn.value || !id) return;
+  if (!isLoggedIn.value || !id || loggedViewProductId === id) return;
+  loggedViewProductId = id;
   try {
     await apiPost(`/api/gamification/product-view/${id}`);
   } catch {
-    // silent
+    loggedViewProductId = null;
   }
 };
 
@@ -467,7 +469,8 @@ watch(userId, (newUserId) => {
   }
 });
 
-watch(() => route.params.id, () => {
+watch(() => route.params.id, (newId) => {
+  loggedViewProductId = null;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   loadAll();
 });
@@ -494,7 +497,6 @@ onMounted(() => {
   setTimeout(retryFindMyReview, 2000);
 });
 
-useAutoRefresh(() => loadAll(), RefreshPresets.product);
 </script>
 
 <style scoped>

@@ -85,9 +85,20 @@ export const Events = {
   FORCE_REFRESH: 'force:refresh',   // Принудительное обновление
 };
 
+/** Запросы-«пинги»: не должны перерисовывать открытые страницы */
+const SILENT_MUTATION_PATHS = [
+  /\/gamification\/product-view/i,
+  /\/gamification\/log-advanced-search/i,
+  /\/gamification\/ping-session/i,
+];
+
 /** После успешной мутации — сброс кэша и точечные события для подписчиков */
 export function notifyMutation(url = '') {
   const path = String(url).replace(/\?.*$/, '');
+  if (SILENT_MUTATION_PATHS.some((re) => re.test(path))) {
+    return;
+  }
+
   invalidateGetCache();
 
   eventBus.emit(Events.DATA_CHANGED);

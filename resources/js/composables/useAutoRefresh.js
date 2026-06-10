@@ -8,50 +8,44 @@ let pollerSeq = 0;
 export const RefreshPresets = {
   /** Каталог, главная, популярное */
   catalog: {
-    interval: 90000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED, Events.DATA_CHANGED],
-  },
-  /** Страница товара */
-  product: {
-    interval: 45000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED, Events.REVIEW_CHANGED, Events.DATA_CHANGED],
+    interval: 120000,
+    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
   },
   /** Профиль, библиотека, аксессуары */
   user: {
-    interval: 60000,
+    interval: 120000,
     events: [
       Events.FORCE_REFRESH,
       Events.APP_VISIBLE,
       Events.USER_CHANGED,
       Events.LIBRARY_CHANGED,
       Events.ACCESSORIES_CHANGED,
-      Events.DATA_CHANGED,
     ],
   },
   /** Уведомления */
   notifications: {
-    interval: 45000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.NOTIFICATIONS_CHANGED, Events.DATA_CHANGED],
+    interval: 90000,
+    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.NOTIFICATIONS_CHANGED],
   },
   /** Геймификация */
   gamification: {
-    interval: 60000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.GAMIFICATION_CHANGED, Events.DATA_CHANGED],
+    interval: 120000,
+    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.GAMIFICATION_CHANGED],
   },
   /** Админка */
   admin: {
-    interval: 120000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.DATA_CHANGED],
+    interval: 180000,
+    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
   },
-  /** Поиск — только при фокусе вкладки / мутациях, без polling */
+  /** Поиск — только при возврате на вкладку */
   search: {
     interval: 0,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED, Events.DATA_CHANGED],
+    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
   },
   /** Новости и категории */
   static: {
-    interval: 90000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.DATA_CHANGED],
+    interval: 120000,
+    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE],
   },
 };
 
@@ -67,7 +61,7 @@ export const RefreshPresets = {
 export function useAutoRefresh(refreshFn, options = {}) {
   const {
     interval = 60000,
-    events = [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.DATA_CHANGED],
+    events = [Events.FORCE_REFRESH, Events.APP_VISIBLE],
     enabled = true,
     pauseWhenHidden = true,
     debounceMs = 400,
