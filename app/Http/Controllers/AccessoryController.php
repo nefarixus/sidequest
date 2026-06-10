@@ -130,6 +130,35 @@ class AccessoryController extends Controller
                 'unlocked_at' => now(),
             ]);
 
+            // Создаём заказ для трекинга потраченных баллов (нужно для геймификации points_spent_today)
+            $orderId = DB::table('orders')->insertGetId([
+                'user_id' => $user->id,
+                'status' => 'paid_points',
+                'total' => $accessory->price,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('order_items')->insert([
+                'order_id' => $orderId,
+                'product_id' => 1, // Заглушка: ссылаемся на существующий продукт (Jolly Match-3)
+                'price_at_purchase' => $accessory->price,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // Создаём уведомление
+            DB::table('notifications')->insert([
+                'user_id' => $user->id,
+                'type' => 'success',
+                'title' => 'Аксессуар приобретён',
+                'message' => "Аксессуар {$accessory->name} приобретён за {$accessory->price} баллов.",
+                'data' => json_encode(['accessory_id' => $accessory->id, 'price' => $accessory->price]),
+                'is_read' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             DB::commit();
 
             $this->clearGamificationCache($user->id);
