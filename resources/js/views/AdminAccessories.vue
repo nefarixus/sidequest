@@ -13,9 +13,12 @@
       <template v-else>
         <!-- Фильтр по категориям -->
         <div class="category-tabs">
-          <button :class="['tab', { active: activeCategory === 'title' }]" @click="activeCategory = 'title'">Звания</button>
-          <button :class="['tab', { active: activeCategory === 'avatar_overlay' }]" @click="activeCategory = 'avatar_overlay'">Рамка аватара</button>
-          <button :class="['tab', { active: activeCategory === 'icon' }]" @click="activeCategory = 'icon'">Иконки</button>
+          <button
+            v-for="opt in typeOptions"
+            :key="opt.value"
+            :class="['tab', { active: activeCategory === opt.value }]"
+            @click="activeCategory = opt.value"
+          >{{ opt.tabLabel }}</button>
         </div>
         <div class="accessories-grid">
           <div v-for="acc in filteredAccessories" :key="acc.id" class="accessory-card">
@@ -52,11 +55,7 @@
         <div class="form-group">
           <label>Тип *</label>
           <select v-model="form.type" required @change="onTypeChange">
-            <option value="frame">Рамка</option>
-            <option value="title">Звание</option>
-            <option value="avatar_overlay">Оверлей</option>
-            <option value="icon">Иконка</option>
-            <option value="effect">Эффект</option>
+            <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
         </div>
       </div>
@@ -119,15 +118,22 @@ import { apiGet, apiDelete, apiPostForm } from '../utils/api';
 import { getBearerToken } from '../utils/authToken';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
+import {
+  ACCESSORY_TYPE_OPTIONS,
+  filterAccessoriesByCategory,
+  getAccessoryTypeLabel,
+  normalizeAccessoryType,
+} from '../constants/accessoryTypes';
 
 const toast = useToast();
 const activeTab = ref('list');
 const loading = ref(false);
 const accessories = ref<any[]>([]);
+const typeOptions = ACCESSORY_TYPE_OPTIONS;
 const activeCategory = ref('title');
-const filteredAccessories = computed(() => {
-  return accessories.value.filter((a: any) => a.type === activeCategory.value);
-});
+const filteredAccessories = computed(() =>
+  filterAccessoriesByCategory(accessories.value, activeCategory.value)
+);
 const saving = ref(false);
 const message = ref('');
 const ok = ref(false);
@@ -141,7 +147,7 @@ const mediaError = ref<string | null>(null);
 const form = ref({
   id: null,
   name: '',
-  type: 'frame',
+  type: 'title',
   description: '',
   price: 0,
   image: null as File | null,
@@ -152,13 +158,7 @@ const form = ref({
   sort_order: 0
 });
 
-const getTypeLabel = (type: string) => {
-  const labels: Record<string, string> = {
-    frame: 'Рамка', title: 'Звание', avatar_overlay: 'Оверлей',
-    icon: 'Иконка', effect: 'Эффект',
-  };
-  return labels[type] || type;
-};
+const getTypeLabel = getAccessoryTypeLabel;
 
 const getAccessoryImage = (acc: any) => {
   if (acc.type === 'title') return '';
@@ -221,7 +221,7 @@ const removeMedia = () => {
 const editAccessory = (acc: any) => {
   editingId.value = acc.id;
   form.value.name = acc.name; 
-  form.value.type = acc.type;
+  form.value.type = normalizeAccessoryType(acc.type);
   form.value.description = acc.description || ''; 
   form.value.price = acc.price;
   form.value.image_url = acc.image_url || '';
@@ -237,7 +237,7 @@ const cancelEdit = () => { editingId.value = null; resetForm(); };
 const resetForm = () => {
   editingId.value = null;
   form.value.name = ''; 
-  form.value.type = 'frame'; 
+  form.value.type = 'title'; 
   form.value.description = '';
   form.value.price = 0; 
   form.value.image_url = ''; 

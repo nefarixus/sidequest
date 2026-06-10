@@ -72,6 +72,7 @@ import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
+import { ACCESSORY_TYPE_OPTIONS, filterAccessoriesByCategory } from '../constants/accessoryTypes';
 
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
@@ -82,17 +83,13 @@ const loading = ref(true);
 const loadError = ref(false);
 const pointsLoading = ref(false);
 
-const categories = [
-  { key: 'title', label: 'Звания' },
-  { key: 'avatar_overlay', label: 'Рамка аватара' },
-  { key: 'icon', label: 'Иконки' },
-];
+const categories = ACCESSORY_TYPE_OPTIONS.map((o) => ({ key: o.value, label: o.tabLabel }));
 
 const accessories = ref<any[]>([]);
 
-const filteredAccessories = computed(() => {
-  return accessories.value.filter((a) => a.type === activeCategory.value);
-});
+const filteredAccessories = computed(() =>
+  filterAccessoriesByCategory(accessories.value, activeCategory.value)
+);
 
 const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);

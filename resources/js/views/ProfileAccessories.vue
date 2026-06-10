@@ -69,6 +69,7 @@ import { apiGet, apiPost, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { getBearerToken } from '../utils/authToken';
+import { ACCESSORY_TYPE_OPTIONS, filterAccessoriesByCategory } from '../constants/accessoryTypes';
 
 const toast = useToast();
 
@@ -79,15 +80,11 @@ const ownedAccessories = ref<any[]>([]);
 const equippedAccessories = ref<any[]>([]);
 const activeTab = ref('title'); // Изменил на 'title' вместо 'frame'
 
-const tabs = [
-  { key: 'title', label: 'Звания' },
-  { key: 'avatar_overlay', label: 'Рамка аватара' },
-  { key: 'icon', label: 'Иконки' },
-];
+const tabs = ACCESSORY_TYPE_OPTIONS.map((o) => ({ key: o.value, label: o.tabLabel }));
 
-const filteredAccessories = computed(() => {
-  return ownedAccessories.value.filter((a) => a.type === activeTab.value);
-});
+const filteredAccessories = computed(() =>
+  filterAccessoriesByCategory(ownedAccessories.value, activeTab.value)
+);
 
 const formatPoints = (p: number) =>
   new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p || 0);

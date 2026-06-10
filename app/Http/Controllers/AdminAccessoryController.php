@@ -42,7 +42,7 @@ class AdminAccessoryController extends Controller
         
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'type' => 'required|in:frame,title,avatar_overlay,icon',
+            'type' => 'required|in:frame,title,icon',
             'description' => 'nullable|string',
             'price' => 'required|integer|min:0',
             'is_rare' => 'boolean',
@@ -157,7 +157,7 @@ class AdminAccessoryController extends Controller
         // Валидируем только те поля, которые были переданы в запросе
         $rules = [];
         if (isset($inputData['name'])) $rules['name'] = 'string|max:255';
-        if (isset($inputData['type'])) $rules['type'] = 'in:frame,title,avatar_overlay,icon';
+        if (isset($inputData['type'])) $rules['type'] = 'in:frame,title,icon';
         if (isset($inputData['description'])) $rules['description'] = 'string';
         if (isset($inputData['price'])) $rules['price'] = 'integer|min:0';
         if (isset($inputData['is_rare'])) $rules['is_rare'] = 'boolean';
@@ -287,7 +287,7 @@ class AdminAccessoryController extends Controller
         $validated = $request->validate([
             'accessories' => 'required|array',
             'accessories.*.name' => 'required|string|max:255',
-            'accessories.*.type' => 'required|in:frame,title,avatar_overlay,icon',
+            'accessories.*.type' => 'required|in:frame,title,icon',
             'accessories.*.description' => 'nullable|string',
             'accessories.*.price' => 'required|integer|min:0',
             'accessories.*.image_url' => 'nullable|string|max:500',

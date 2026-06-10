@@ -85,9 +85,8 @@ class AccessoryController extends Controller
         return response()->json([
             'accessories' => $accessoriesWithOwnership,
             'types' => [
-                'frame' => 'Рамки',
                 'title' => 'Звания',
-                'avatar_overlay' => 'Оверлеи',
+                'frame' => 'Рамка аватара',
                 'icon' => 'Иконки',
             ],
         ]);
