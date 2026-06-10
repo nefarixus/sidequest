@@ -8,6 +8,7 @@ class ImageBlob extends Model
 {
     protected $fillable = [
         'mime_type',
+        'path',
         'data',
     ];
 }

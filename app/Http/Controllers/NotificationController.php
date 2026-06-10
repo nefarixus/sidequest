@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notification;
+use App\Support\PgBool;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class NotificationController extends Controller
 {
@@ -29,15 +31,18 @@ class NotificationController extends Controller
         $notification = Notification::where('id', $id)
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
-        $notification->update(['is_read' => true, 'read_at' => now()]);
+        DB::table('notifications')
+            ->where('id', $notification->id)
+            ->update(['is_read' => PgBool::raw(true), 'read_at' => now(), 'updated_at' => now()]);
         return response()->json(['message' => 'Уведомление отмечено прочитанным.']);
     }
 
     public function markAllRead(Request $request)
     {
-        Notification::where('user_id', $request->user()->id)
-            ->whereBool('is_read', false)
-            ->update(['is_read' => true, 'read_at' => now()]);
+        DB::table('notifications')
+            ->where('user_id', $request->user()->id)
+            ->whereRaw('is_read IS FALSE')
+            ->update(['is_read' => PgBool::raw(true), 'read_at' => now(), 'updated_at' => now()]);
         return response()->json(['message' => 'Все уведомления прочитаны.']);
     }
 }

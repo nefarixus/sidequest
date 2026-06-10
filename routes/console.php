@@ -17,3 +17,18 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('db:fix-sequences', function () {
+    $fixed = \App\Services\PostgresSequenceService::fixAll();
+    if ($fixed === []) {
+        $this->warn('Nothing to fix (not pgsql or no serial columns).');
+
+        return 0;
+    }
+    foreach ($fixed as $line) {
+        $this->line($line);
+    }
+    $this->info('Sequences synced: ' . count($fixed));
+
+    return 0;
+})->purpose('Sync PostgreSQL ID sequences after SQL dump imports');

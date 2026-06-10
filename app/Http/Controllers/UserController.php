@@ -26,7 +26,7 @@ class UserController extends Controller
         }
 
         $ref = ImageStorage::migrateDataUri($raw);
-        if (! is_string($ref) || $ref === $raw || ! str_starts_with($ref, 'blob:')) {
+        if (! is_string($ref) || $ref === $raw) {
             return;
         }
 
@@ -76,33 +76,13 @@ class UserController extends Controller
             abort(404);
         }
 
-        if (str_starts_with($raw, 'blob:')) {
-            $blob = ImageStorage::resolveBlob($raw);
-            if (!$blob) {
-                abort(404);
-            }
-            $binary = base64_decode($blob->data, true);
-            if ($binary === false) {
-                abort(404);
-            }
-
-            return response($binary, 200, [
-                'Content-Type'  => $blob->mime_type,
-                'Cache-Control' => 'private, max-age=3600',
-            ]);
-        }
-
-        if (!str_starts_with($raw, 'data:') || !preg_match('#^data:([^;]+);base64,(.+)$#s', $raw, $m)) {
+        $payload = ImageStorage::readBinary($raw);
+        if (! $payload) {
             abort(404);
         }
 
-        $binary = base64_decode($m[2], true);
-        if ($binary === false) {
-            abort(404);
-        }
-
-        return response($binary, 200, [
-            'Content-Type'  => $m[1],
+        return response($payload['binary'], 200, [
+            'Content-Type' => $payload['mime'],
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }

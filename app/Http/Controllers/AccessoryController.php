@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Accessory;
 use App\Models\UserEquippedAccessory;
+use App\Services\PostgresSequenceService;
+use App\Support\PgBool;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -121,38 +123,8 @@ class AccessoryController extends Controller
             ], 402);
         }
 
-        DB::beginTransaction();
-
         try {
-            DB::table('users')->where('id', $user->id)->decrement('points_balance', $accessory->price);
-
-            $user->accessories()->attach($accessory->id, [
-                'unlocked_at' => now(),
-            ]);
-
-            // Заказ без order_items: для геймификации (points_spent_today) достаточно orders.total
-            DB::table('orders')->insert([
-                'user_id' => $user->id,
-                'status' => 'paid_points_accessory',
-                'total' => $accessory->price,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            // Создаём уведомление
-            DB::table('notifications')->insert([
-                'user_id' => $user->id,
-                'type' => 'success',
-                'title' => 'Аксессуар приобретён',
-                'message' => "Аксессуар {$accessory->name} приобретён за {$accessory->price} баллов.",
-                'data' => json_encode(['accessory_id' => $accessory->id, 'price' => $accessory->price]),
-                'is_read' => false,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::commit();
-
+            $this->executeAccessoryPurchase($user, $accessory);
             $this->clearGamificationCache($user->id);
 
             return response()->json([
@@ -166,17 +138,84 @@ class AccessoryController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            DB::rollBack();
             \Log::error('Accessory purchase failed', [
                 'user_id' => $user->id,
                 'accessory_id' => $id,
                 'error' => $e->getMessage(),
             ]);
 
-            return response()->json([
+            $body = [
                 'ok' => false,
                 'message' => 'Ошибка при покупке. Попробуйте позже.',
-            ], 500);
+            ];
+            if (config('app.debug')) {
+                $body['error'] = $e->getMessage();
+            }
+
+            return response()->json($body, 500);
+        }
+    }
+
+    /**
+     * Без DB::transaction(): Supabase pooler :6543 (transaction mode) не держит multi-statement tx.
+     */
+    private function executeAccessoryPurchase($user, Accessory $accessory): void
+    {
+        $price = (int) $accessory->price;
+        $now = now();
+
+        DB::table('users')->where('id', $user->id)->decrement('points_balance', $price);
+
+        try {
+            $this->insertUserAccessory($user->id, $accessory->id, $now);
+
+            DB::table('orders')->insert([
+                'user_id' => $user->id,
+                'status' => 'paid_points_accessory',
+                'total' => $price,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('notifications')->insert([
+                'user_id' => $user->id,
+                'type' => 'success',
+                'title' => 'Аксессуар приобретён',
+                'message' => "Аксессуар {$accessory->name} приобретён за {$price} баллов.",
+                'data' => json_encode(['accessory_id' => $accessory->id, 'price' => $price]),
+                'is_read' => PgBool::raw(false),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        } catch (\Exception $e) {
+            DB::table('users')->where('id', $user->id)->increment('points_balance', $price);
+            throw $e;
+        }
+    }
+
+    private function insertUserAccessory(int $userId, int $accessoryId, $now): void
+    {
+        try {
+            DB::table('user_accessories')->insert([
+                'user_id' => $userId,
+                'accessory_id' => $accessoryId,
+                'unlocked_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        } catch (\Exception $e) {
+            if (!str_contains($e->getMessage(), 'duplicate key') && !str_contains($e->getMessage(), '23505')) {
+                throw $e;
+            }
+
+            PostgresSequenceService::fixAll();
+            DB::table('user_accessories')->insert([
+                'user_id' => $userId,
+                'accessory_id' => $accessoryId,
+                'unlocked_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
         }
     }
 

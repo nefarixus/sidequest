@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Achievement;
 use App\Models\DailyQuest;
 use App\Services\CacheService;
+use App\Support\PgBool;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -82,7 +83,7 @@ class AdminGamificationController extends Controller
         ]);
 
         $data['code'] = Str::slug($data['code'], '_');
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = PgBool::raw($request->boolean('is_active', true));
 
         $quest = DailyQuest::create($data);
 
@@ -112,7 +113,7 @@ class AdminGamificationController extends Controller
             $data['code'] = Str::slug($data['code'], '_');
         }
         if ($request->has('is_active')) {
-            $data['is_active'] = $request->boolean('is_active');
+            $data['is_active'] = PgBool::raw($request->boolean('is_active'));
         }
 
         $quest->update($data);
@@ -176,7 +177,7 @@ class AdminGamificationController extends Controller
         ]);
 
         $data['code'] = Str::slug($data['code'], '_');
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = PgBool::raw($request->boolean('is_active', true));
         if (empty($data['reward_product_id'])) {
             $data['reward_product_id'] = null;
         }
@@ -210,7 +211,7 @@ class AdminGamificationController extends Controller
             $data['code'] = Str::slug($data['code'], '_');
         }
         if ($request->has('is_active')) {
-            $data['is_active'] = $request->boolean('is_active');
+            $data['is_active'] = PgBool::raw($request->boolean('is_active'));
         }
         if (array_key_exists('reward_product_id', $data) && empty($data['reward_product_id'])) {
             $data['reward_product_id'] = null;

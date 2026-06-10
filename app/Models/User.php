@@ -52,9 +52,11 @@ class User extends Authenticatable
         if (!$this->avatar) {
             return null;
         }
-        if (str_starts_with($this->avatar, 'blob:')) {
-            return '/api/images/' . substr($this->avatar, 5);
+        $url = \App\Services\ImageStorage::publicUrl($this->avatar);
+        if ($url) {
+            return $url;
         }
+
         if (str_starts_with($this->avatar, 'data:')) {
             return '/api/user/avatar';
         }
