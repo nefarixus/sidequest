@@ -416,7 +416,7 @@ class GamificationController extends Controller
         $userId = $user->id;
 
         $allQuests = DB::table('daily_quests')
-            ->where('is_active', true)
+            ->whereBool('is_active', true)
             ->orderBy('id')
             ->get();
 
@@ -454,7 +454,7 @@ class GamificationController extends Controller
     public function claimDailyQuest(Request $request, int $id)
     {
         $user = $request->user();
-        $quest = DB::table('daily_quests')->where('id', $id)->where('is_active', true)->first();
+        $quest = DB::table('daily_quests')->where('id', $id)->whereBool('is_active', true)->first();
         if (!$quest) return response()->json(['message' => 'Задание не найдено.'], 404);
 
         $today = now()->toDateString();
@@ -507,7 +507,7 @@ class GamificationController extends Controller
         $userId = $user->id;
 
         $achievementsData = DB::table('achievements')
-            ->where('is_active', true)
+            ->whereBool('is_active', true)
             ->orderBy('id')
             ->get();
 
@@ -582,7 +582,7 @@ class GamificationController extends Controller
 
         // --- Daily Quests ---
         $allQuests = DB::table('daily_quests')
-            ->where('is_active', true)
+            ->whereBool('is_active', true)
             ->orderBy('id')
             ->get();
 
@@ -616,7 +616,7 @@ class GamificationController extends Controller
 
         // --- Achievements ---
         $achievementsData = DB::table('achievements')
-            ->where('is_active', true)
+            ->whereBool('is_active', true)
             ->orderBy('id')
             ->get();
 
@@ -674,7 +674,7 @@ class GamificationController extends Controller
     public function claimAchievement(Request $request, int $id)
     {
         $user = $request->user();
-        $achievement = DB::table('achievements')->where('id', $id)->where('is_active', true)->first();
+        $achievement = DB::table('achievements')->where('id', $id)->whereBool('is_active', true)->first();
         if (!$achievement) return response()->json(['message' => 'Достижение не найдено.'], 404);
 
         $already = DB::table('user_achievements')

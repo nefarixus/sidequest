@@ -19,14 +19,14 @@ class AccessoryController extends Controller
         $type = $request->input('type');
         $featured = $request->boolean('featured', false);
 
-        $query = Accessory::where('is_active', true);
+        $query = Accessory::whereBool('is_active', true);
 
         if ($type) {
             $query->where('type', $type);
         }
 
         if ($featured) {
-            $query->where('is_featured', true);
+            $query->whereBool('is_featured', true);
         }
 
         $accessories = $query->orderBy('sort_order')->limit(100)->get();
@@ -130,19 +130,11 @@ class AccessoryController extends Controller
                 'unlocked_at' => now(),
             ]);
 
-            // Создаём заказ для трекинга потраченных баллов (нужно для геймификации points_spent_today)
-            $orderId = DB::table('orders')->insertGetId([
+            // Заказ без order_items: для геймификации (points_spent_today) достаточно orders.total
+            DB::table('orders')->insert([
                 'user_id' => $user->id,
-                'status' => 'paid_points',
+                'status' => 'paid_points_accessory',
                 'total' => $accessory->price,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table('order_items')->insert([
-                'order_id' => $orderId,
-                'product_id' => 1, // Заглушка: ссылаемся на существующий продукт (Jolly Match-3)
-                'price_at_purchase' => $accessory->price,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -175,6 +167,11 @@ class AccessoryController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
+            \Log::error('Accessory purchase failed', [
+                'user_id' => $user->id,
+                'accessory_id' => $id,
+                'error' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'ok' => false,

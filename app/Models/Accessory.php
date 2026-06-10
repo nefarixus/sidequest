@@ -57,8 +57,8 @@ class Accessory extends Model
 
     public static function getFeatured(): array
     {
-        return self::where('is_active', true)
-            ->where('is_featured', true)
+        return self::whereBool('is_active', true)
+            ->whereBool('is_featured', true)
             ->orderBy('sort_order')
             ->limit(6)
             ->get()
@@ -67,7 +67,7 @@ class Accessory extends Model
 
     public static function getByType(string $type): array
     {
-        return self::where('is_active', true)
+        return self::whereBool('is_active', true)
             ->where('type', $type)
             ->orderBy('sort_order')
             ->get()

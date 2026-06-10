@@ -31,7 +31,7 @@ class News extends Model
 
     public function scopePublished($query)
     {
-        return $query->where('is_published', true)
+        return $query->whereBool('is_published', true)
             ->whereNotNull('published_at')
             ->orderByDesc('published_at');
     }

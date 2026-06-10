@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
@@ -16,6 +17,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // PostgreSQL + DB_EMULATE_PREPARES: where('col', true) → «boolean = integer».
+        Builder::macro('whereBool', function (string $column, bool $value = true) {
+            $wrapped = $this->grammar->wrap($column);
+
+            return $this->whereRaw($value ? "{$wrapped} IS TRUE" : "{$wrapped} IS FALSE");
+        });
+
         $appUrl = config('app.url');
         if ($appUrl) {
             URL::forceRootUrl($appUrl);

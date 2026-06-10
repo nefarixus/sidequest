@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\PostgresSequenceService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -70,5 +71,7 @@ class DumpSeeder extends Seeder
         ]);
 
         DB::getSchemaBuilder()->enableForeignKeyConstraints();
+
+        PostgresSequenceService::fixAll();
     }
 }

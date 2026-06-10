@@ -36,7 +36,7 @@ class NewsController extends Controller
     public function show($slug)
     {
         $news = News::where('slug', $slug)
-            ->where('is_published', true)
+            ->whereBool('is_published', true)
             ->with('author:id,login')
             ->firstOrFail();
         return response()->json($news);

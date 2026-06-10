@@ -90,6 +90,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Supabase pooler (PgBouncer, transaction mode) не сохраняет server-side prepared
+            // statements → «prepared statement pdo_stmt_* does not exist» без emulate.
+            // Boolean WHERE — только через whereBool() (IS TRUE / IS FALSE), иначе boolean = integer.
+            'options' => [
+                PDO::ATTR_EMULATE_PREPARES => filter_var(env('DB_EMULATE_PREPARES', true), FILTER_VALIDATE_BOOLEAN),
+            ],
         ],
 
         'sqlsrv' => [

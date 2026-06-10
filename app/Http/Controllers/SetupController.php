@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\News;
 use App\Models\Product;
 use App\Services\ImageStorage;
+use App\Services\PostgresSequenceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -279,10 +280,47 @@ class SetupController extends Controller
             }
         }
 
+        // 14. PostgreSQL: sequences после дампа с явными id
+        foreach ($this->fixSequencesReport() as $line) {
+            $results[] = $line;
+        }
+
         return response()->json([
             'success' => empty($errors),
             'results' => $results,
             'errors' => $errors,
         ]);
+    }
+
+    /**
+     * Только синхронизация sequences (GET /api/setup/fix-sequences).
+     */
+    public function fixSequences()
+    {
+        return response()->json([
+            'success' => true,
+            'results' => $this->fixSequencesReport(),
+        ]);
+    }
+
+    /** @return list<string> */
+    private function fixSequencesReport(): array
+    {
+        try {
+            $fixed = PostgresSequenceService::fixAll();
+
+            if ($fixed === []) {
+                return ['✓ sequences: skipped (not pgsql)'];
+            }
+
+            return array_merge(
+                ['✓ sequences synced: ' . count($fixed)],
+                array_map(fn (string $line) => '  · ' . $line, $fixed)
+            );
+        } catch (\Exception $e) {
+            Log::error('fixSequences failed: ' . $e->getMessage());
+
+            return ['✗ sequences: ' . $e->getMessage()];
+        }
     }
 }

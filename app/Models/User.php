@@ -85,7 +85,7 @@ class User extends Authenticatable
 
     public function unreadNotifications()
     {
-        return $this->notifications()->where('is_read', false);
+        return $this->notifications()->whereBool('is_read', false);
     }
 
     public function accessories()

@@ -34,7 +34,7 @@ class Notification extends Model
 
     public function scopeUnread($query)
     {
-        return $query->where('is_read', false);
+        return $query->whereBool('is_read', false);
     }
 
     public static function createNotification(int $userId, string $type, string $title, string $message, array $data = []): self

@@ -47,6 +47,7 @@ Route::post('/logout', [UserController::class, 'logout'])->withoutMiddleware($pu
 Route::get('/auth/vk', [SocialAuthController::class, 'redirectToVk']);
 Route::get('/auth/vk/callback', [SocialAuthController::class, 'handleVkCallback']);
 Route::get('/setup', [SetupController::class, 'run']);
+Route::get('/setup/fix-sequences', [SetupController::class, 'fixSequences']);
 Route::get('/categories', [CategoryController::class, 'index'])->withoutMiddleware($publicWithoutSession);
 Route::get('/categories/{slug}', [CategoryController::class, 'show'])->withoutMiddleware($publicWithoutSession);
 Route::get('/tags', [TagController::class, 'index'])->withoutMiddleware($publicWithoutSession);
