@@ -8,6 +8,15 @@ import { refreshPointsBalance } from '../stores/auth';
 import { useFavorites } from '../stores/favorites';
 
 let initialized = false;
+let gamificationDebounce = null;
+
+function scheduleGamificationRefresh(delayMs = 1200) {
+  clearTimeout(gamificationDebounce);
+  gamificationDebounce = setTimeout(() => {
+    gamificationDebounce = null;
+    refreshGamification();
+  }, delayMs);
+}
 
 export function initAutoRefreshHub() {
   if (initialized || typeof window === 'undefined') return;
@@ -27,6 +36,9 @@ export function initAutoRefreshHub() {
   eventBus.on(Events.FORCE_REFRESH, refreshSharedUserState);
   eventBus.on(Events.APP_VISIBLE, refreshSharedUserState);
   eventBus.on(Events.USER_CHANGED, () => refreshPointsBalance());
-  eventBus.on(Events.GAMIFICATION_CHANGED, () => refreshGamification());
-  eventBus.on(Events.FAVORITES_CHANGED, () => loadFavorites(true));
+  eventBus.on(Events.GAMIFICATION_CHANGED, () => scheduleGamificationRefresh(300));
+  eventBus.on(Events.GAMIFICATION_PROGRESS, () => scheduleGamificationRefresh(1500));
+  eventBus.on(Events.LIBRARY_CHANGED, () => scheduleGamificationRefresh(800));
+  eventBus.on(Events.REVIEW_CHANGED, () => scheduleGamificationRefresh(800));
+  eventBus.on(Events.FAVORITES_CHANGED, () => scheduleGamificationRefresh(800));
 }

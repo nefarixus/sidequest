@@ -211,11 +211,7 @@ import { useToast } from '../stores/toast';
 import ToastContainer from './ToastContainer.vue';
 import NewsPopupModal from './NewsPopupModal.vue';
 import { useFavorites } from '../stores/favorites';
-import {
-  useGamification,
-  hasClaimableQuests as questsHaveClaimable,
-  hasClaimableAchievements as achievementsHaveClaimable,
-} from '../stores/gamification';
+import { useGamification } from '../stores/gamification';
 import { apiGet, invalidateGetCache } from '../utils/api';
 import { apiUrl } from '../utils/apiBase';
 import { getBearerToken } from '../utils/authToken';
@@ -233,9 +229,15 @@ const route = useRoute();
 const favoritesOpen = ref(false);
 const hasUnreadNews = ref(false);
 
-// Реактивно отслеживаем изменения в gamification store
-const hasClaimableDaily = computed(() => isLoggedIn.value && questsHaveClaimable());
-const hasClaimableAchievements = computed(() => isLoggedIn.value && achievementsHaveClaimable());
+const { quests, achievements, loadAll, startPing, stopPing } = useGamification();
+
+// Точки в aside — привязаны к реактивному store геймификации
+const hasClaimableDaily = computed(() =>
+  isLoggedIn.value && quests.value.some((q) => q.can_claim)
+);
+const hasClaimableAchievements = computed(() =>
+  isLoggedIn.value && achievements.value.some((a) => a.can_claim)
+);
 const newsPopupOpen = ref(false);
 const latestNews = ref<{ id: number; title: string; body: string; img?: string | null; published_at?: string } | null>(null);
 
@@ -345,16 +347,15 @@ const refreshNewsBadge = async () => {
   if (latest) applyLatestNews(latest);
 };
 
-// Обновление индикаторов геймификации каждые 30 секунд
+// Резервное обновление индикаторов (если событие не сработало)
 const startGamificationIndicatorRefresh = () => {
   if (gamificationIndicatorTimer) {
     clearInterval(gamificationIndicatorTimer);
   }
   gamificationIndicatorTimer = setInterval(async () => {
     if (!isLoggedIn.value) return;
-    // Проверяем только наличие claimable, не перезаписывая state полностью
     await loadAll(true);
-  }, 30000);
+  }, 60000);
 };
 
 watch(isLoggedIn, (val) => {
@@ -365,17 +366,15 @@ watch(isLoggedIn, (val) => {
     stopPing();
     stopSessionPing();
   } else {
+    loadAll(true);
     startSessionPing();
     favoritesLoadTimer = setTimeout(() => {
       favoritesLoadTimer = null;
       if (isLoggedIn.value) loadFavorites();
     }, 3500);
-    // Запускаем обновление индикаторов геймификации
     startGamificationIndicatorRefresh();
   }
 });
-
-const { startPing, stopPing, loadAll } = useGamification();
 
 let sessionPingTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -423,6 +422,7 @@ const unsubscribeEvents: (() => void)[] = [];
 onMounted(() => {
   // Сессия уже из localStorage — не блокируем UI и не шлём пачку запросов сразу
   if (getBearerToken()) {
+    loadAll(true);
     startSessionPing();
     startGamificationIndicatorRefresh();
     setTimeout(() => checkAuth(), 1500);
@@ -457,7 +457,6 @@ onMounted(() => {
     }),
     
     eventBus.on(Events.FAVORITES_CHANGED, () => {
-      // Избранное изменилось
       invalidateGetCache();
     }),
   );

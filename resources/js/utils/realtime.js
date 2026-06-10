@@ -78,6 +78,8 @@ export const Events = {
   LIBRARY_CHANGED: 'library:changed', // Библиотека изменилась
   FAVORITES_CHANGED: 'favorites:changed',
   GAMIFICATION_CHANGED: 'gamification:changed',
+  /** Прогресс заданий (просмотр товара и др.) — только обновить индикаторы в aside */
+  GAMIFICATION_PROGRESS: 'gamification:progress',
   ACCESSORIES_CHANGED: 'accessories:changed',
   NOTIFICATIONS_CHANGED: 'notifications:changed',
 
@@ -96,6 +98,7 @@ const SILENT_MUTATION_PATHS = [
 export function notifyMutation(url = '') {
   const path = String(url).replace(/\?.*$/, '');
   if (SILENT_MUTATION_PATHS.some((re) => re.test(path))) {
+    eventBus.emit(Events.GAMIFICATION_PROGRESS);
     return;
   }
 
