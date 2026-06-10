@@ -9,9 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('vk_id')->nullable()->unique()->after('remember_token');
-        });
+        if (! Schema::hasColumn('users', 'vk_id')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('vk_id')->nullable()->unique()->after('remember_token');
+            });
+        }
 
         // Make password nullable without doctrine/dbal (works on MySQL and PostgreSQL)
         $driver = DB::getDriverName();

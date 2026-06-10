@@ -20,7 +20,7 @@ export function imgSrc(img) {
     return apiUrl(`/api/images/${img.slice(5)}`);
   }
   if (img.startsWith('uploads/')) {
-    return apiUrl(`/storage/${img}`);
+    return apiUrl(`/api/storage/${img}`);
   }
   // Пути вида /accessories/... — уже абсолютные, отдаём как есть
   if (img.startsWith('/')) {

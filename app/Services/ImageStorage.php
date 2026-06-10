@@ -91,7 +91,7 @@ class ImageStorage
         }
 
         if (str_starts_with($reference, 'uploads/')) {
-            return '/storage/'.$reference;
+            return '/api/storage/'.$reference;
         }
 
         if (str_starts_with($reference, 'http://') || str_starts_with($reference, 'https://')) {

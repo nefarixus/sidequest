@@ -28,7 +28,13 @@ class Product extends Model
 
     protected $appends = [
         'has_download',
+        'img_url',
     ];
+
+    public function getImgUrlAttribute(): ?string
+    {
+        return \App\Services\ImageStorage::publicUrl($this->img) ?? $this->img;
+    }
 
     public function getHasDownloadAttribute(): bool
     {

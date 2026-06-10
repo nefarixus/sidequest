@@ -53,6 +53,7 @@ Route::get('/categories/{slug}', [CategoryController::class, 'show'])->withoutMi
 Route::get('/tags', [TagController::class, 'index'])->withoutMiddleware($publicWithoutSession);
 Route::get('/tags/{slug}', [TagController::class, 'show'])->withoutMiddleware($publicWithoutSession);
 Route::get('/images/{id}', [ImageController::class, 'show'])->whereNumber('id')->withoutMiddleware($publicWithoutSession);
+Route::get('/storage/{path}', [ImageController::class, 'storage'])->where('path', '.*')->withoutMiddleware($publicWithoutSession);
 Route::get('/news/latest', [NewsController::class, 'latest'])->withoutMiddleware($publicWithoutSession);
 Route::get('/news', [NewsController::class, 'index'])->withoutMiddleware($publicWithoutSession);
 Route::get('/news/{slug}', [NewsController::class, 'show'])->withoutMiddleware($publicWithoutSession);
