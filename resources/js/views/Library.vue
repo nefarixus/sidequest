@@ -72,6 +72,7 @@ import { apiGet } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { downloadProductInstaller } from '../utils/download';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const toast = useToast();
 const library = ref<any[]>([]);
@@ -135,6 +136,8 @@ onMounted(() => {
   }
   fetchLibrary();
 });
+
+useAutoRefresh(() => fetchLibrary(), { ...RefreshPresets.user, enabled: isLoggedIn });
 </script>
 
 <style scoped>

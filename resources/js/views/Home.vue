@@ -301,6 +301,7 @@ import { apiPost, apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useFavorites } from '../stores/favorites';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { isFav, toggle: toggleFav } = useFavorites();
 
@@ -654,6 +655,11 @@ onMounted(() => {
     fetchUserLibrary(),
   ]);
 });
+
+useAutoRefresh(
+  () => Promise.all([fetchProducts(), fetchUserLibrary()]),
+  RefreshPresets.catalog
+);
 
 onUnmounted(() => {
   stopHeroAutoplay();

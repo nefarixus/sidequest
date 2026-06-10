@@ -73,6 +73,7 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { ACCESSORY_TYPE_OPTIONS, filterAccessoriesByCategory } from '../constants/accessoryTypes';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { isLoggedIn, userLogin, userEmail } = useAuth();
 const toast = useToast();
@@ -205,6 +206,11 @@ onMounted(async () => {
   await fetchProfile();
   loading.value = false;
 });
+
+useAutoRefresh(async () => {
+  await fetchAccessories();
+  await fetchProfile();
+}, RefreshPresets.user);
 </script>
 
 <style scoped>

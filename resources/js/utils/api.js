@@ -8,10 +8,21 @@ import {
 } from './apiCircuit';
 import { dedupeGet, enqueueApi, invalidateGetCache } from './apiQueue';
 import { getBearerToken } from './authToken';
+import { eventBus, Events, notifyMutation } from './realtime';
 
 let csrfTokenPromise = null;
 
 const AUTH_PATH = /^\/api\/(login|register)$/;
+
+function notifyIfMutated(url, response) {
+  if (!response?.ok) return;
+  const path = String(url).replace(/\?.*$/, '');
+  if (AUTH_PATH.test(path)) {
+    eventBus.emit(Events.USER_CHANGED);
+    return;
+  }
+  notifyMutation(path);
+}
 
 function buildHeaders(extra = {}) {
   const headers = { Accept: 'application/json', ...extra };
@@ -232,6 +243,7 @@ async function authPost(url, data, attempt = 0) {
 
   if (response.ok) {
     recordUpstreamSuccess();
+    notifyIfMutated(url, response);
     return response;
   }
 
@@ -264,6 +276,7 @@ export async function apiPost(url, data = {}, attempt = 0) {
     return apiPost(url, data, attempt + 1);
   }
 
+  notifyIfMutated(url, response);
   return response;
 }
 
@@ -360,7 +373,10 @@ export async function apiPostForm(url, formData) {
       signal: controller.signal,
       credentials: isAbsolute ? 'include' : 'same-origin',
     });
-    if (response.ok) recordUpstreamSuccess();
+    if (response.ok) {
+      recordUpstreamSuccess();
+      notifyIfMutated(target, response);
+    }
     return response;
   } catch (err) {
     recordUpstreamFailure();
@@ -381,6 +397,7 @@ export async function apiDelete(url, attempt = 0) {
     await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
     return apiDelete(url, attempt + 1);
   }
+  notifyIfMutated(url, response);
   return response;
 }
 
@@ -394,6 +411,7 @@ export async function apiPut(url, data = {}, attempt = 0) {
     await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
     return apiPut(url, data, attempt + 1);
   }
+  notifyIfMutated(url, response);
   return response;
 }
 
@@ -413,7 +431,10 @@ export async function apiPutForm(url, formData) {
       signal: controller.signal,
       credentials: isAbsolute ? 'include' : 'same-origin',
     });
-    if (response.ok) recordUpstreamSuccess();
+    if (response.ok) {
+      recordUpstreamSuccess();
+      notifyIfMutated(target, response);
+    }
     return response;
   } catch (err) {
     recordUpstreamFailure();

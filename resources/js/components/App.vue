@@ -462,7 +462,6 @@ onMounted(() => {
     }),
   );
   
-  // Поллинг новостей и уведомлений каждые 30 секунд
   setupPolling('news-badge', () => refreshNewsBadge(), 30000);
 });
 

@@ -124,6 +124,7 @@ import {
   getAccessoryTypeLabel,
   normalizeAccessoryType,
 } from '../constants/accessoryTypes';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const toast = useToast();
 const activeTab = ref('list');
@@ -346,6 +347,8 @@ const deleteAccessory = async (id: number) => {
 };
 
 onMounted(loadAccessories);
+
+useAutoRefresh(loadAccessories, { ...RefreshPresets.admin, enabled: () => !saving.value });
 </script>
 
 <style scoped>

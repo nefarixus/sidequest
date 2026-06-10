@@ -162,6 +162,7 @@ import { RouterLink } from 'vue-router';
 import { apiGet, invalidateGetCache } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useGamification } from '../stores/gamification';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { logAdvancedSearch } = useGamification();
 
@@ -280,6 +281,11 @@ onMounted(() => {
     fetchCategories()
   ]);
 });
+
+useAutoRefresh(
+  () => Promise.all([fetchProducts(), fetchTags(), fetchCategories()]),
+  RefreshPresets.catalog
+);
 </script>
 
 <style scoped>

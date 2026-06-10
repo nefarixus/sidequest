@@ -70,6 +70,7 @@ import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { getBearerToken } from '../utils/authToken';
 import { ACCESSORY_TYPE_OPTIONS, filterAccessoriesByCategory } from '../constants/accessoryTypes';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const toast = useToast();
 
@@ -163,6 +164,8 @@ const unequipAccessory = async (acc: any) => {
 };
 
 onMounted(fetchProfile);
+
+useAutoRefresh(fetchProfile, RefreshPresets.user);
 </script>
 
 <style scoped>

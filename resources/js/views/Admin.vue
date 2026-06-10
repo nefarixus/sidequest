@@ -219,6 +219,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh'
 import { useRoute } from 'vue-router'
 import { apiGet, apiPost, apiPostForm, apiDelete, apiPut, apiPutForm, invalidateGetCache } from '../utils/api'
 import { imgSrc } from '../utils/images'
@@ -680,18 +681,27 @@ async function deleteNews(id:number,title:string){
   })
 }
 
+const refreshActiveAdminTab = () => {
+  if (!isAdmin.value || submitting.value || isUploadingFile.value) return;
+  const tab = activeTab.value;
+  if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags(); }
+  else if (tab === 'users') { loadUsers(); }
+  else if (tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels(); }
+  else if (tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels(); }
+  else if (tab === 'reviews') { loadReviews(); }
+  else if (tab === 'news') { loadNews(); }
+};
+
 onMounted(()=>{
   window.addEventListener('message', onUploadMessage)
   if(!isAdmin.value) return;
-  // Загружаем данные для активной вкладки при старте
-  const tab = activeTab.value;
-  if(tab === 'products') { loadProducts(); fetchCategories(); fetchTags(); }
-  else if(tab === 'users') { loadUsers(); }
-  else if(tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels(); }
-  else if(tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels(); }
-  else if(tab === 'reviews') { loadReviews(); }
-  else if(tab === 'news') { loadNews(); }
-})
+  refreshActiveAdminTab();
+});
+
+useAutoRefresh(refreshActiveAdminTab, {
+  ...RefreshPresets.admin,
+  enabled: () => isAdmin.value && !submitting.value && !isUploadingFile.value,
+});
 
 onUnmounted(() => {
   // Очищаем blob URL при размонтировании

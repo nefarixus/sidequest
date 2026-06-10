@@ -59,6 +59,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { apiPost, apiGet, invalidateGetCache } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const route = useRoute();
 const router = useRouter();
@@ -130,6 +131,12 @@ onMounted(async () => {
   await fetchProduct();
   loading.value = false;
 });
+
+useAutoRefresh(async ({ silent }) => {
+  if (!silent) loading.value = true;
+  await fetchProduct();
+  if (!silent) loading.value = false;
+}, RefreshPresets.product);
 
 // Prefetch library data while user is viewing checkout
 if (isLoggedIn.value) {

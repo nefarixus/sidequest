@@ -209,12 +209,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import { apiPost, apiGet, apiDelete } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 import { useFavorites } from '../stores/favorites';
 
 import { imgSrc } from '../utils/images';
@@ -238,7 +239,6 @@ const reviewError = ref('');
 const submittingReview = ref(false);
 const editingReview = ref(false);
 const myReviewId = ref<number | null>(null); // ID своего отзыва
-let reviewsPollingInterval: number | null = null;
 
 const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
 const showModal = (type: 'error' | 'success' | 'warning', title: string, message: string) => {
@@ -491,23 +491,10 @@ onMounted(() => {
     apiGet('/api/user/library');
   }
   loadAll();
-  
-  // Автоматическое обновление отзывов каждые 10 секунд
-  reviewsPollingInterval = setInterval(() => {
-    console.log('[Reviews] Polling...');
-    fetchReviews();
-  }, 10000) as unknown as number;
-  
-  // Если userId появился с задержкой - найдём свой отзыв повторно
   setTimeout(retryFindMyReview, 2000);
 });
 
-onUnmounted(() => {
-  if (reviewsPollingInterval) {
-    clearInterval(reviewsPollingInterval);
-    reviewsPollingInterval = null;
-  }
-});
+useAutoRefresh(() => loadAll(), RefreshPresets.product);
 </script>
 
 <style scoped>

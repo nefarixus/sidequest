@@ -28,6 +28,7 @@ import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const products = ref([]);
 const loading = ref(true);
@@ -35,7 +36,7 @@ const loading = ref(true);
 const pointsLabel = (p) => `${new Intl.NumberFormat('ru-RU').format(p || 0)} баллов`;
 const onImgError = (e) => { e.target.style.display = 'none'; };
 
-onMounted(async () => {
+const fetchPopular = async () => {
   try {
     const res = await apiGet('/api/products?sort=rating_desc');
     if (res.ok) {
@@ -43,7 +44,11 @@ onMounted(async () => {
       products.value = data.slice(0, 12);
     }
   } finally { loading.value = false; }
-});
+};
+
+onMounted(fetchPopular);
+
+useAutoRefresh(fetchPopular, RefreshPresets.catalog);
 </script>
 
 <style scoped>

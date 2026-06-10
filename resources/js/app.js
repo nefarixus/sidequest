@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import App from './components/App.vue';
 import router from './router';
+import { initAutoRefreshHub } from './utils/autoRefreshHub';
 
 // Import global styles
 import '../../styles/style.css';
@@ -15,6 +16,7 @@ if ('fontfaceset' in document) {
 // Create app with performance optimizations
 const app = createApp(App);
 
+initAutoRefreshHub();
 app.use(router);
 
 // Only mount when DOM is ready

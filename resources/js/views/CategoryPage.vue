@@ -53,6 +53,7 @@ import { ref, onMounted } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const route = useRoute();
 const category = ref<any>(null);
@@ -77,6 +78,8 @@ const pointsLabel = (p: number) => `${new Intl.NumberFormat('ru-RU').format(p ||
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
 onMounted(fetchCategory);
+
+useAutoRefresh(fetchCategory, RefreshPresets.catalog);
 </script>
 
 <style scoped>

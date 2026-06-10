@@ -39,6 +39,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
 import { useAuth } from '../stores/auth';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { isLoggedIn } = useAuth();
 const notifications = ref<any[]>([]);
@@ -82,6 +83,8 @@ onMounted(() => {
   if (isLoggedIn.value) fetchNotifications();
   else loading.value = false;
 });
+
+useAutoRefresh(() => fetchNotifications(), { ...RefreshPresets.notifications, enabled: isLoggedIn });
 </script>
 
 <style scoped>

@@ -123,6 +123,7 @@ import { apiGet, apiPost, apiPostForm } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
@@ -378,6 +379,8 @@ const loadData = async () => {
 };
 
 onMounted(() => loadData());
+
+useAutoRefresh(() => loadData(), { ...RefreshPresets.user, enabled: isLoggedIn });
 </script>
 
 <style scoped>

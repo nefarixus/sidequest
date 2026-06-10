@@ -6,7 +6,7 @@
  * - Cache busting при мутациях
  */
 
-import { invalidateGetCache } from './api';
+import { invalidateGetCache } from './apiQueue';
 
 /** Шина событий — любой компонент может подписаться */
 class EventBus {
@@ -77,10 +77,30 @@ export const Events = {
   USER_CHANGED: 'user:changed',       // Пользовательские данные
   LIBRARY_CHANGED: 'library:changed', // Библиотека изменилась
   FAVORITES_CHANGED: 'favorites:changed',
-  
+  GAMIFICATION_CHANGED: 'gamification:changed',
+  ACCESSORIES_CHANGED: 'accessories:changed',
+  NOTIFICATIONS_CHANGED: 'notifications:changed',
+
   // Действия
   FORCE_REFRESH: 'force:refresh',   // Принудительное обновление
 };
+
+/** После успешной мутации — сброс кэша и точечные события для подписчиков */
+export function notifyMutation(url = '') {
+  const path = String(url).replace(/\?.*$/, '');
+  invalidateGetCache();
+
+  eventBus.emit(Events.DATA_CHANGED);
+
+  if (/\/reviews?|\/review\b/i.test(path)) eventBus.emit(Events.REVIEW_CHANGED);
+  if (/\/library|\/purchase|\/checkout/i.test(path)) eventBus.emit(Events.LIBRARY_CHANGED);
+  if (/\/favorites/i.test(path)) eventBus.emit(Events.FAVORITES_CHANGED);
+  if (/\/accessories|\/equip|\/unequip/i.test(path)) eventBus.emit(Events.ACCESSORIES_CHANGED);
+  if (/\/gamification|\/daily-quests|\/achievements/i.test(path)) eventBus.emit(Events.GAMIFICATION_CHANGED);
+  if (/\/notifications/i.test(path)) eventBus.emit(Events.NOTIFICATIONS_CHANGED);
+  if (/\/products|\/admin\/products/i.test(path)) eventBus.emit(Events.PRODUCT_CHANGED);
+  if (/\/user\b|\/avatar|\/profile/i.test(path)) eventBus.emit(Events.USER_CHANGED);
+}
 
 // ---- Автоматическое обновление при фокусе вкладки ----
 if (typeof document !== 'undefined') {

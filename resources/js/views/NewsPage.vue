@@ -63,6 +63,7 @@ import { ref, onMounted } from 'vue';
 import { apiGet, apiPost } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const news = ref<any[]>([]);
 const loading = ref(true);
@@ -120,6 +121,11 @@ const markNewsAsRead = () => {
 onMounted(() => {
   fetchNews().then(markNewsAsRead);
 });
+
+useAutoRefresh(async ({ silent }) => {
+  await fetchNews();
+  if (!silent) markNewsAsRead();
+}, RefreshPresets.static);
 </script>
 
 <style scoped>

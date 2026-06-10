@@ -158,6 +158,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import { apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useGamification } from '../stores/gamification';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { logAdvancedSearch } = useGamification();
 
@@ -230,10 +231,11 @@ const clearFilters = () => {
   doSearch(query.value);
 };
 
-const doSearch = async (q: string) => {
+const doSearch = async (q: string, opts: { silent?: boolean } = {}) => {
+  const silent = opts.silent === true;
   query.value = q;
   if (!q.trim()) { results.value = []; return; }
-  loading.value = true;
+  if (!silent) loading.value = true;
   try {
     let url = `/api/products?search=${encodeURIComponent(q)}`;
     const params: string[] = [];
@@ -273,6 +275,15 @@ onMounted(() => {
   fetchCategories();
   fetchTags();
 });
+
+useAutoRefresh(
+  ({ silent }) => {
+    doSearch(String(route.query.q || query.value), { silent });
+    fetchCategories();
+    fetchTags();
+  },
+  RefreshPresets.search
+);
 
 const excerpt = (s: string) => s.length > 90 ? s.slice(0, 90) + '…' : s;
 const pointsLabel = (p: number) =>

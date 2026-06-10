@@ -44,6 +44,7 @@ import { computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { useGamification } from '../stores/gamification';
+import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const { isLoggedIn } = useAuth();
 const { quests, loading, loadAll, claimDailyQuest } = useGamification();
@@ -56,6 +57,8 @@ const handleClaim = (id) => {
 };
 
 onMounted(() => loadAll(true));
+
+useAutoRefresh(() => loadAll(true), { ...RefreshPresets.gamification, enabled: isLoggedIn });
 </script>
 
 <style scoped>
