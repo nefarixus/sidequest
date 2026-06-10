@@ -228,6 +228,11 @@ class AccessoryController extends Controller
             ]);
         }
 
+        $equipped = UserEquippedAccessory::getUserEquipped($user->id);
+
+        // Собираем ID экипированных аксессуаров для проставления флага is_equipped
+        $equippedAccessoryIds = collect($equipped)->pluck('accessory.id')->toArray();
+
         $owned = $user->accessories()
             ->withPivot('unlocked_at')
             ->orderByDesc('pivot_unlocked_at')
@@ -237,9 +242,8 @@ class AccessoryController extends Controller
                 'name' => $a->name,
                 'type' => $a->type,
                 'image_url' => $a->image_url,
+                'is_equipped' => in_array($a->id, $equippedAccessoryIds),
             ]);
-
-        $equipped = UserEquippedAccessory::getUserEquipped($user->id);
 
         return response()->json([
             'owned' => $owned,

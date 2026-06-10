@@ -65,7 +65,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { apiGet, apiPost } from '../utils/api';
+import { apiGet, apiPost, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { getBearerToken } from '../utils/authToken';
@@ -144,7 +144,15 @@ const equipAccessory = async (acc: any) => {
 
 const unequipAccessory = async (acc: any) => {
   try {
-    const res = await apiPost(`/api/accessories/${acc.id}/unequip`, {});
+    // Маппинг типа аксессуара на слот (как в контроллере)
+    const typeToSlot: Record<string, string> = {
+      'frame': 'frame',
+      'title': 'title',
+      'avatar_overlay': 'overlay',
+      'icon': 'icon',
+    };
+    const slot = typeToSlot[acc.type] || acc.type;
+    const res = await apiDelete(`/api/accessories/unequip/${slot}`);
     const data = await res.json();
     if (res.ok) {
       toast.success(data.message || 'Аксессуар снят');
