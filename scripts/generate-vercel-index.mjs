@@ -37,8 +37,8 @@ const html = `<!DOCTYPE html>
   <link rel="icon" type="image/x-icon" href="/logo.ico">
   <title>SideQuest</title>
   <link rel="stylesheet" href="/styles/style.css">
-  <link rel="preconnect" href="http://rxeltyi.beget.tech">
-  <link rel="dns-prefetch" href="http://rxeltyi.beget.tech">
+  <link rel="preconnect" href="http://jssksj8a.beget.tech">
+  <link rel="dns-prefetch" href="http://jssksj8a.beget.tech">
 ${cssTag}</head>
 <body>
   <div id="app"></div>

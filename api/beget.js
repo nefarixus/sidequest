@@ -17,7 +17,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Buffer } from 'buffer';
 
-const ORIGIN = (process.env.BEGET_ORIGIN || 'http://rxeltyi.beget.tech').replace(/\/$/, '');
+const ORIGIN = (process.env.BEGET_ORIGIN || 'http://jssksj8a.beget.tech').replace(/\/$/, '');
 
 /** Тела меньше лимита читаем в Buffer: undici/streaming duplex к HTTP часто даёт fetch failed только на POST (GET /health при этом жив). */
 const BUFFER_BODY_MAX_BYTES = Number(

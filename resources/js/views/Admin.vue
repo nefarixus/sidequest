@@ -248,7 +248,7 @@ const uploadProgress = ref(0)
 const openUploadPopup = () => {
   isUploadingFile.value = true
   uploadPopup.value = window.open(
-    'http://rxeltyi.beget.tech/api/admin/form-upload',
+    'http://jssksj8a.beget.tech/api/admin/form-upload',
     'uploadPopup',
     'width=500,height=500,top=100,left=100'
   )
