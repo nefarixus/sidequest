@@ -33,11 +33,11 @@
             <img :src="imgSrc(equippedIcon.accessory.image_url)" alt="" />
           </div>
         </div>
-        <div v-if="equippedTitle?.accessory" class="profile-title">
-          {{ equippedTitle.accessory.name }}
-        </div>
-        <div class="profile-level-badge">
+        <div class="profile-level-badge" style="margin-bottom: 6px;">
           <strong>Уровень {{ user.level || 1 }}</strong>
+        </div>
+        <div v-if="equippedTitle?.accessory" class="profile-title" style="margin-top: 0;">
+          {{ equippedTitle.accessory.name }}
         </div>
         <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
         <div class="profile-tagline" v-else>Личная библиотека VR-приложений</div>
