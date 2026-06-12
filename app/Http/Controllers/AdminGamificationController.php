@@ -83,9 +83,16 @@ class AdminGamificationController extends Controller
         ]);
 
         $data['code'] = Str::slug($data['code'], '_');
-        $data['is_active'] = PgBool::raw($request->boolean('is_active', true));
 
-        $quest = DailyQuest::create($data);
+        $quest = new DailyQuest();
+        $quest->code = $data['code'];
+        $quest->title = $data['title'];
+        $quest->description = $data['description'];
+        $quest->metric = $data['metric'];
+        $quest->target = $data['target'];
+        $quest->reward_points = $data['reward_points'];
+        $quest->is_active = PgBool::raw($request->boolean('is_active', true));
+        $quest->save();
 
         // Invalidate cache
         CacheService::invalidateGamificationCache();
@@ -110,13 +117,27 @@ class AdminGamificationController extends Controller
         ]);
 
         if (isset($data['code'])) {
-            $data['code'] = Str::slug($data['code'], '_');
+            $quest->code = Str::slug($data['code'], '_');
+        }
+        if (isset($data['title'])) {
+            $quest->title = $data['title'];
+        }
+        if (isset($data['description'])) {
+            $quest->description = $data['description'];
+        }
+        if (isset($data['metric'])) {
+            $quest->metric = $data['metric'];
+        }
+        if (isset($data['target'])) {
+            $quest->target = $data['target'];
+        }
+        if (isset($data['reward_points'])) {
+            $quest->reward_points = $data['reward_points'];
         }
         if ($request->has('is_active')) {
-            $data['is_active'] = PgBool::raw($request->boolean('is_active'));
+            $quest->is_active = PgBool::raw($request->boolean('is_active'));
         }
-
-        $quest->update($data);
+        $quest->save();
 
         // Invalidate cache
         CacheService::invalidateGamificationCache();
@@ -176,13 +197,16 @@ class AdminGamificationController extends Controller
             'is_active'         => 'nullable|boolean',
         ]);
 
-        $data['code'] = Str::slug($data['code'], '_');
-        $data['is_active'] = PgBool::raw($request->boolean('is_active', true));
-        if (empty($data['reward_product_id'])) {
-            $data['reward_product_id'] = null;
-        }
-
-        $achievement = Achievement::create($data);
+        $achievement = new Achievement();
+        $achievement->code = Str::slug($data['code'], '_');
+        $achievement->title = $data['title'];
+        $achievement->description = $data['description'];
+        $achievement->metric = $data['metric'];
+        $achievement->target = $data['target'];
+        $achievement->reward_points = $data['reward_points'];
+        $achievement->reward_product_id = !empty($data['reward_product_id']) ? $data['reward_product_id'] : null;
+        $achievement->is_active = PgBool::raw($request->boolean('is_active', true));
+        $achievement->save();
 
         // Invalidate cache
         CacheService::invalidateGamificationCache();
@@ -208,16 +232,30 @@ class AdminGamificationController extends Controller
         ]);
 
         if (isset($data['code'])) {
-            $data['code'] = Str::slug($data['code'], '_');
+            $achievement->code = Str::slug($data['code'], '_');
+        }
+        if (isset($data['title'])) {
+            $achievement->title = $data['title'];
+        }
+        if (isset($data['description'])) {
+            $achievement->description = $data['description'];
+        }
+        if (isset($data['metric'])) {
+            $achievement->metric = $data['metric'];
+        }
+        if (isset($data['target'])) {
+            $achievement->target = $data['target'];
+        }
+        if (isset($data['reward_points'])) {
+            $achievement->reward_points = $data['reward_points'];
+        }
+        if (array_key_exists('reward_product_id', $data)) {
+            $achievement->reward_product_id = !empty($data['reward_product_id']) ? $data['reward_product_id'] : null;
         }
         if ($request->has('is_active')) {
-            $data['is_active'] = PgBool::raw($request->boolean('is_active'));
+            $achievement->is_active = PgBool::raw($request->boolean('is_active'));
         }
-        if (array_key_exists('reward_product_id', $data) && empty($data['reward_product_id'])) {
-            $data['reward_product_id'] = null;
-        }
-
-        $achievement->update($data);
+        $achievement->save();
 
         // Invalidate cache
         CacheService::invalidateGamificationCache();
