@@ -20,9 +20,13 @@ class News extends Model
     ];
 
     protected $casts = [
-        'is_published' => 'boolean',
         'published_at' => 'datetime',
     ];
+
+    public function getIsPublishedAttribute($value)
+    {
+        return (bool) $value;
+    }
 
     public function author()
     {

@@ -24,11 +24,11 @@ class Accessory extends Model
         'sort_order',
     ];
 
-    protected $casts = [
-        'is_rare' => 'boolean',
-        'is_featured' => 'boolean',
-        'is_active' => 'boolean',
-    ];
+    protected $casts = [];
+
+    public function getIsRareAttribute($value) { return (bool) $value; }
+    public function getIsFeaturedAttribute($value) { return (bool) $value; }
+    public function getIsActiveAttribute($value) { return (bool) $value; }
 
     public function users(): BelongsToMany
     {

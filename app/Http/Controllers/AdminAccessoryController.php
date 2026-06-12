@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Accessory;
 use App\Services\PostgresSequenceService;
+use App\Support\PgBool;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -53,9 +54,9 @@ class AdminAccessoryController extends Controller
         ]);
 
         $validated['slug'] = Str::slug($validated['name']);
-        $validated['is_rare'] = $request->boolean('is_rare', false);
-        $validated['is_featured'] = $request->boolean('is_featured', false);
-        $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['is_rare'] = PgBool::raw($request->boolean('is_rare', false));
+        $validated['is_featured'] = PgBool::raw($request->boolean('is_featured', false));
+        $validated['is_active'] = PgBool::raw($request->boolean('is_active', true));
         $validated['sort_order'] = $request->integer('sort_order', 0);
         $validated['image_url'] = null;
 
@@ -185,9 +186,9 @@ class AdminAccessoryController extends Controller
             $validated['slug'] = Str::slug($validated['name']);
         }
 
-        if (isset($validated['is_rare'])) $validated['is_rare'] = $request->boolean('is_rare');
-        if (isset($validated['is_featured'])) $validated['is_featured'] = $request->boolean('is_featured');
-        if (isset($validated['is_active'])) $validated['is_active'] = $request->boolean('is_active');
+        if (isset($validated['is_rare'])) $validated['is_rare'] = PgBool::raw($request->boolean('is_rare'));
+        if (isset($validated['is_featured'])) $validated['is_featured'] = PgBool::raw($request->boolean('is_featured'));
+        if (isset($validated['is_active'])) $validated['is_active'] = PgBool::raw($request->boolean('is_active'));
         if (isset($validated['sort_order'])) $validated['sort_order'] = $request->integer('sort_order');
 
         // Проверяем наличие файла напрямую через $_FILES, так как $request->hasFile() может не работать для PUT-запросов
@@ -320,9 +321,9 @@ class AdminAccessoryController extends Controller
                 'description' => $data['description'] ?? null,
                 'price' => $data['price'],
                 'image_url' => $data['image_url'] ?? null,
-                'is_rare' => $data['is_rare'] ?? false,
-                'is_featured' => $data['is_featured'] ?? false,
-                'is_active' => $data['is_active'] ?? true,
+                'is_rare' => PgBool::raw($data['is_rare'] ?? false),
+                'is_featured' => PgBool::raw($data['is_featured'] ?? false),
+                'is_active' => PgBool::raw($data['is_active'] ?? true),
                 'sort_order' => $data['sort_order'] ?? 0,
             ]);
             $imported[] = $accessory;
