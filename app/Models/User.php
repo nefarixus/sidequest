@@ -120,10 +120,25 @@ class User extends Authenticatable
 
     public function getEquippedOverlayAttribute()
     {
-        return UserEquippedAccessory::where('user_id', $this->id)
+        $overlay = UserEquippedAccessory::where('user_id', $this->id)
             ->where('slot', 'overlay')
             ->with('accessory')
             ->first();
+
+        if ($overlay?->accessory?->image_url) {
+            return $overlay;
+        }
+
+        $legacyFrame = UserEquippedAccessory::where('user_id', $this->id)
+            ->where('slot', 'frame')
+            ->with('accessory')
+            ->first();
+
+        if ($legacyFrame?->accessory?->image_url) {
+            return $legacyFrame;
+        }
+
+        return $overlay ?? $legacyFrame;
     }
 
     public function getEquippedIconAttribute()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Accessory;
+use App\Services\PostgresSequenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -66,7 +67,17 @@ class AdminAccessoryController extends Controller
             $validated['image_url'] = $result['url'];
         }
 
-        $accessory = Accessory::create($validated);
+        try {
+            $accessory = PostgresSequenceService::runWithSequenceRetry(
+                fn () => Accessory::create($validated)
+            );
+        } catch (\Exception $e) {
+            Log::error('[AdminAccessory] create failed: ' . $e->getMessage());
+            return response()->json([
+                'ok' => false,
+                'message' => 'Ошибка при создании аксессуара: ' . $e->getMessage(),
+            ], 500);
+        }
 
         return response()->json([
             'ok' => true,

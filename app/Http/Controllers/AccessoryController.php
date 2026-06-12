@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Accessory;
 use App\Models\UserEquippedAccessory;
 use App\Services\PostgresSequenceService;
+use App\Support\AccessorySlots;
 use App\Support\PgBool;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -230,20 +231,18 @@ class AccessoryController extends Controller
             ], 403);
         }
 
-        $typeToSlot = [
-            'frame' => 'frame',
-            'title' => 'title',
-            'avatar_overlay' => 'overlay',
-            'icon' => 'icon',
-        ];
-
-        $slot = $typeToSlot[$accessory->type] ?? null;
+        $slot = AccessorySlots::slotForType($accessory->type);
 
         if (!$slot) {
             return response()->json([
                 'ok' => false,
                 'message' => 'Неизвестный тип аксессуара',
             ], 400);
+        }
+
+        // Рамка аватара: новый слот overlay, старые записи могли быть в frame
+        if (AccessorySlots::isAvatarFrameType($accessory->type)) {
+            UserEquippedAccessory::unequip($user->id, 'frame');
         }
 
         UserEquippedAccessory::equip($user->id, $slot, $accessory->id);
@@ -260,7 +259,7 @@ class AccessoryController extends Controller
     {
         $user = Auth::user();
 
-        $validSlots = ['frame', 'title', 'overlay', 'icon'];
+        $validSlots = AccessorySlots::validUnequipSlots();
 
         if (!in_array($slot, $validSlots)) {
             return response()->json([
@@ -269,7 +268,12 @@ class AccessoryController extends Controller
             ], 400);
         }
 
-        UserEquippedAccessory::unequip($user->id, $slot);
+        if (in_array($slot, ['overlay', 'frame'], true)) {
+            UserEquippedAccessory::unequip($user->id, 'overlay');
+            UserEquippedAccessory::unequip($user->id, 'frame');
+        } else {
+            UserEquippedAccessory::unequip($user->id, $slot);
+        }
 
         $this->clearGamificationCache($user->id);
 
@@ -318,23 +322,20 @@ class AccessoryController extends Controller
 
     private function isEquipped(int $userId, Accessory $accessory): bool
     {
-        $typeToSlot = [
-            'frame' => 'frame',
-            'title' => 'title',
-            'avatar_overlay' => 'overlay',
-            'icon' => 'icon',
-        ];
-
-        $slot = $typeToSlot[$accessory->type] ?? null;
+        $slot = AccessorySlots::slotForType($accessory->type);
 
         if (!$slot) {
             return false;
         }
 
-        return UserEquippedAccessory::where('user_id', $userId)
-            ->where('slot', $slot)
-            ->where('accessory_id', $accessory->id)
-            ->exists();
+        $query = UserEquippedAccessory::where('user_id', $userId)
+            ->where('accessory_id', $accessory->id);
+
+        if (AccessorySlots::isAvatarFrameType($accessory->type)) {
+            return $query->whereIn('slot', ['overlay', 'frame'])->exists();
+        }
+
+        return $query->where('slot', $slot)->exists();
     }
 
     private function clearGamificationCache(int $userId): void

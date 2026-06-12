@@ -69,7 +69,11 @@ import { apiGet, apiPost, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { getBearerToken } from '../utils/authToken';
-import { ACCESSORY_TYPE_OPTIONS, filterAccessoriesByCategory } from '../constants/accessoryTypes';
+import {
+  ACCESSORY_TYPE_OPTIONS,
+  filterAccessoriesByCategory,
+  getAccessoryUnequipSlot,
+} from '../constants/accessoryTypes';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const toast = useToast();
@@ -111,7 +115,7 @@ const getAccessoryImage = (acc: any) => {
 
 const fetchProfile = async () => {
   try {
-    const res = await apiGet('/api/accessories/profile');
+    const res = await apiGet('/api/accessories/profile', { noCache: true });
     if (!res.ok) throw new Error('Failed to fetch profile');
     const data = await res.json();
     userPoints.value = data.points || 0;
@@ -143,13 +147,7 @@ const equipAccessory = async (acc: any) => {
 const unequipAccessory = async (acc: any) => {
   try {
     // Маппинг типа аксессуара на слот (как в контроллере)
-    const typeToSlot: Record<string, string> = {
-      'frame': 'frame',
-      'title': 'title',
-      'avatar_overlay': 'overlay',
-      'icon': 'icon',
-    };
-    const slot = typeToSlot[acc.type] || acc.type;
+    const slot = getAccessoryUnequipSlot(acc.type);
     const res = await apiDelete(`/api/accessories/unequip/${slot}`);
     const data = await res.json();
     if (res.ok) {

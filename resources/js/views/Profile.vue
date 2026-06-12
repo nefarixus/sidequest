@@ -12,17 +12,18 @@
 
     <div v-else class="profile-container">
     <!-- Шапка профиля -->
-    <div class="profile-header" :class="equippedFrame?.accessory?.slug || ''" style="position:relative">
+    <div class="profile-header" :class="profileHeaderFrameSlug" style="position:relative">
       <div class="profile-avatar-wrapper" @click="avatarInputRef?.click()">
-        <template v-if="user.avatar_url">
-          <img :src="imgSrc(user.avatar_url)" alt="Avatar" class="profile-avatar-img">
-          <div v-if="equippedOverlay?.accessory?.image_url" class="profile-avatar-overlay">
-            <img :src="imgSrc(equippedOverlay.accessory.image_url)" alt="" />
-          </div>
-        </template>
-        <template v-else>
-          <div class="profile-avatar">{{ userInitial }}</div>
-        </template>
+        <img
+          v-if="user.avatar_url"
+          :src="imgSrc(user.avatar_url)"
+          alt="Avatar"
+          class="profile-avatar-img"
+        >
+        <div v-else class="profile-avatar">{{ userInitial }}</div>
+        <div v-if="equippedAvatarFrame?.accessory?.image_url" class="profile-avatar-overlay">
+          <img :src="imgSrc(equippedAvatarFrame.accessory.image_url)" alt="" />
+        </div>
       </div>
       <input ref="avatarInputRef" type="file" accept="image/*" @change="onAvatarChange" style="display:none">
       <div class="profile-info">
@@ -124,6 +125,10 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
+import {
+  findEquippedAvatarFrame,
+  getProfileHeaderFrameSlug,
+} from '../constants/accessoryTypes';
 
 const { isLoggedIn, userLogin, userEmail, setUser } = useAuth();
 const toast = useToast();
@@ -139,11 +144,10 @@ const savingProfile = ref(false);
 const saveMessage = ref('');
 const saveOk = ref(false);
 
-const equippedFrame = computed(() => equipped.value.find((e: any) => e.slot === 'frame'));
+const equippedAvatarFrame = computed(() => findEquippedAvatarFrame(equipped.value));
+const profileHeaderFrameSlug = computed(() => getProfileHeaderFrameSlug(equipped.value));
 const equippedTitle = computed(() => equipped.value.find((e: any) => e.slot === 'title'));
-const equippedOverlay = computed(() => equipped.value.find((e: any) => e.slot === 'overlay'));
 const equippedIcon = computed(() => equipped.value.find((e: any) => e.slot === 'icon'));
-const equippedEffect = computed(() => equipped.value.find((e: any) => e.slot === 'effect'));
 
 const avatarInputRef = ref<HTMLInputElement | null>(null);
 
@@ -371,7 +375,7 @@ const loadData = async () => {
   Promise.all([
     apiGet('/api/user/library').then(r => r.ok && r.json().then((d: any) => library.value = d)).catch(() => {}),
     apiGet('/api/user/orders').then(r => r.ok && r.json().then((d: any) => orders.value = d)).catch(() => {}),
-    apiGet('/api/accessories/profile').then(r => r.ok && r.json().then((d: any) => {
+    apiGet('/api/accessories/profile', { noCache: true }).then(r => r.ok && r.json().then((d: any) => {
       equipped.value = d.equipped || [];
       owned.value = d.owned || [];
     })).catch(() => {}),

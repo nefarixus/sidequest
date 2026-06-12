@@ -60,4 +60,25 @@ class PostgresSequenceService
 
         return $fixed;
     }
+
+    /**
+     * Повтор insert после sync sequences (duplicate key id=1 на Supabase после дампа).
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    public static function runWithSequenceRetry(callable $callback)
+    {
+        try {
+            return $callback();
+        } catch (\Throwable $e) {
+            $msg = $e->getMessage();
+            if (!str_contains($msg, 'duplicate key') && !str_contains($msg, '23505')) {
+                throw $e;
+            }
+            self::fixAll();
+            return $callback();
+        }
+    }
 }

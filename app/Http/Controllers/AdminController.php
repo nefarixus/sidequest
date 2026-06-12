@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Review;
 use App\Services\ImageStorage;
+use App\Services\PostgresSequenceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -552,12 +553,30 @@ class AdminController extends Controller
         $base = Str::slug($request->input('title'));
         $slug = $base; $counter = 1;
         while (News::where('slug', $slug)->exists()) $slug = $base . '-' . $counter++;
-        $imgRef = $request->hasFile('img_file') ? ImageStorage::storeFromUpload($request->file('img_file')) : null;
-        $news = News::create([
-            'title' => $request->input('title'), 'slug' => $slug, 'body' => $request->input('body'),
-            'img' => $imgRef, 'user_id' => $admin->id,
-            'is_published' => $isPublished, 'published_at' => $isPublished ? now() : null,
-        ]);
+        try {
+            $imgRef = $request->hasFile('img_file')
+                ? ImageStorage::storeFromUpload($request->file('img_file'))
+                : null;
+        } catch (\Exception $e) {
+            Log::error('[Admin] News image upload failed: ' . $e->getMessage());
+            return response()->json(['message' => 'Ошибка при сохранении изображения: ' . $e->getMessage()], 500);
+        }
+
+        try {
+            $news = PostgresSequenceService::runWithSequenceRetry(fn () => News::create([
+                'title' => $request->input('title'),
+                'slug' => $slug,
+                'body' => $request->input('body'),
+                'img' => $imgRef,
+                'user_id' => $admin->id,
+                'is_published' => $isPublished,
+                'published_at' => $isPublished ? now() : null,
+            ]));
+        } catch (\Exception $e) {
+            Log::error('[Admin] News create failed: ' . $e->getMessage());
+            return response()->json(['message' => 'Ошибка при создании новости: ' . $e->getMessage()], 500);
+        }
+
         Log::info('[Admin] News created: id=' . $news->id . ' slug=' . $news->slug);
         
         // Invalidate cache
