@@ -96,7 +96,7 @@
     <div v-else class="orders-list">
       <div v-for="order in orders" :key="order.id" class="order-card">
         <div class="order-card__header">
-          <span class="order-card__id">Заказ #{{ order.id }}</span>
+          <span class="order-card__id">Заказ #{{ order.order_number || order.id }}</span>
           <span class="order-card__date">{{ order.created_at }}</span>
           <span class="order-card__status" :class="`order-card__status--${order.status}`">{{ order.status === 'paid_points' ? 'Оплачено баллами' : order.status }}</span>
         </div>

@@ -232,11 +232,13 @@ document.getElementById("upform").addEventListener("submit", async function(e) {
             ->with(['items' => function ($q) {
                 $q->with('product:id,name,img');
             }])
-            ->orderByDesc('created_at')
+            ->orderBy('created_at')  // Сначала самые старые для правильной нумерации
             ->get()
-            ->map(function ($order) {
+            ->values()
+            ->map(function ($order, $index) {
                 return [
                     'id' => $order->id,
+                    'order_number' => $index + 1,  // Нумерация с 1 для каждого пользователя
                     'status' => $order->status,
                     'total' => $order->total,
                     'items_count' => $order->items->count(),
@@ -250,7 +252,9 @@ document.getElementById("upform").addEventListener("submit", async function(e) {
                     }),
                     'created_at' => $order->created_at->format('d.m.Y H:i'),
                 ];
-            });
+            })
+            ->reverse()  // Возвращаем порядок: сначала новые
+            ->values();
 
         return response()->json($orders);
     }

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Review;
 use App\Services\ImageStorage;
 use App\Services\PostgresSequenceService;
+use App\Support\PgBool;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -569,7 +570,7 @@ class AdminController extends Controller
                 'body' => $request->input('body'),
                 'img' => $imgRef,
                 'user_id' => $admin->id,
-                'is_published' => $isPublished,
+                'is_published' => PgBool::raw($isPublished),
                 'published_at' => $isPublished ? now() : null,
             ]));
         } catch (\Exception $e) {

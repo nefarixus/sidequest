@@ -1,6 +1,9 @@
 <template>
   <div class="admin-accessories">
-    <h1>Управление аксессуарами</h1>
+    <div class="admin-accessories__header">
+      <RouterLink to="/admin" class="back-btn">← Назад в админку</RouterLink>
+      <h1>Управление аксессуарами</h1>
+    </div>
     
     <div class="admin-tabs">
       <button :class="['tab', { active: activeTab === 'list' }]" @click="activeTab = 'list'">Список</button>
@@ -114,6 +117,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import { apiGet, apiDelete, apiPostForm } from '../utils/api';
 import { getBearerToken } from '../utils/authToken';
 import { useToast } from '../stores/toast';
@@ -353,7 +357,24 @@ useAutoRefresh(loadAccessories, { ...RefreshPresets.admin, enabled: () => !savin
 
 <style scoped>
 .admin-accessories { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
-.admin-accessories h1 { margin: 0 0 24px; font-size: 28px; font-weight: 700; color: #fff; }
+.admin-accessories__header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.admin-accessories__header h1 { margin: 0; font-size: 28px; font-weight: 700; color: #fff; }
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(124,58,237,.15);
+  border: 1px solid rgba(124,58,237,.4);
+  color: #a78bfa;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all .2s;
+}
+.back-btn:hover { background: rgba(124,58,237,.25); border-color: rgba(124,58,237,.6); }
 .admin-tabs { display: flex; gap: 10px; margin-bottom: 24px; }
 .tab { padding: 10px 20px; border: 1px solid rgba(255,255,255,.15); border-radius: 999px; background: rgba(42,42,42,.7); color: #d1d5db; cursor: pointer; font-size: 14px; font-weight: 600; }
 .tab:hover { background: rgba(60,60,60,.9); color: #fff; }
