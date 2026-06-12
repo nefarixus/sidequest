@@ -21,8 +21,12 @@ class Achievement extends Model
         'target' => 'integer',
         'reward_points' => 'integer',
         'reward_product_id' => 'integer',
-        'is_active' => 'boolean',
     ];
+
+    public function getIsActiveAttribute($value)
+    {
+        return (bool) $value;
+    }
 
     public function rewardProduct()
     {

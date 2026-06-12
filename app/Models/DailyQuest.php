@@ -19,6 +19,10 @@ class DailyQuest extends Model
     protected $casts = [
         'target' => 'integer',
         'reward_points' => 'integer',
-        'is_active' => 'boolean',
     ];
+
+    public function getIsActiveAttribute($value)
+    {
+        return (bool) $value;
+    }
 }
