@@ -7,6 +7,7 @@ use App\Models\DailyQuest;
 use App\Services\CacheService;
 use App\Support\PgBool;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -149,7 +150,10 @@ class AdminGamificationController extends Controller
     {
         $this->requireAdmin($request);
 
-        DailyQuest::findOrFail($id)->delete();
+        $quest = DailyQuest::findOrFail($id);
+        // Удаляем связанные записи пользователей (foreign key constraint)
+        DB::table('user_daily_quests')->where('daily_quest_id', $id)->delete();
+        $quest->delete();
 
         // Invalidate cache
         CacheService::invalidateGamificationCache();
@@ -267,7 +271,10 @@ class AdminGamificationController extends Controller
     {
         $this->requireAdmin($request);
 
-        Achievement::findOrFail($id)->delete();
+        $achievement = Achievement::findOrFail($id);
+        // Удаляем связанные записи пользователей (foreign key constraint)
+        DB::table('user_achievements')->where('achievement_id', $id)->delete();
+        $achievement->delete();
 
         // Invalidate cache
         CacheService::invalidateGamificationCache();

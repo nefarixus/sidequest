@@ -36,7 +36,7 @@
         <div v-if="equippedTitle?.accessory" class="profile-title">
           {{ equippedTitle.accessory.name }}
         </div>
-        <div class="profile-level-badge" v-else>
+        <div class="profile-level-badge">
           <strong>Уровень {{ user.level || 1 }}</strong>
         </div>
         <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
