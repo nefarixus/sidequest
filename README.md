@@ -1,17 +1,10 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/SideQuest-VR%20Marketplace-8b5cf6?style=for-the-badge&logo=meta&logoColor=white&labelColor=1a1a2e">
-    <img src="https://img.shields.io/badge/SideQuest-VR%20Marketplace-8b5cf6?style=for-the-badge&logo=meta&logoColor=white&labelColor=1a1a2e" alt="SideQuest VR Marketplace">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/nefarixus/sidequest">
-    <img src="https://img.shields.io/github/repo-size/nefarixus/sidequest?style=flat-square&logo=github&color=8b5cf6" alt="Repo size">
-  </a>
-  <a href="https://github.com/nefarixus/sidequest/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License">
-  </a>
   <a href="https://www.php.net/releases/8.2/">
     <img src="https://img.shields.io/badge/PHP-8.2-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.2">
   </a>
