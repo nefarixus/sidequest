@@ -577,8 +577,8 @@ const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGe
 const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements');if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
 const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
 async function deleteQuest(id:number){
-  questDeleteId.value = id
   askConfirm('Удалить задание?','',async()=>{
+    questDeleteId.value = id
     try {
       const r=await apiDelete(`/api/admin/daily-quests/${id}`)
       if(r.ok){
@@ -598,8 +598,8 @@ async function deleteQuest(id:number){
 }
 const submitAchievement=async()=>{achievementSubmitting.value=true;try{const p={...achievementForm.value,reward_product_id:achievementForm.value.reward_product_id||null};const r=await apiPost('/api/admin/achievements',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');achievementForm.value={code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null,is_active:true};await loadAchievementsAdmin();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{achievementSubmitting.value=false}}
 async function deleteAchievement(id:number){
-  achievementDeleteId.value = id
   askConfirm('Удалить достижение?','',async()=>{
+    achievementDeleteId.value = id
     try {
       const r=await apiDelete(`/api/admin/achievements/${id}`)
       if(r.ok){
@@ -653,9 +653,13 @@ const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData()
 
 const editNews = (n: any) => {
   updateNewsId.value = n.id
-  newsForm.value = { title: n.title, body: '', is_published: n.is_published }
+  newsForm.value = { title: n.title, body: n.body || '', is_published: n.is_published }
   newsImgFile.value = null
   if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
+  // Показываем текущее изображение, если есть
+  if (n.img) {
+    newsPreviewUrl.value = imgSrc(n.img)
+  }
 }
 
 const cancelEditNews = () => {

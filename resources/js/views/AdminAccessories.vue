@@ -237,6 +237,16 @@ const editAccessory = (acc: any) => {
   form.value.is_featured = acc.is_featured;
   form.value.is_active = acc.is_active; 
   form.value.sort_order = acc.sort_order || 0;
+  // Показываем текущее изображение при редактировании
+  if (acc.image_url && acc.type !== 'title') {
+    mediaPreview.value = imgSrc(acc.image_url);
+    mediaType.value = 'image';
+  } else {
+    mediaPreview.value = null;
+    mediaType.value = null;
+  }
+  mediaFile.value = null;
+  mediaError.value = null;
   activeTab.value = 'add';
 };
 

@@ -558,7 +558,8 @@ class AdminController extends Controller
         $this->requireAdmin($request);
         $news = News::with('author:id,login')->orderByDesc('id')->get()
             ->map(fn ($n) => [
-                'id' => $n->id, 'title' => $n->title, 'slug' => $n->slug,
+                'id' => $n->id, 'title' => $n->title, 'slug' => $n->slug, 'body' => $n->body,
+                'img' => $n->img,
                 'is_published' => $n->is_published, 'published_at' => $n->published_at?->format('d.m.Y'),
                 'author' => $n->author?->login ?? '—', 'created_at' => $n->created_at->format('d.m.Y'),
             ]);
