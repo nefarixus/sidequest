@@ -89,6 +89,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::get('/user', [UserController::class, 'show']);
     Route::get('/user/avatar', [UserController::class, 'avatar']);
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
+    Route::post('/user/profile', [UserController::class, 'updateProfile']);
     Route::get('/user/orders', [UserController::class, 'orders']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);

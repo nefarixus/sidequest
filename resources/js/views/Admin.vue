@@ -1,16 +1,6 @@
 <template>
   <main class="adm-page">
     <div class="adm-wrap">
-<Modal v-model="confirmModal.show" type="confirm" :title="confirmModal.title" :message="confirmModal.message" confirm-text="Да, удалить" cancel-text="Отмена" :show-cancel="true" :close-on-overlay="false" @confirm="confirmModal.onConfirm" />
-<Modal v-model="editNewsModal.show" title="Редактирование новости" type="info" confirm-text="Сохранить" cancel-text="Отмена" :show-cancel="true" @confirm="submitEditNews">
-  <div class="adm-form" style="margin:0;box-shadow:none;padding:0;border:none">
-    <label style="display:block;margin-top:14px;color:#9ca3af;font-size:13px">Заголовок</label><input v-model="editNewsForm.title" type="text" maxlength="255" required placeholder="Заголовок новости" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:#e5e7eb;font-size:14px">
-    <label style="display:block;margin-top:14px;color:#9ca3af;font-size:13px">Текст</label><textarea v-model="editNewsForm.body" required placeholder="Содержание..." style="width:100%;box-sizing:border-box;min-height:160px;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:#e5e7eb;font-size:14px"></textarea>
-    <label style="display:block;margin-top:14px;color:#9ca3af;font-size:13px">Обложка</label><input type="file" accept="image/*" @change="onEditNewsFileChange" style="margin-top:6px;color:#9ca3af;font-size:13px">
-    <div v-if="editNewsPreviewUrl" class="adm-preview" style="margin-top:10px"><img :src="editNewsPreviewUrl" alt=""></div>
-    <label style="flex-direction:row;align-items:center;gap:10px;margin-top:16px;cursor:pointer;display:flex"><input type="checkbox" v-model="editNewsForm.is_published" style="width:16px;height:16px"><span style="color:#9ca3af;font-size:13px">Опубликована</span></label>
-  </div>
-</Modal>
     <div v-if="!isAdmin" class="adm-forbidden"><p>Доступ запрещён. Эта страница только для администраторов.</p></div>
     <template v-else>
       <h1 style="margin:0 0 8px">Панель администратора</h1>
@@ -189,13 +179,17 @@
       <!-- ============= НОВОСТИ ============= -->
       <div v-if="activeTab === 'news'">
         <p class="adm-subtitle">Создание и управление новостями.</p>
-        <div class="adm-form"><h2>Новая новость</h2><form @submit.prevent="submitNews">
-          <label>Заголовок</label><input v-model="newsForm.title" type="text" maxlength="255" required placeholder="Заголовок новости">
-          <label>Текст</label><textarea v-model="newsForm.body" required placeholder="Содержание..." style="min-height:160px"></textarea>
-          <label>Обложка</label><input type="file" accept="image/*" @change="onNewsFileChange">
-          <div v-if="newsPreviewUrl" class="adm-preview"><img :src="newsPreviewUrl" alt=""></div>
-          <label style="flex-direction:row;align-items:center;gap:10px;margin-top:16px;cursor:pointer"><input type="checkbox" v-model="newsForm.is_published" style="width:16px;height:16px;"><span>Опубликовать сразу</span></label>
-          <button type="submit" :disabled="newsSubmitting">{{ newsSubmitting?'Сохранение...':'Сохранить новость' }}</button></form></div>
+        <div class="adm-form"><h2>{{ updateNewsId ? 'Обновление новости #' + updateNewsId : 'Новая новость' }}</h2>
+          <form @submit.prevent="updateNewsId ? submitUpdateNews() : submitNews()">
+            <label>Заголовок</label><input v-model="newsForm.title" type="text" maxlength="255" required placeholder="Заголовок новости">
+            <label>Текст</label><textarea v-model="newsForm.body" required placeholder="Содержание..." style="min-height:160px"></textarea>
+            <label>Обложка</label><input type="file" accept="image/*" @change="onNewsFileChange">
+            <div v-if="newsPreviewUrl" class="adm-preview"><img :src="newsPreviewUrl" alt=""></div>
+            <label style="flex-direction:row;align-items:center;gap:10px;margin-top:16px;cursor:pointer"><input type="checkbox" v-model="newsForm.is_published" style="width:16px;height:16px;"><span>Опубликовать сразу</span></label>
+            <button type="submit" :disabled="newsSubmitting">{{ newsSubmitting?'Сохранение...':(updateNewsId ? 'Обновить новость' : 'Сохранить новость') }}</button>
+            <button v-if="updateNewsId" type="button" @click="cancelEditNews" style="margin-left:10px;background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af;padding:10px 24px;border-radius:999px;cursor:pointer">Отмена</button>
+          </form>
+        </div>
         <div class="adm-table-header"><h2>Новости</h2><span class="adm-count">{{ (newsList||[]).length }} записей</span></div>
         <div v-if="loadingNews" class="adm-loading">Загрузка...</div>
         <table v-else class="adm-table"><thead><tr><th>ID</th><th>Заголовок</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead>
@@ -204,7 +198,7 @@
                   @click="toggleNews(n.id, n.is_published)" :disabled="actionNewsIdToggle === n.id">
                   {{ actionNewsIdToggle === n.id ? 'Обработка...' : (n.is_published ? 'Снять' : 'Опубликовать') }}
                 </button>
-                <button class="adm-btn adm-btn-success" @click="openEditNews(n)" :disabled="actionNewsIdEdit === n.id" style="margin-right:4px">
+                <button class="adm-btn adm-btn-success" @click="editNews(n)" :disabled="actionNewsIdEdit === n.id" style="margin-right:4px">
                   {{ actionNewsIdEdit === n.id ? '...' : 'Ред.' }}
                 </button>
                 <button class="adm-btn adm-btn-danger" @click="deleteNews(n.id, n.title)" :disabled="actionNewsIdDelete === n.id">
@@ -652,56 +646,48 @@ const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 // ---- News ----
 const newsList=ref<any[]>([]); const loadingNews=ref(false); const actionNewsIdToggle=ref<number|null>(null); const actionNewsIdDelete=ref<number|null>(null); const actionNewsIdEdit=ref<number|null>(null)
 const newsForm=ref({title:'',body:'',is_published:false}); const newsImgFile=ref<File|null>(null); const newsPreviewUrl=ref(''); const newsSubmitting=ref(false)
+const updateNewsId = ref<number|null>(null)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 
-// ---- Edit News ----
-const editNewsModal = ref({ show: false });
-const editNewsForm = ref({ id: null as number | null, title: '', body: '', is_published: false });
-const editNewsImgFile = ref<File | null>(null);
-const editNewsPreviewUrl = ref('');
+const editNews = (n: any) => {
+  updateNewsId.value = n.id
+  newsForm.value = { title: n.title, body: '', is_published: n.is_published }
+  newsImgFile.value = null
+  if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
+}
 
-const openEditNews = (n: any) => {
-  editNewsForm.value = { id: n.id, title: n.title, body: '', is_published: n.is_published };
-  editNewsImgFile.value = null;
-  editNewsPreviewUrl.value = '';
-  editNewsModal.value.show = true;
-};
+const cancelEditNews = () => {
+  updateNewsId.value = null
+  newsForm.value = { title: '', body: '', is_published: false }
+  newsImgFile.value = null
+  if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
+}
 
-const onEditNewsFileChange = (e: Event) => {
-  const i = e.target as HTMLInputElement;
-  if (editNewsPreviewUrl.value) URL.revokeObjectURL(editNewsPreviewUrl.value);
-  editNewsImgFile.value = i.files?.[0] ?? null;
-  editNewsPreviewUrl.value = editNewsImgFile.value ? URL.createObjectURL(editNewsImgFile.value) : '';
-};
-
-const submitEditNews = async () => {
-  if (!editNewsForm.value.id) return;
-  actionNewsIdEdit.value = editNewsForm.value.id;
+const submitUpdateNews = async () => {
+  if (!updateNewsId.value) return
+  newsSubmitting.value = true
   try {
-    const fd = new FormData();
-    fd.append('title', editNewsForm.value.title);
-    fd.append('body', editNewsForm.value.body);
-    fd.append('is_published', editNewsForm.value.is_published ? '1' : '0');
-    if (editNewsImgFile.value) fd.append('img_file', editNewsImgFile.value);
-    fd.append('_method', 'PUT');
-    const r = await apiPostForm(`/api/admin/news/${editNewsForm.value.id}`, fd);
-    const d = await r.json();
+    const fd = new FormData()
+    fd.append('title', newsForm.value.title)
+    fd.append('body', newsForm.value.body)
+    fd.append('is_published', newsForm.value.is_published ? '1' : '0')
+    if (newsImgFile.value) fd.append('img_file', newsImgFile.value)
+    fd.append('_method', 'PUT')
+    const r = await apiPostForm(`/api/admin/news/${updateNewsId.value}`, fd)
+    const d = await r.json()
     if (r.ok) {
-      toast.success(d?.message || 'Новость обновлена!');
-      editNewsModal.value.show = false;
-      editNewsForm.value = { id: null, title: '', body: '', is_published: false };
-      editNewsImgFile.value = null;
-      if (editNewsPreviewUrl.value) { URL.revokeObjectURL(editNewsPreviewUrl.value); editNewsPreviewUrl.value = ''; }
-      await loadNews();
-      invalidateGetCache();
+      toast.success(d?.message || 'Новость обновлена!')
+      cancelEditNews()
+      await loadNews()
+      invalidateGetCache()
     } else {
-      toast.error(d?.message || 'Ошибка при обновлении новости');
+      toast.error(d?.message || 'Ошибка при обновлении новости')
     }
-  } catch { toast.error('Ошибка сети'); }
-  finally { actionNewsIdEdit.value = null; }
-};
+  } catch { toast.error('Ошибка сети') }
+  finally { newsSubmitting.value = false }
+}
 async function toggleNews(id:number){
   actionNewsIdToggle.value = id
   try {
