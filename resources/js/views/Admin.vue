@@ -21,12 +21,20 @@
               <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
               <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
               <label>Обложка (изображение)</label>
-              <input type="file" accept="image/*" @change="onFileChange" required style="display:none" id="coverInput">
-              <label for="coverInput" class="file-upload-btn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                {{ previewUrl ? (imgFile?.name || 'Обложка выбрана') : 'Выбрать обложку' }}
-              </label>
-              <div v-if="previewUrl" class="adm-preview" style="margin-top:10px"><img :src="previewUrl" alt=""></div>
+              <div class="media-uploader" :class="{ 'has-file': imgFile }" style="border:2px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer;margin-top:4px">
+                <input ref="productMediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif" @change="onFileChange" required hidden />
+                <div v-if="previewUrl" class="media-preview" style="position:relative;width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden">
+                  <img :src="previewUrl" alt="Preview" style="max-width:100%;max-height:100%;object-fit:contain" />
+                  <button type="button" @click.stop="removeProductMedia" class="remove-media-btn" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(220,38,38,.9);color:#fff;border:none;font-size:18px;cursor:pointer" title="Удалить файл">&#10005;</button>
+                </div>
+                <div v-else class="media-upload-placeholder" @click="productMediaInputRef?.click()" style="padding:40px 20px;display:flex;align-items:center;gap:20px;text-align:center">
+                  <div class="upload-icon" style="font-size:48px;color:#7c3aed;opacity:.6">&#8681;</div>
+                  <div class="upload-text">
+                    <span class="upload-title" style="display:block;font-size:15px;font-weight:600;color:#d1d5db;margin-bottom:4px">Нажмите или перетащите файл</span>
+                    <span class="upload-desc" style="display:block;font-size:12px;color:#9ca3af">PNG, JPG, GIF (до 5 МБ)</span>
+                  </div>
+                </div>
+              </div>
             </template>
             
             <!-- Общие поля для нового и обновляемого товара -->
@@ -183,8 +191,21 @@
           <form @submit.prevent="updateNewsId ? submitUpdateNews() : submitNews()">
             <label>Заголовок</label><input v-model="newsForm.title" type="text" maxlength="255" required placeholder="Заголовок новости">
             <label>Текст</label><textarea v-model="newsForm.body" required placeholder="Содержание..." style="min-height:160px"></textarea>
-            <label>Обложка</label><input type="file" accept="image/*" @change="onNewsFileChange">
-            <div v-if="newsPreviewUrl" class="adm-preview"><img :src="newsPreviewUrl" alt=""></div>
+            <label>Обложка</label>
+            <div class="media-uploader" :class="{ 'has-file': newsImgFile }" style="border:2px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer;margin-top:4px">
+              <input ref="newsMediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif" @change="onNewsFileChange" hidden />
+              <div v-if="newsPreviewUrl" class="media-preview" style="position:relative;width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden">
+                <img :src="newsPreviewUrl" alt="Preview" style="max-width:100%;max-height:100%;object-fit:contain" />
+                <button type="button" @click.stop="removeNewsMedia" class="remove-media-btn" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(220,38,38,.9);color:#fff;border:none;font-size:18px;cursor:pointer" title="Удалить файл">&#10005;</button>
+              </div>
+              <div v-else class="media-upload-placeholder" @click="newsMediaInputRef?.click()" style="padding:40px 20px;display:flex;align-items:center;gap:20px;text-align:center">
+                <div class="upload-icon" style="font-size:48px;color:#7c3aed;opacity:.6">&#8681;</div>
+                <div class="upload-text">
+                  <span class="upload-title" style="display:block;font-size:15px;font-weight:600;color:#d1d5db;margin-bottom:4px">Нажмите или перетащите файл</span>
+                  <span class="upload-desc" style="display:block;font-size:12px;color:#9ca3af">PNG, JPG, GIF (до 5 МБ)</span>
+                </div>
+              </div>
+            </div>
             <label style="flex-direction:row;align-items:center;gap:10px;margin-top:16px;cursor:pointer"><input type="checkbox" v-model="newsForm.is_published" style="width:16px;height:16px;"><span>Опубликовать сразу</span></label>
             <button type="submit" :disabled="newsSubmitting">{{ newsSubmitting?'Сохранение...':(updateNewsId ? 'Обновить новость' : 'Сохранить новость') }}</button>
             <button v-if="updateNewsId" type="button" @click="cancelEditNews" style="margin-left:10px;background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af;padding:10px 24px;border-radius:999px;cursor:pointer">Отмена</button>
@@ -348,6 +369,7 @@ const imgFile = ref<File|null>(null); const previewUrl = ref(''); const submitti
 const productFilter = ref({ search:'', status:'', sort:'id_desc', page: 1 })
 const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(p||0)
 
+const productMediaInputRef = ref<HTMLInputElement | null>(null)
 const onFileChange = (e:Event) => { 
   const i = e.target as HTMLInputElement
   // Очищаем старый blob URL перед созданием нового
@@ -356,6 +378,11 @@ const onFileChange = (e:Event) => {
   }
   imgFile.value = i.files?.[0] ?? null
   previewUrl.value = imgFile.value ? URL.createObjectURL(imgFile.value) : ''
+}
+const removeProductMedia = () => {
+  imgFile.value = null
+  if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' }
+  if (productMediaInputRef.value) productMediaInputRef.value.value = ''
 }
 const onImgError = (e:Event) => { (e.target as HTMLImageElement).style.display='none' }
 
@@ -647,7 +674,13 @@ const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 const newsList=ref<any[]>([]); const loadingNews=ref(false); const actionNewsIdToggle=ref<number|null>(null); const actionNewsIdDelete=ref<number|null>(null); const actionNewsIdEdit=ref<number|null>(null)
 const newsForm=ref({title:'',body:'',is_published:false}); const newsImgFile=ref<File|null>(null); const newsPreviewUrl=ref(''); const newsSubmitting=ref(false)
 const updateNewsId = ref<number|null>(null)
+const newsMediaInputRef = ref<HTMLInputElement | null>(null)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
+const removeNewsMedia = () => {
+  newsImgFile.value = null
+  if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
+  if (newsMediaInputRef.value) newsMediaInputRef.value.value = ''
+}
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 
