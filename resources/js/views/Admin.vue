@@ -25,7 +25,7 @@
             <!-- Общие поля для нового и обновляемого товара -->
             <label>Обложка (изображение)</label>
             <div class="media-uploader" :class="{ 'has-file': imgFile || currentProductImg }" style="border:2px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer;margin-top:4px">
-              <input ref="productMediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif" @change="onFileChange" :required="!updateProductId && !currentProductImg" hidden />
+              <input ref="productMediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif" @change="onFileChange" hidden />
               <div v-if="previewUrl || (updateProductId && currentProductImg && !imgFile)" class="media-preview" style="position:relative;width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden">
                 <img :src="previewUrl || imgSrc(currentProductImg)" alt="Preview" style="max-width:100%;max-height:100%;object-fit:contain" />
                 <button type="button" @click.stop="removeProductMedia" class="remove-media-btn" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(220,38,38,.9);color:#fff;border:none;font-size:18px;cursor:pointer" title="Удалить файл">&#10005;</button>
@@ -806,23 +806,4 @@ onUnmounted(() => {
 .adm-filter-select option { background: #1f2937; color: #f9fafb; }
 @keyframes adm-spin { to { transform: rotate(360deg); } }
 .adm-spinner { animation: adm-spin 1s linear infinite; }
-.file-upload-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 10px 24px !important;
-  margin-top: 4px !important;
-  background: rgba(96,165,250,0.12) !important;
-  color: #60a5fa !important;
-  border: 1px solid rgba(96,165,250,0.25) !important;
-  border-radius: 999px !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  transition: all 0.2s !important;
-}
-.file-upload-btn:hover {
-  background: rgba(96,165,250,0.22) !important;
-  transform: translateY(-1px) !important;
-}
 </style>
