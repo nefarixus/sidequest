@@ -1,5 +1,7 @@
 <template>
   <div class="admin-accessories">
+    <Modal v-model="deleteModal.show" type="confirm" title="Удаление аксессуара" :message="deleteModal.message" confirm-text="Да, удалить" cancel-text="Отмена" :show-cancel="true" @confirm="confirmDelete" />
+    
     <div class="admin-accessories__header">
       <RouterLink to="/admin" class="back-btn">← Назад в админку</RouterLink>
       <h1>Управление аксессуарами</h1>
@@ -129,6 +131,7 @@ import {
   normalizeAccessoryType,
 } from '../constants/accessoryTypes';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
+import Modal from '../components/Modal.vue';
 
 const toast = useToast();
 const activeTab = ref('list');
@@ -340,8 +343,16 @@ async function submitForm() {
   }
 }
 
-const deleteAccessory = async (id: number) => {
-  if (!confirm('Удалить аксессуар?')) return;
+const deleteModal = ref({ show: false, message: '', id: null as number | null });
+
+const deleteAccessory = (id: number) => {
+  const acc = accessories.value.find((a: any) => a.id === id);
+  deleteModal.value = { show: true, message: `Вы точно хотите удалить аксессуар «${acc?.name || id}»?`, id };
+};
+
+const confirmDelete = async () => {
+  const id = deleteModal.value.id;
+  if (!id) return;
   try {
     const res = await apiDelete(`/api/admin/accessories/${id}`);
     const data = await res.json();

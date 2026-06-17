@@ -151,6 +151,7 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
         Route::delete('/reviews/{id}', [AdminController::class, 'destroyReview']);
         Route::get('/news', [AdminController::class, 'newsList']);
         Route::post('/news', [AdminController::class, 'storeNews']);
+        Route::put('/news/{id}', [AdminController::class, 'updateNews']);
         Route::post('/news/{id}/toggle', [AdminController::class, 'toggleNews']);
         Route::delete('/news/{id}', [AdminController::class, 'destroyNews']);
         Route::get('/gamification/metrics', [AdminGamificationController::class, 'metrics']);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\CacheService;
 use App\Models\News;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Review;
@@ -11,6 +12,7 @@ use App\Services\ImageStorage;
 use App\Services\PostgresSequenceService;
 use App\Support\PgBool;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -460,7 +462,28 @@ class AdminController extends Controller
         if ($admin->id == $id) return response()->json(['message' => 'Нельзя удалить себя.'], 400);
         $user = User::find($id);
         if (!$user) return response()->json(['message' => 'Пользователь не найден.'], 404);
-        $user->delete();
+        
+        // Удаляем связанные записи перед удалением пользователя (foreign keys)
+        DB::transaction(function () use ($user) {
+            // Удаляем заказы и их позиции
+            $orderIds = $user->orders()->pluck('id');
+            if ($orderIds->isNotEmpty()) {
+                DB::table('order_items')->whereIn('order_id', $orderIds)->delete();
+                DB::table('orders')->whereIn('id', $orderIds)->delete();
+            }
+            // Удаляем остальные связанные записи
+            DB::table('notifications')->where('user_id', $user->id)->delete();
+            DB::table('reviews')->where('user_id', $user->id)->delete();
+            DB::table('user_products')->where('user_id', $user->id)->delete();
+            DB::table('favorites')->where('user_id', $user->id)->delete();
+            DB::table('user_daily_quests')->where('user_id', $user->id)->delete();
+            DB::table('user_achievements')->where('user_id', $user->id)->delete();
+            DB::table('user_accessories')->where('user_id', $user->id)->delete();
+            DB::table('user_equipped_accessories')->where('user_id', $user->id)->delete();
+            
+            $user->delete();
+        });
+        
         Log::info('[Admin] User deleted: id=' . $id);
         
         // Invalidate cache
@@ -586,19 +609,107 @@ class AdminController extends Controller
         return response()->json(['message' => 'Новость опубликована (id ' . $news->id . ').', 'news' => $news], 201);
     }
 
+    public function updateNews(Request $request, $id)
+    {
+        $admin = $this->requireAdmin($request);
+        $news = News::find($id);
+        if (!$news) return response()->json(['message' => 'Новость не найдена.'], 404);
+
+        $request->validate([
+            'title' => 'sometimes|string|max:255',
+            'body' => 'sometimes|string',
+            'is_published' => 'nullable|in:0,1,true,false',
+            'img_file' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+        ]);
+
+        $updates = [];
+
+        if ($request->has('title') && $request->input('title') !== $news->title) {
+            $updates['title'] = $request->input('title');
+            $base = Str::slug($updates['title']);
+            $slug = $base; $counter = 1;
+            while (News::where('slug', $slug)->where('id', '!=', $id)->exists()) $slug = $base . '-' . $counter++;
+            $updates['slug'] = $slug;
+        }
+
+        if ($request->has('body')) {
+            $updates['body'] = $request->input('body');
+        }
+
+        if ($request->has('is_published')) {
+            $isPublished = filter_var($request->input('is_published'), FILTER_VALIDATE_BOOLEAN);
+            $updates['is_published'] = $isPublished;
+            $updates['published_at'] = $isPublished ? now() : null;
+        }
+
+        if ($request->hasFile('img_file')) {
+            try {
+                $imgRef = ImageStorage::storeFromUpload($request->file('img_file'));
+                $updates['img'] = $imgRef;
+            } catch (\Exception $e) {
+                Log::error('[Admin] News image update failed: ' . $e->getMessage());
+                return response()->json(['message' => 'Ошибка при сохранении изображения: ' . $e->getMessage()], 500);
+            }
+        }
+
+        if (!empty($updates)) {
+            // Обновляем текстовые поля через модель, а is_published через DB::raw
+            $toUpdateModel = [];
+            $toUpdateRaw = [];
+            foreach ($updates as $key => $value) {
+                if ($key === 'is_published') {
+                    $toUpdateRaw[$key] = $value;
+                } else {
+                    $toUpdateModel[$key] = $value;
+                }
+            }
+
+            if (!empty($toUpdateModel)) {
+                foreach ($toUpdateModel as $key => $value) {
+                    $news->$key = $value;
+                }
+                $news->save();
+            }
+
+            if (!empty($toUpdateRaw)) {
+                $rawUpdates = [];
+                if (isset($toUpdateRaw['is_published'])) {
+                    $rawUpdates[] = 'is_published = ' . ($toUpdateRaw['is_published'] ? 'true' : 'false');
+                }
+                if (isset($updates['published_at'])) {
+                    $rawUpdates[] = 'published_at = ' . ($updates['published_at'] ? "'" . $updates['published_at']->format('Y-m-d H:i:s') . "'" : 'NULL');
+                }
+                if (!empty($rawUpdates)) {
+                    DB::statement('UPDATE news SET ' . implode(', ', $rawUpdates) . ' WHERE id = ?', [$id]);
+                }
+            }
+        }
+
+        Log::info('[Admin] News updated: id=' . $news->id);
+
+        CacheService::invalidateAll();
+
+        return response()->json(['message' => 'Новость обновлена.', 'news' => $news->fresh()]);
+    }
+
     public function toggleNews(Request $request, $id)
     {
         $this->requireAdmin($request);
         $news = News::find($id);
         if (!$news) return response()->json(['message' => 'Новость не найдена.'], 404);
-        $news->is_published = !$news->is_published;
-        $news->published_at = $news->is_published ? now() : null;
-        $news->save();
+        $newValue = !$news->is_published;
+        // Прямой SQL запрос для обновления boolean поля (обходим касты Eloquent)
+        DB::statement('UPDATE news SET is_published = ?, published_at = ? WHERE id = ?', [
+            $newValue ? 'true' : 'false',
+            $newValue ? now() : null,
+            $id
+        ]);
+        $news->refresh();
         
         // Invalidate cache
         CacheService::invalidateAll();
         
-        return response()->json(['message' => $news->is_published ? 'Новость опубликована.' : 'Новость снята с публикации.', 'is_published' => $news->is_published]);
+        return response()->json(['message' => $newValue ? 'Новость опубликована.' : 'Новость снята с публикации.', 'is_published' => $newValue]);
     }
 
     public function destroyNews(Request $request, $id)

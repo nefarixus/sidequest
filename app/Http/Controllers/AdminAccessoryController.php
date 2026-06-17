@@ -7,6 +7,7 @@ use App\Services\PostgresSequenceService;
 use App\Support\PgBool;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
@@ -268,10 +269,15 @@ class AdminAccessoryController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, int $id): JsonResponse
+        public function destroy(Request $request, int $id): JsonResponse
     {
         $this->requireAdmin($request);
         $accessory = Accessory::findOrFail($id);
+        
+        // Удаляем связанные записи (foreign key constraints)
+        DB::table('user_accessories')->where('accessory_id', $id)->delete();
+        DB::table('user_equipped_accessories')->where('accessory_id', $id)->delete();
+        
         $accessory->delete();
 
         return response()->json([
