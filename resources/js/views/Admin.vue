@@ -545,8 +545,8 @@ const users=ref<any[]>([]); const loadingUsers=ref(false); const userFilter=ref(
 async function loadUsers(){loadingUsers.value=true;try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`);if(r.ok)users.value=await r.json()}finally{loadingUsers.value=false}}
 async function changeUserRole(id:number,login:string,role:string){try{const fd=new FormData();fd.append('role',role);const r=await apiPostForm(`/api/admin/users/${id}/role`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Роль «'+login+'» изменена.');await loadUsers();invalidateGetCache()}}catch{toast.error('Ошибка')}}
 async function deleteUser(id:number,login:string){
-  actionUserId.value = id
   askConfirm('Удалить?','«'+login+'»',async()=>{
+    actionUserId.value = id
     try {
       const r=await apiDelete(`/api/admin/users/${id}`)
       if(r.ok){

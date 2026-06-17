@@ -39,10 +39,10 @@ class NotificationController extends Controller
 
     public function markAllRead(Request $request)
     {
-        DB::table('notifications')
-            ->where('user_id', $request->user()->id)
-            ->whereRaw('is_read IS FALSE')
-            ->update(['is_read' => PgBool::raw(true), 'read_at' => now(), 'updated_at' => now()]);
+        DB::update(
+            'UPDATE notifications SET is_read = true, read_at = ?, updated_at = ? WHERE user_id = ? AND is_read = false',
+            [now(), now(), $request->user()->id]
+        );
         return response()->json(['message' => 'Все уведомления прочитаны.']);
     }
 }
