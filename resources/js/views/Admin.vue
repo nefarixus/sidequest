@@ -20,24 +20,24 @@
               <label>Стоимость (баллы)</label><input v-model.number="form.price" type="number" min="0" step="1" required>
               <label>Категория</label><select v-model="form.category_id" class="adm-filter-select" style="width:100%;margin-top:4px;"><option value="">Без категории</option><option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option></select>
               <label>Теги</label><select v-model="form.tag_ids" multiple class="adm-filter-select" style="width:100%;margin-top:4px;min-height:80px;"><option v-for="tag in tags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select>
-              <label>Обложка (изображение)</label>
-              <div class="media-uploader" :class="{ 'has-file': imgFile }" style="border:2px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer;margin-top:4px">
-                <input ref="productMediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif" @change="onFileChange" required hidden />
-                <div v-if="previewUrl" class="media-preview" style="position:relative;width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden">
-                  <img :src="previewUrl" alt="Preview" style="max-width:100%;max-height:100%;object-fit:contain" />
-                  <button type="button" @click.stop="removeProductMedia" class="remove-media-btn" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(220,38,38,.9);color:#fff;border:none;font-size:18px;cursor:pointer" title="Удалить файл">&#10005;</button>
-                </div>
-                <div v-else class="media-upload-placeholder" @click="productMediaInputRef?.click()" style="padding:40px 20px;display:flex;align-items:center;gap:20px;text-align:center">
-                  <div class="upload-icon" style="font-size:48px;color:#7c3aed;opacity:.6">&#8681;</div>
-                  <div class="upload-text">
-                    <span class="upload-title" style="display:block;font-size:15px;font-weight:600;color:#d1d5db;margin-bottom:4px">Нажмите или перетащите файл</span>
-                    <span class="upload-desc" style="display:block;font-size:12px;color:#9ca3af">PNG, JPG, GIF (до 5 МБ)</span>
-                  </div>
-                </div>
-              </div>
             </template>
             
             <!-- Общие поля для нового и обновляемого товара -->
+            <label>Обложка (изображение)</label>
+            <div class="media-uploader" :class="{ 'has-file': imgFile || currentProductImg }" style="border:2px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer;margin-top:4px">
+              <input ref="productMediaInputRef" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif" @change="onFileChange" :required="!updateProductId && !currentProductImg" hidden />
+              <div v-if="previewUrl || (updateProductId && currentProductImg && !imgFile)" class="media-preview" style="position:relative;width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden">
+                <img :src="previewUrl || imgSrc(currentProductImg)" alt="Preview" style="max-width:100%;max-height:100%;object-fit:contain" />
+                <button type="button" @click.stop="removeProductMedia" class="remove-media-btn" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(220,38,38,.9);color:#fff;border:none;font-size:18px;cursor:pointer" title="Удалить файл">&#10005;</button>
+              </div>
+              <div v-else class="media-upload-placeholder" @click="productMediaInputRef?.click()" style="padding:40px 20px;display:flex;align-items:center;gap:20px;text-align:center">
+                <div class="upload-icon" style="font-size:48px;color:#7c3aed;opacity:.6">&#8681;</div>
+                <div class="upload-text">
+                  <span class="upload-title" style="display:block;font-size:15px;font-weight:600;color:#d1d5db;margin-bottom:4px">Нажмите или перетащите файл</span>
+                  <span class="upload-desc" style="display:block;font-size:12px;color:#9ca3af">PNG, JPG, GIF (до 5 МБ)</span>
+                </div>
+              </div>
+            </div>
             <label>Описание</label><textarea v-model="form.description" placeholder="Необязательно"></textarea>
             <label>Установщик (exe, zip, rar, 7z)</label>
             <button type="button" @click="openUploadPopup" :disabled="!!downloadFileKey || isUploadingFile" style="display:inline-block;padding:10px 24px;font-size:15px;background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25);border-radius:999px;font-weight:600;cursor:pointer;opacity:isUploadingFile ? .6 : 1">
