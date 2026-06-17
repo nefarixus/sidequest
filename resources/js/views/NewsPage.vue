@@ -37,8 +37,7 @@
             </time>
             <h2 class="news-card__title">{{ item.title }}</h2>
             <div class="news-card__content">
-              <p v-if="!expandedItems[item.id]" class="news-card__excerpt">{{ excerpt(item.body) }}</p>
-              <p v-else class="news-card__full">{{ item.body }}</p>
+              <p class="news-card__excerpt">{{ excerpt(item.body) }}</p>
             </div>
             <div class="news-card__footer">
               <span v-if="item.author?.login" class="news-card__author">{{ item.author.login }}</span>
@@ -46,15 +45,41 @@
                 v-if="item.body.length > 200"
                 type="button"
                 class="news-card__toggle"
-                @click="toggleExpand(item.id)"
+                @click="openModal(item)"
               >
-                {{ expandedItems[item.id] ? 'Свернуть' : 'Читать полностью' }}
+                Читать полностью
               </button>
             </div>
           </div>
         </article>
       </div>
     </template>
+
+    <!-- Модальное окно для полной новости -->
+    <Teleport to="body">
+      <Transition name="news-modal">
+        <div v-if="selectedNews" class="news-modal-overlay" @click.self="closeModal">
+          <div class="news-modal-box">
+            <button class="news-modal-close" @click="closeModal" aria-label="Закрыть">✕</button>
+            
+            <div v-if="selectedNews.img" class="news-modal-img-wrap">
+              <img :src="imgSrc(selectedNews.img)" :alt="selectedNews.title" class="news-modal-img" />
+            </div>
+            
+            <div class="news-modal-body">
+              <time class="news-modal-time" :datetime="selectedNews.published_at || undefined">
+                {{ formatDate(selectedNews.published_at) }}
+              </time>
+              <h2 class="news-modal-title">{{ selectedNews.title }}</h2>
+              <div class="news-modal-text">{{ selectedNews.body }}</div>
+              <div v-if="selectedNews.author?.login" class="news-modal-author">
+                Автор: {{ selectedNews.author.login }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </main>
 </template>
 
@@ -67,7 +92,7 @@ import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
 const news = ref<any[]>([]);
 const loading = ref(true);
-const expandedItems = ref<Record<number, boolean>>({});
+const selectedNews = ref<any>(null);
 const { isLoggedIn } = useAuth();
 
 const fetchNews = async () => {
@@ -104,12 +129,15 @@ const markAsRead = async (id: number) => {
   }
 };
 
-const toggleExpand = (id: number) => {
-  const wasCollapsed = !expandedItems.value[id];
-  expandedItems.value[id] = wasCollapsed;
-  if (wasCollapsed) {
-    markAsRead(id);
-  }
+const openModal = (item: any) => {
+  selectedNews.value = item;
+  markAsRead(item.id);
+  document.body.style.overflow = 'hidden';
+};
+
+const closeModal = () => {
+  selectedNews.value = null;
+  document.body.style.overflow = '';
 };
 
 const markNewsAsRead = () => {
@@ -304,14 +332,6 @@ useAutoRefresh(async ({ silent }) => {
   overflow: hidden;
 }
 
-.news-card__full {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.65;
-  color: #e5e7eb;
-  white-space: pre-wrap;
-}
-
 .news-card__footer {
   display: flex;
   flex-wrap: wrap;
@@ -362,5 +382,131 @@ useAutoRefresh(async ({ silent }) => {
   .news-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+</style>
+
+<!-- Глобальные стили для модального окна (вне scoped, чтобы Teleport работал) -->
+<style>
+.news-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.news-modal-box {
+  background: #1a1a1e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8);
+  position: relative;
+}
+
+.news-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #d1d5db;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: background 0.2s, color 0.2s;
+}
+.news-modal-close:hover {
+  background: rgba(239, 68, 68, 0.7);
+  color: #fff;
+}
+
+.news-modal-img-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(135deg, #1e1b2e, #0f172a);
+}
+
+.news-modal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.news-modal-body {
+  padding: 28px 32px 32px;
+}
+
+.news-modal-time {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #a78bfa;
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
+}
+
+.news-modal-title {
+  margin: 0 0 18px;
+  font-size: 24px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: #fafafa;
+  line-height: 1.3;
+}
+
+.news-modal-text {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #d1d5db;
+  white-space: pre-wrap;
+}
+
+.news-modal-author {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+/* Плавные переходы */
+.news-modal-enter-active {
+  transition: opacity 0.25s ease;
+}
+.news-modal-enter-active .news-modal-box {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.news-modal-leave-active {
+  transition: opacity 0.2s ease;
+}
+.news-modal-leave-active .news-modal-box {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.news-modal-enter-from,
+.news-modal-leave-to {
+  opacity: 0;
+}
+.news-modal-enter-from .news-modal-box,
+.news-modal-leave-to .news-modal-box {
+  transform: scale(0.93) translateY(12px);
+  opacity: 0;
 }
 </style>
