@@ -39,9 +39,6 @@
             <a href="#" class="social-btn">
               <img src="/images/flowbite_google-solid.png" alt="Google">
             </a>
-            <a :href="vkAuthUrl" class="social-btn social-btn-vk" title="Войти через ВКонтакте">
-              <span class="vk-icon">VK</span>
-            </a>
           </div>
         </div>
       </form>
