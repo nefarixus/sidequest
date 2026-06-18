@@ -301,6 +301,7 @@ import { imgSrc } from '../utils/images';
 import { useAuth } from '../stores/auth';
 import { useFavorites } from '../stores/favorites';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
+import { hasBearerToken } from '../utils/authToken';
 
 const { isFav, toggle: toggleFav } = useFavorites();
 
@@ -524,7 +525,7 @@ const fetchProducts = async () => {
 
 // ===================== Library =====================
 const fetchUserLibrary = async () => {
-  if (!isLoggedIn.value) { userLibrary.value = []; return; }
+  if (!isLoggedIn.value || !hasBearerToken()) { userLibrary.value = []; return; }
   try {
     const response = await apiGet('/api/user/library');
     if (response.ok) {

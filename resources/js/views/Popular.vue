@@ -31,6 +31,7 @@ import { apiGet } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 import { useAuth } from '../stores/auth';
+import { hasBearerToken } from '../utils/authToken';
 
 const { isLoggedIn } = useAuth();
 const router = useRouter();
@@ -52,7 +53,7 @@ const fetchPopular = async () => {
 };
 
 const fetchUserLibrary = async () => {
-  if (!isLoggedIn.value) { userLibrary.value = []; return; }
+  if (!isLoggedIn.value || !hasBearerToken()) { userLibrary.value = []; return; }
   try {
     const response = await apiGet('/api/user/library');
     if (response.ok) {
