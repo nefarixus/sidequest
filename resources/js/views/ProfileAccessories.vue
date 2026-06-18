@@ -67,6 +67,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { apiGet, apiPost, apiDelete } from '../utils/api';
 import { useToast } from '../stores/toast';
+import { useAuth } from '../stores/auth';
 import { imgSrc } from '../utils/images';
 import { getBearerToken } from '../utils/authToken';
 import {
@@ -76,6 +77,7 @@ import {
 } from '../constants/accessoryTypes';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
+const { isLoggedIn } = useAuth();
 const toast = useToast();
 
 const loading = ref(true);
@@ -163,7 +165,7 @@ const unequipAccessory = async (acc: any) => {
 
 onMounted(fetchProfile);
 
-useAutoRefresh(fetchProfile, RefreshPresets.user);
+useAutoRefresh(fetchProfile, { ...RefreshPresets.user, enabled: isLoggedIn });
 </script>
 
 <style scoped>

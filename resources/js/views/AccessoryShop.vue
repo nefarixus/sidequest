@@ -75,7 +75,7 @@ import { imgSrc } from '../utils/images';
 import { ACCESSORY_TYPE_OPTIONS, filterAccessoriesByCategory } from '../constants/accessoryTypes';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
 
-const { isLoggedIn, userLogin, userEmail } = useAuth();
+const { isLoggedIn } = useAuth();
 const toast = useToast();
 
 const userPoints = ref(0);
@@ -210,7 +210,7 @@ onMounted(async () => {
 useAutoRefresh(async () => {
   await fetchAccessories();
   await fetchProfile();
-}, RefreshPresets.user);
+}, { ...RefreshPresets.user, enabled: isLoggedIn });
 </script>
 
 <style scoped>
