@@ -73,8 +73,7 @@
           <select v-model="productFilter.sort" class="adm-filter-select" @change="loadProducts"><option value="id_desc">По умолчанию</option><option value="name_asc">А-Я</option><option value="price_asc">Цена ↑</option><option value="price_desc">Цена ↓</option></select>
         </div>
         <div class="adm-table-header"><h2>Товары</h2><span class="adm-count">{{ (products||[]).filter(p=>!p?.deleted_at).length }} активных · {{ (products||[]).filter(p=>p?.deleted_at).length }} удалённых</span></div>
-        <div v-if="loadingProducts" class="adm-loading">Загрузка...</div>
-        <table v-else class="adm-table"><thead><tr><th>ID</th><th>Обложка</th><th>Название</th><th>Баллы</th><th>Статус</th><th>Действия</th></tr></thead>
+        <table class="adm-table"><thead><tr><th>ID</th><th>Обложка</th><th>Название</th><th>Баллы</th><th>Статус</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="p in (products||[])" :key="p?.id" :class="{'adm-row-deleted':p?.deleted_at}"><td>{{ p?.id }}</td><td><img :src="imgSrc(p?.img)" class="adm-thumb" @error="onImgError"></td><td>{{ p?.name }}</td><td>{{ (p?.price||0)>0 ? formatPoints(p?.price)+' баллов' : 'Бесплатно' }}</td><td><span :class="p?.deleted_at?'adm-badge-deleted':'adm-badge-active'" class="adm-badge">{{ p?.deleted_at?'Удалён':'Активен' }}</span></td><td>
                 <button v-if="!p.deleted_at" class="adm-btn adm-btn-danger" @click="deleteProduct(p.id, p.name)" :disabled="actionId === p.id" style="margin-right:8px">
                   {{ actionId === p.id ? 'Удаление...' : 'Удалить' }}
@@ -111,8 +110,7 @@
           <select v-model="userFilter.role" class="adm-filter-select" @change="loadUsers"><option value="">Все</option><option value="user">Пользователь</option><option value="admin">Админ</option></select>
           <select v-model="userFilter.sort" class="adm-filter-select" @change="loadUsers"><option value="id_desc">По умолчанию</option><option value="login_asc">А-Я</option><option value="login_desc">Я-А</option></select>
         </div>
-        <div v-if="loadingUsers" class="adm-loading">Загрузка...</div>
-        <table v-else class="adm-table"><thead><tr><th>ID</th><th>Логин</th><th>Email</th><th>Роль</th><th>В библиотеке</th><th>Действия</th></tr></thead>
+        <table class="adm-table"><thead><tr><th>ID</th><th>Логин</th><th>Email</th><th>Роль</th><th>В библиотеке</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="u in (users||[])" :key="u?.id"><td>{{ u?.id }}</td><td><strong>{{ u?.login }}</strong></td><td class="adm-filename">{{ u?.email }}</td><td><select class="adm-role-select" :value="u?.role" @change="changeUserRole(u?.id,u?.login,($event.target as HTMLSelectElement)?.value)"><option value="user">user</option><option value="admin">admin</option></select></td><td>{{ u?.library_count||0 }}</td><td>
                 <button class="adm-btn adm-btn-danger" @click="deleteUser(u.id, u.login)" :disabled="actionUserId === u.id">
                   {{ actionUserId === u.id ? 'Удаление...' : 'Удалить' }}
@@ -138,8 +136,7 @@
           <label>Цель</label><input v-model.number="questForm.target" type="number" min="1" required>
           <label>Награда</label><input v-model.number="questForm.reward_points" type="number" min="0" required>
           <button type="submit" :disabled="questSubmitting">{{ questSubmitting?'...':'Создать' }}</button></form></div>
-        <div v-if="loadingQuests" class="adm-loading">Загрузка...</div>
-        <table v-else class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
+        <table class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
           <tbody><tr v-for="q in (dailyQuests||[])" :key="q?.id"><td>{{ q.id }}</td><td class="adm-filename">{{ q.code }}</td><td>{{ q.title }}</td><td>{{ q.metric }}</td><td>{{ q.target }}</td><td>{{ q.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteQuest(q.id)" :disabled="questDeleteId === q.id">{{ questDeleteId === q.id ? 'Удаление...' : 'Удал.' }}</button></td></tr></tbody>
         </table>
       </div>
@@ -161,8 +158,7 @@
           <label>Награда</label><input v-model.number="achievementForm.reward_points" type="number" min="0" required>
           <label>Бонусная игра (ID)</label><input v-model.number="achievementForm.reward_product_id" type="number" min="0" placeholder="0 = без игры">
           <button type="submit" :disabled="achievementSubmitting">{{ achievementSubmitting?'...':'Создать' }}</button></form></div>
-        <div v-if="loadingAchievements" class="adm-loading">Загрузка...</div>
-        <table v-else class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
+        <table class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
           <tbody><tr v-for="a in (achievementsAdmin||[])" :key="a?.id"><td>{{ a.id }}</td><td class="adm-filename">{{ a.code }}</td><td>{{ a.title }}</td><td>{{ a.metric }}</td><td>{{ a.target }}</td><td>{{ a.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteAchievement(a.id)" :disabled="achievementDeleteId === a.id">{{ achievementDeleteId === a.id ? 'Удаление...' : 'Удал.' }}</button></td></tr></tbody>
         </table>
       </div>
@@ -175,8 +171,7 @@
           <select v-model="reviewFilter.status" class="adm-filter-select" @change="loadReviews"><option value="">Все</option><option value="pending">На модерации</option><option value="approved">Одобрены</option><option value="rejected">Отклонены</option></select>
           <select v-model="reviewFilter.rating" class="adm-filter-select" @change="loadReviews"><option value="">Любой</option><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option><option value="2">2★</option><option value="1">1★</option></select>
         </div>
-        <div v-if="loadingReviews" class="adm-loading">Загрузка...</div>
-        <table v-else class="adm-table"><thead><tr><th>ID</th><th>Товар</th><th>Автор</th><th>Оценка</th><th>Текст</th><th>Статус</th><th>Действия</th></tr></thead>
+        <table class="adm-table"><thead><tr><th>ID</th><th>Товар</th><th>Автор</th><th>Оценка</th><th>Текст</th><th>Статус</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="r in (reviews||[])" :key="r?.id"><td>{{ r?.id }}</td><td class="adm-filename">{{ r?.product_name }}</td><td>{{ r?.user_login }}</td><td>{{ '★'.repeat(r?.rating||0) }}</td><td class="adm-review-body">{{ excerpt(r?.body||'') }}</td><td><select class="adm-role-select" :value="r?.status" @change="changeReviewStatus(r?.id,($event.target as HTMLSelectElement)?.value)"><option value="pending">pending</option><option value="approved">approved</option><option value="rejected">rejected</option></select></td><td>
                 <button class="adm-btn adm-btn-danger" @click="deleteReview(r.id)" :disabled="deletingReview === r.id">
                   {{ deletingReview === r.id ? 'Удаление...' : 'Удалить' }}
@@ -213,8 +208,7 @@
           </form>
         </div>
         <div class="adm-table-header"><h2>Новости</h2><span class="adm-count">{{ (newsList||[]).length }} записей</span></div>
-        <div v-if="loadingNews" class="adm-loading">Загрузка...</div>
-        <table v-else class="adm-table"><thead><tr><th>ID</th><th>Заголовок</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead>
+        <table class="adm-table"><thead><tr><th>ID</th><th>Заголовок</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="n in (newsList||[])" :key="n?.id"><td>{{ n?.id }}</td><td>{{ n?.title }}</td><td>{{ n?.author }}</td><td><span :class="n?.is_published?'adm-badge-active':'adm-badge-deleted'" class="adm-badge">{{ n?.is_published?'Опубликована':'Черновик' }}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap">
                 <button class="adm-btn" :class="n.is_published ? 'adm-btn-danger' : 'adm-btn-success'"
                   @click="toggleNews(n.id, n.is_published)" :disabled="actionNewsIdToggle === n.id">
@@ -343,9 +337,8 @@ const activeTab = ref(savedTab || 'products')
 function switchTab(tab: string) {
   activeTab.value = tab
   sessionStorage.setItem('adminActiveTab', tab)
-  // Очищаем кэш при переключении вкладки
-  invalidateGetCache('/api/admin');
-  if (tab === 'products' && !products.value?.length) { loadProducts(); fetchCategories(); fetchTags() }
+  // Мгновенная загрузка при переключении
+  if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags() }
   if (tab === 'users' && !users.value?.length) loadUsers()
   if (tab === 'quests' && !dailyQuests.value?.length) { loadDailyQuests(); loadGamificationMetricsWithLabels() }
   if (tab === 'achievements' && !achievementsAdmin.value?.length) { loadAchievementsAdmin(); loadGamificationMetricsWithLabels() }
@@ -359,7 +352,7 @@ const fetchCategories = async () => { try { const r=await apiGet('/api/categorie
 const fetchTags = async () => { try { const r=await apiGet('/api/tags'); if(r.ok) tags.value=await r.json() } catch {} }
 
 // ---- Products ----
-const products = ref<any[]>([]); const loadingProducts = ref(true)
+const products = ref<any[]>([]);
 const productPagination = ref({ current_page: 1, last_page: 1, per_page: 20, total: 0 })
 const actionId = ref<number|null>(null)  // Track currently processing item
 const updateProductId = ref<number|null>(null)  // For edit mode
@@ -419,7 +412,8 @@ const cancelUpdate = () => {
 }
 
 const loadProducts = async () => {
-  loadingProducts.value=true; try { 
+  // Тихая загрузка без индикатора (фон)
+  try {
     const f = productFilter.value
     const p = new URLSearchParams()
     if(f.search) p.set('search', f.search)
@@ -432,14 +426,14 @@ const loadProducts = async () => {
       products.value = data.data || []
       productPagination.value = { current_page: data.current_page || 1, last_page: data.last_page || 1, per_page: data.per_page || 20, total: data.total || 0 }
     }
-  } finally { loadingProducts.value=false }
+  } catch {}
+  loadingProducts.value = false
 }
 
 const refreshActiveAdminTab = () => {
   if (!isAdmin.value || submitting.value || isUploadingFile.value) return;
   const tab = activeTab.value;
-  // Очищаем кэш ПЕРЕД загрузкой
-  invalidateGetCache('/api/admin');
+  // Тихая фоновая загрузка для всех вкладок
   if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags() }
   else if (tab === 'users') { loadUsers() }
   else if (tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels() }
@@ -448,15 +442,13 @@ const refreshActiveAdminTab = () => {
   else if (tab === 'news') { loadNews() }
 };
 
-// Глобальный слушатель для любых мутаций в админке — полная инвалидация кэша
+// Глобальный слушатель для любых мутаций в админке — мгновенное обновление
 const handleAdminMutation = () => {
   if (!isAdmin.value) return;
-  // Полная очистка кэша
-  invalidateGetCache();
-  // Небольшая задержка чтобы данные успели закоммититься в БД
-  setTimeout(() => refreshActiveAdminTab(), 300);
+  // Мгновенное обновление без задержки
+  refreshActiveAdminTab();
 };
-
+  
 const goToPage = (page: number) => {
   if (page < 1 || page > productPagination.value.last_page) return
   productFilter.value.page = page
@@ -522,8 +514,10 @@ async function restoreProduct(id:number, name:string) {
 }
 
 // ---- Users ----
-const users=ref<any[]>([]); const loadingUsers=ref(false); const userFilter=ref({search:'',role:'',sort:'id_desc'}); const actionUserId = ref<number|null>(null)
-async function loadUsers(){loadingUsers.value=true;try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`, { noCache: true });if(r.ok)users.value=await r.json()}finally{loadingUsers.value=false}}
+const users=ref<any[]>([]); const userFilter=ref({search:'',role:'',sort:'id_desc'}); const actionUserId = ref<number|null>(null)
+async function loadUsers(){
+  // Тихая фоновая загрузка
+  try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`, { noCache: true });if(r.ok)users.value=await r.json()}catch{}}
 async function changeUserRole(id:number,login:string,role:string){try{const fd=new FormData();fd.append('role',role);const r=await apiPostForm(`/api/admin/users/${id}/role`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Роль «'+login+'» изменена.');await loadUsers();invalidateGetCache()}}catch{toast.error('Ошибка')}}
 async function deleteUser(id:number,login:string){
   askConfirm('Удалить?','«'+login+'»',async()=>{
@@ -537,15 +531,15 @@ async function deleteUser(id:number,login:string){
 }
 
 // ---- Gamification ----
-const gamificationMetrics=ref<string[]>([]); const gamificationMetricsWithLabels=ref<any[]>([]); const dailyQuests=ref<any[]>([]); const achievementsAdmin=ref<any[]>([]); const loadingQuests=ref(false); const loadingAchievements=ref(false)
+const gamificationMetrics=ref<string[]>([]); const gamificationMetricsWithLabels=ref<any[]>([]); const dailyQuests=ref<any[]>([]); const achievementsAdmin=ref<any[]>([])
 const questSubmitting=ref(false); const achievementSubmitting=ref(false)
 const questForm=ref({code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true})
 const achievementForm=ref({code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null as number|null,is_active:true})
 const questDeleteId=ref<number|null>(null); const achievementDeleteId=ref<number|null>(null)
 const loadGamificationMetrics=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics');if(r.ok)gamificationMetrics.value=await r.json()}catch{}}
 const loadGamificationMetricsWithLabels=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics-with-labels');if(r.ok)gamificationMetricsWithLabels.value=await r.json()}catch{}}
-const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests', { noCache: true });if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
-const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements', { noCache: true });if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
+const loadDailyQuests=async()=>{try{const r=await apiGet('/api/admin/daily-quests', { noCache: true });if(r.ok)dailyQuests.value=await r.json()}catch{}}
+const loadAchievementsAdmin=async()=>{try{const r=await apiGet('/api/admin/achievements', { noCache: true });if(r.ok)achievementsAdmin.value=await r.json()}catch{}}
 const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
 async function deleteQuest(id:number){
   askConfirm('Удалить задание?','',async()=>{
@@ -570,8 +564,8 @@ async function deleteAchievement(id:number){
 }
 
 // ---- Reviews ----
-const reviews=ref<any[]>([]); const loadingReviews=ref(false); const reviewFilter=ref({search:'',status:'',rating:''})
-const loadReviews=async()=>{loadingReviews.value=true;try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`, { noCache: true });if(r.ok)reviews.value=await r.json()}finally{loadingReviews.value=false}}
+const reviews=ref<any[]>([]); const reviewFilter=ref({search:'',status:'',rating:''})
+const loadReviews=async()=>{try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`, { noCache: true });if(r.ok)reviews.value=await r.json()}catch{}}
 const changeReviewStatus=async(id:number,status:string)=>{try{const fd=new FormData();fd.append('status',status);const r=await apiPostForm(`/api/admin/reviews/${id}/status`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Статус #'+id+' обновлён.');await loadReviews();invalidateGetCache()}}catch{toast.error('Ошибка')}}
 const deletingReview = ref<number|null>(null)
 async function deleteReview(id:number){
@@ -585,13 +579,13 @@ async function deleteReview(id:number){
 const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 
 // ---- News ----
-const newsList=ref<any[]>([]); const loadingNews=ref(false); const actionNewsIdToggle=ref<number|null>(null); const actionNewsIdDelete=ref<number|null>(null); const actionNewsIdEdit=ref<number|null>(null)
+const newsList=ref<any[]>([]); const actionNewsIdToggle=ref<number|null>(null); const actionNewsIdDelete=ref<number|null>(null); const actionNewsIdEdit=ref<number|null>(null)
 const newsForm=ref({title:'',body:'',is_published:false}); const newsImgFile=ref<File|null>(null); const newsPreviewUrl=ref(''); const newsSubmitting=ref(false)
 const updateNewsId = ref<number|null>(null)
 const newsMediaInputRef = ref<HTMLInputElement | null>(null)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
 const removeNewsMedia = () => { newsImgFile.value = null; if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' } if (newsMediaInputRef.value) newsMediaInputRef.value.value = '' }
-const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news', { noCache: true });if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
+const loadNews=async()=>{try{const r=await apiGet('/api/admin/news', { noCache: true });if(r.ok)newsList.value=await r.json()}catch{}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 
 const editNews = (n: any) => {
@@ -646,8 +640,7 @@ async function deleteNews(id:number,title:string){
 onMounted(()=>{
   window.addEventListener('message', onUploadMessage)
   if(!isAdmin.value) return;
-  // Очищаем весь кэш админки при загрузке страницы
-  invalidateGetCache('/api/admin');
+  // Первая загрузка
   refreshActiveAdminTab();
   
   // Слушаем все события мутаций для автообновления админки
@@ -660,8 +653,9 @@ onMounted(()=>{
   });
 });
 
+// Фоновое автообновление каждые 2 секунды
 useAutoRefresh(refreshActiveAdminTab, {
-  interval: 30000,
+  interval: 2000, // 2 секунды вместо 30
   events: [],
   enabled: () => isAdmin.value && !submitting.value && !isUploadingFile.value,
 });
