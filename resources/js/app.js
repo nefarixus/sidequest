@@ -3,7 +3,6 @@ import App from './components/App.vue';
 import router from './router';
 import { initAutoRefreshHub } from './utils/autoRefreshHub';
 import { apiGet } from './utils/api';
-import { hydrateInitialData } from './utils/initialData';
 
 // Import global styles
 import '../../styles/style.css';
@@ -15,21 +14,20 @@ if ('fontfaceset' in document) {
   });
 }
 
-// Гидрируем данные из HTML — заполняем memory cache до загрузки Vue
-hydrateInitialData();
-
-// Prefetch остальных данных через 1 секунду (не критичные, не гидрированные)
-const prefetchRest = () => {
-  // gamification/all теперь в гидрации — не префетчим
-  apiGet('/api/favorites/ids', { noCache: false });
-  apiGet('/api/notifications', { noCache: false });
+// Prefetch данных через 500мс (гидрация отключена пока Vercel не использует Laravel blade)
+const prefetchData = () => {
+  apiGet('/api/news/latest', { noCache: false });
+  apiGet('/api/products/count', { noCache: false });
+  apiGet('/api/categories', { noCache: false });
+  apiGet('/api/tags', { noCache: false });
+  apiGet('/api/accessories', { noCache: false });
+  apiGet('/api/gamification/all', { noCache: false });
 };
 
-// Запускаем prefetch через 1 секунду после загрузки чтобы не блокировать рендер
 if (document.readyState === 'complete') {
-  setTimeout(prefetchRest, 1000);
+  setTimeout(prefetchData, 500);
 } else {
-  window.addEventListener('load', () => setTimeout(prefetchRest, 1000));
+  window.addEventListener('load', () => setTimeout(prefetchData, 500));
 }
 
 // Create app with performance optimizations
