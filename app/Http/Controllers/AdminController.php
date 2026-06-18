@@ -463,26 +463,7 @@ class AdminController extends Controller
         $user = User::find($id);
         if (!$user) return response()->json(['message' => 'Пользователь не найден.'], 404);
         
-        // Удаляем связанные записи перед удалением пользователя (foreign keys)
-        DB::transaction(function () use ($user) {
-            // Удаляем заказы и их позиции
-            $orderIds = $user->orders()->pluck('id');
-            if ($orderIds->isNotEmpty()) {
-                DB::table('order_items')->whereIn('order_id', $orderIds)->delete();
-                DB::table('orders')->whereIn('id', $orderIds)->delete();
-            }
-            // Удаляем остальные связанные записи
-            DB::table('notifications')->where('user_id', $user->id)->delete();
-            DB::table('reviews')->where('user_id', $user->id)->delete();
-            DB::table('user_products')->where('user_id', $user->id)->delete();
-            DB::table('favorites')->where('user_id', $user->id)->delete();
-            DB::table('user_daily_quests')->where('user_id', $user->id)->delete();
-            DB::table('user_achievements')->where('user_id', $user->id)->delete();
-            DB::table('user_accessories')->where('user_id', $user->id)->delete();
-            DB::table('user_equipped_accessories')->where('user_id', $user->id)->delete();
-            
-            $user->delete();
-        });
+        $user->delete();
         
         Log::info('[Admin] User deleted: id=' . $id);
         

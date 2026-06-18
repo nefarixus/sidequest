@@ -57,12 +57,6 @@
           <label>Название *</label>
           <input v-model="form.name" type="text" required />
         </div>
-        <div class="form-group">
-          <label>Тип *</label>
-          <select v-model="form.type" required @change="onTypeChange">
-            <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-          </select>
-        </div>
       </div>
 
       <div class="form-group">
@@ -189,15 +183,6 @@ const loadAccessories = async () => {
   finally { loading.value = false; }
 };
 
-const onTypeChange = () => {
-  if (form.value.type === 'title') {
-    form.value.image = null;
-    if (mediaInputRef.value) {
-      mediaInputRef.value.value = '';
-    }
-  }
-};
-
 const onMediaSelect = (event: Event) => {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -281,7 +266,7 @@ async function submitForm() {
     const formData = new FormData();
     
     for (const key in form.value) {
-      if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
+      if (key !== 'id' && key !== 'image_url' && key !== 'type' && form.value[key] !== undefined && form.value[key] !== null) {
         if (typeof form.value[key] === 'boolean') {
           formData.append(key, form.value[key] ? '1' : '0');
         } else {
@@ -337,9 +322,8 @@ async function submitForm() {
       resetForm();
       await loadAccessories();
       
-      if (editingId.value) {
-        editingId.value = null;
-      }
+      // Переключаемся на список
+      activeTab.value = 'list';
     } else {
       ok.value = false;
       message.value = result.message || 'Ошибка при сохранении';
@@ -366,7 +350,11 @@ const confirmDelete = async () => {
   try {
     const res = await apiDelete(`/api/admin/accessories/${id}`);
     const data = await res.json();
-    if (res.ok) { toast.success(data.message); await loadAccessories(); }
+    if (res.ok) {
+      toast.success(data.message);
+      await loadAccessories();
+      activeTab.value = 'list';
+    }
     else toast.error(data.message || 'Ошибка');
   } catch { toast.error('Ошибка удаления'); }
 };
