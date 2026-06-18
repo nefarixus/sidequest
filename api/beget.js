@@ -19,6 +19,31 @@ import { Buffer } from 'buffer';
 
 const ORIGIN = (process.env.BEGET_ORIGIN || 'http://jssksj8a.beget.tech').replace(/\/$/, '');
 
+/** In-memory кэш для серверless function. Vercel держит функцию в памяти между запросами. */
+const MEMORY_CACHE = new Map();
+const MEMORY_CACHE_TTL = 120000; // 2 минуты
+
+/** Получаем из memory cache или null */
+function getMemoryCache(key) {
+  const entry = MEMORY_CACHE.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > MEMORY_CACHE_TTL) {
+    MEMORY_CACHE.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+/** Сохраняем в memory cache */
+function setMemoryCache(key, value) {
+  MEMORY_CACHE.set(key, { ...value, at: Date.now() });
+  // Очищаем старые записи если больше 500
+  if (MEMORY_CACHE.size > 500) {
+    const oldest = [...MEMORY_CACHE.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) MEMORY_CACHE.delete(oldest[0]);
+  }
+}
+
 /** Тела меньше лимита читаем в Buffer: undici/streaming duplex к HTTP часто даёт fetch failed только на POST (GET /health при этом жив). */
 const BUFFER_BODY_MAX_BYTES = Number(
   process.env.BEGET_PROXY_BUFFER_BODY_MAX_BYTES || 5 * 1024 * 1024,
@@ -158,9 +183,6 @@ export default async function handler(req, res) {
   const path = req.query.path || '';
   const url = upstreamUrl(target, path, req.query);
 
-  // Hot-start: при каждом запросе обновляем заголовок для предотвращения cold start
-  res.setHeader('x-vercel-protection-bypass', process.env.VERCEL_PROTECTION_BYPASS || '');
-  
   const headers = forwardRequestHeaders(req);
   const isReadOnly =
     req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
@@ -169,6 +191,19 @@ export default async function handler(req, res) {
     process.env.BEGET_PROXY_UPLOAD_TIMEOUT_MS || 600000
   );
   const readTimeoutMs = Number(process.env.BEGET_PROXY_READ_TIMEOUT_MS || 60000);
+
+  // Memory cache key (вынесем для использования в обоих местах)
+  const cacheKey = isReadOnly && target === 'api' ? `${req.method}:${url}` : null;
+
+  // Memory cache: для GET запросов к API пробуем вернуть из кэша
+  if (cacheKey) {
+    const cached = getMemoryCache(cacheKey);
+    if (cached) {
+      res.set('x-cache', 'MEMORY');
+      res.set('cache-control', `public, max-age=0, s-maxage=${cached.ttl}, stale-while-revalidate=60`);
+      return res.status(cached.status).send(cached.body);
+    }
+  }
 
   const wantsBody = hasWritableRequestBody(req.method);
   let bufferedBody = null;
@@ -250,6 +285,30 @@ export default async function handler(req, res) {
     // Process headers
     const contentType = upstream.headers.get('content-type') || 'application/json';
     const contentEncoding = upstream.headers.get('content-encoding');
+    
+    // Edge-cache: для JSON GET ответов добавляем Cache-Control
+    if (isReadOnly && contentType.includes('application/json') && target === 'api') {
+      const cacheTtlMap = {
+        '/news/latest': 300,
+        '/news': 300,
+        '/products': 180,
+        '/products/count': 300,
+        '/categories': 600,
+        '/tags': 600,
+        '/gamification/all': 300,
+        '/favorites': 300,
+        '/favorites/ids': 300,
+        '/notifications': 180,
+        '/accessories': 120,
+      };
+      const pathKey = '/' + (path.split('/').slice(2).join('/'));
+      const ttl = cacheTtlMap[pathKey] || 120;
+      res.setHeader('Cache-Control', `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=60`);
+      res.setHeader('x-vercel-cache', 'MISS');
+      
+      // Сохраняем в memory cache
+      setMemoryCache(cacheKey, { status: upstream.status, body: responseBody, ttl });
+    }
     
     // Copy headers, skipping hop-by-hop headers
     upstream.headers.forEach((value, key) => {

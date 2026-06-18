@@ -5,7 +5,8 @@
   "installCommand": "npm ci",
   "functions": {
     "api/beget.js": {
-      "maxDuration": 300
+      "maxDuration": 300,
+      "memory": 512
     }
   },
   "rewrites": [
