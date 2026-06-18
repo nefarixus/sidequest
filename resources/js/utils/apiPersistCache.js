@@ -1,5 +1,5 @@
 const PREFIX = 'sq_api_cache:';
-const MAX_AGE_MS = 30 * 60 * 1000;
+const MAX_AGE_MS = 5 * 60 * 1000; // 5 минут вместо 30
 
 export function loadPersistedResponse(cacheKey) {
   try {

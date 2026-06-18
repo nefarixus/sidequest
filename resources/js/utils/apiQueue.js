@@ -11,6 +11,9 @@ const MAX_CONCURRENT = 3;
 let active = 0;
 const waitQueue = [];
 
+// Версия кэша — увеличивается при полной инвалидации
+let cacheVersion = 0;
+
 function drainQueue() {
   while (active < MAX_CONCURRENT && waitQueue.length > 0) {
     const { task, resolve, reject } = waitQueue.shift();
@@ -44,11 +47,13 @@ function getFallbackResponse(key) {
 }
 
 export function dedupeGet(key, factory, ttlMs = 20000) {
+  // Проверяем inflight запросы
   if (inflightGet.has(key)) {
     return inflightGet.get(key).then((r) => r.clone());
   }
 
   const mem = memoryGet.get(key);
+  // Проверяем кэш с учётом TTL
   if (ttlMs > 0 && mem && Date.now() - mem.at < ttlMs) {
     return Promise.resolve(mem.response.clone());
   }
@@ -94,10 +99,35 @@ export function dedupeGet(key, factory, ttlMs = 20000) {
 }
 
 export function invalidateGetCache(prefix = '') {
+  // Увеличиваем версию кэша — это помечает все старые записи как невалидные
+  cacheVersion++;
+  
+  // Очищаем memory cache
   for (const key of memoryGet.keys()) {
     if (!prefix || key.startsWith(prefix)) {
       memoryGet.delete(key);
     }
   }
+  
+  // Очищаем persisted cache (sessionStorage)
   clearPersistedCache(prefix ? `:${prefix}` : '');
+  
+  console.log(`[Cache] Invalidated${prefix ? ` prefix: ${prefix}` : ''}, version: ${cacheVersion}`);
+}
+
+/** Полная очистка ВСЕГО кэша (для отладки) */
+export function clearAllCaches() {
+  cacheVersion++;
+  memoryGet.clear();
+  try {
+    const keys = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith('sq_api_cache:')) {
+        keys.push(k);
+      }
+    }
+    keys.forEach((k) => sessionStorage.removeItem(k));
+  } catch {}
+  console.log('[Cache] All caches cleared');
 }

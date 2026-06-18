@@ -95,28 +95,28 @@ function doFetch(url, init) {
 }
 
 const GET_CACHE_TTL = {
-  '/api/news/latest': 600000,
-  '/api/news': 600000,
-  '/api/products': 600000,
-  '/api/products/count': 600000,
-  '/api/categories': 3600000,
-  '/api/tags': 3600000,
-  '/api/gamification/all': 600000,
-  '/api/user': 300000,
-  '/api/favorites': 600000,
-  '/api/favorites/ids': 600000,
-  '/api/user/library': 30000,
-  '/api/notifications': 300000,
-  '/api/accessories': 600000,
-  '/api/accessories/profile': 300000,
+  '/api/news/latest': 60000,        // 1 мин
+  '/api/news': 120000,              // 2 мин
+  '/api/products': 120000,          // 2 мин
+  '/api/products/count': 60000,     // 1 мин
+  '/api/categories': 300000,        // 5 мин
+  '/api/tags': 300000,              // 5 мин
+  '/api/gamification/all': 120000,  // 2 мин
+  '/api/user': 60000,               // 1 мин
+  '/api/favorites': 60000,          // 1 мин
+  '/api/favorites/ids': 60000,      // 1 мин
+  '/api/user/library': 30000,       // 30 сек
+  '/api/notifications': 30000,      // 30 сек
+  '/api/accessories': 120000,       // 2 мин
+  '/api/accessories/profile': 60000,// 1 мин
 };
 
 function getCacheTtl(url) {
   const path = url.replace(/\?.*$/, '');
   if (GET_CACHE_TTL[path]) return GET_CACHE_TTL[path];
-  if (path.startsWith('/api/gamification/')) return 300000;
-  if (path.startsWith('/api/admin/')) return 120000;
-  return 120000;
+  if (path.startsWith('/api/gamification/')) return 60000;
+  if (path.startsWith('/api/admin/')) return 30000;
+  return 60000; // По умолчанию 1 минута вместо 2 минут
 }
 
 export async function apiGet(url, { noCache = false } = {}) {
@@ -135,7 +135,7 @@ export async function apiGet(url, { noCache = false } = {}) {
   );
 }
 
-export { invalidateGetCache };
+export { invalidateGetCache, clearAllCaches } from './apiQueue';
 
 export async function prefetchCsrf() {
   if (getBearerToken()) return getBearerToken();

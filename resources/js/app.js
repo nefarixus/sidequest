@@ -2,10 +2,16 @@ import { createApp } from 'vue';
 import App from './components/App.vue';
 import router from './router';
 import { initAutoRefreshHub } from './utils/autoRefreshHub';
-import { apiGet } from './utils/api';
+import { apiGet, clearAllCaches } from './utils/api';
 
 // Import global styles
 import '../../styles/style.css';
+
+// Debug helpers (доступно в консоли)
+if (typeof window !== 'undefined') {
+  window.clearAllCaches = clearAllCaches;
+  console.log('[Debug] clearAllCaches() available in console');
+}
 
 // Preload critical resources
 if ('fontfaceset' in document) {

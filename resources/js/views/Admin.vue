@@ -630,14 +630,32 @@ const refreshActiveAdminTab = () => {
   else if (tab === 'news') { loadNews() }
 };
 
+// Глобальный слушатель для любых мутаций в админке — полная инвалидация кэша
+const handleAdminMutation = () => {
+  if (!isAdmin.value) return;
+  invalidateGetCache();
+  // Небольшая задержка чтобы данные успели закоммититься в БД
+  setTimeout(() => refreshActiveAdminTab(), 300);
+};
+
 onMounted(()=>{
   window.addEventListener('message', onUploadMessage)
   if(!isAdmin.value) return;
   refreshActiveAdminTab();
+  
+  // Слушаем все события мутаций для автообновления админки
+  import('../utils/realtime').then(({ eventBus, Events }) => {
+    eventBus.on(Events.PRODUCT_CHANGED, handleAdminMutation);
+    eventBus.on(Events.USER_CHANGED, handleAdminMutation);
+    eventBus.on(Events.GAMIFICATION_CHANGED, handleAdminMutation);
+    eventBus.on(Events.REVIEW_CHANGED, handleAdminMutation);
+    eventBus.on(Events.DATA_CHANGED, handleAdminMutation);
+  });
 });
 
 useAutoRefresh(refreshActiveAdminTab, {
-  ...RefreshPresets.admin,
+  interval: 30000,
+  events: [],
   enabled: () => isAdmin.value && !submitting.value && !isUploadingFile.value,
 });
 
