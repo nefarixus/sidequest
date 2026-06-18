@@ -8,15 +8,14 @@ let pollerSeq = 0;
 export const RefreshPresets = {
   /** Каталог, главная, популярное */
   catalog: {
-    interval: 5000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
+    interval: 2000,
+    events: [Events.FORCE_REFRESH, Events.PRODUCT_CHANGED],
   },
   /** Профиль, библиотека, аксессуары */
   user: {
-    interval: 5000,
+    interval: 2000,
     events: [
       Events.FORCE_REFRESH,
-      Events.APP_VISIBLE,
       Events.USER_CHANGED,
       Events.LIBRARY_CHANGED,
       Events.ACCESSORIES_CHANGED,
@@ -24,110 +23,91 @@ export const RefreshPresets = {
   },
   /** Уведомления */
   notifications: {
-    interval: 5000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.NOTIFICATIONS_CHANGED],
+    interval: 2000,
+    events: [Events.FORCE_REFRESH, Events.NOTIFICATIONS_CHANGED],
   },
   /** Геймификация */
   gamification: {
-    interval: 5000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.GAMIFICATION_CHANGED],
+    interval: 4000,
+    events: [Events.FORCE_REFRESH, Events.GAMIFICATION_CHANGED],
   },
   /** Админка */
   admin: {
     interval: 2000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
+    events: [Events.FORCE_REFRESH, Events.PRODUCT_CHANGED],
   },
-  /** Поиск — только при возврате на вкладку */
+  /** Поиск */
   search: {
     interval: 0,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
+    events: [Events.FORCE_REFRESH, Events.PRODUCT_CHANGED],
   },
   /** Новости и категории */
   static: {
-    interval: 5000,
-    events: [Events.FORCE_REFRESH, Events.APP_VISIBLE],
+    interval: 10000,
+    events: [Events.FORCE_REFRESH],
   },
 };
 
 /**
- * Автообновление данных страницы:
- * - polling (только при видимой вкладке)
- * - при возврате на вкладку / сети
- * - при глобальных событиях мутаций
+ * Автообновление данных страницы.
+ * Работает как setInterval, без блокировок и задержек.
+ * Каждый вызов refreshFn инвалидирует кэш и делает новый запрос.
  *
- * @param {Function} refreshFn — async ({ silent, reason }) => void
+ * @param {Function} refreshFn - async ({ silent, reason }) => void
  * @param {Object} options
  */
 export function useAutoRefresh(refreshFn, options = {}) {
   const {
-    interval = 60000,
+    interval = 10000,
     events = [Events.FORCE_REFRESH, Events.APP_VISIBLE],
     enabled = true,
     pauseWhenHidden = true,
-    debounceMs = 400,
-    invalidateCache = true,
   } = options;
 
-  let debounceTimer = null;
-  let inFlight = false;
   let pollStop = null;
   const unsubs = [];
 
   const isEnabled = () => unref(enabled) !== false;
 
   const runRefresh = async (opts = {}) => {
-    const silent = opts.silent !== false;
-    const reason = opts.reason || 'manual';
-
     if (!isEnabled()) return;
-    if (pauseWhenHidden && typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-      return;
-    }
-    if (inFlight) return;
+    if (pauseWhenHidden && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
 
-    inFlight = true;
+    // Всегда инвалидируем кэш перед обновлением
+    invalidateGetCache();
+
     try {
-      // Инвалидируем кэш для всех событий мутаций + FORCE_REFRESH/APP_VISIBLE/poll
-      if (invalidateCache && (
-        reason === Events.FORCE_REFRESH ||
-        reason === Events.APP_VISIBLE ||
-        reason === 'poll' ||
-        reason === Events.LIBRARY_CHANGED ||
-        reason === Events.USER_CHANGED ||
-        reason === Events.ACCESSORIES_CHANGED ||
-        reason === Events.GAMIFICATION_CHANGED ||
-        reason === Events.FAVORITES_CHANGED ||
-        reason === Events.NOTIFICATIONS_CHANGED ||
-        reason === Events.PRODUCT_CHANGED ||
-        reason === Events.REVIEW_CHANGED
-      )) {
-        invalidateGetCache();
-      }
-      await refreshFn({ silent, reason });
+      await refreshFn({ silent: true, reason: opts.reason || 'poll' });
     } catch (e) {
-      if (!silent) console.warn('[useAutoRefresh]', e);
-    } finally {
-      inFlight = false;
+      // Silent — не прерываем работу
     }
-  };
-
-  const scheduleRefresh = (opts = {}) => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => runRefresh(opts), debounceMs);
   };
 
   for (const event of events) {
     unsubs.push(
-      eventBus.on(event, () => scheduleRefresh({ silent: true, reason: event }))
+      eventBus.on(event, () => runRefresh({ reason: event }))
     );
   }
 
+  // При возврате на вкладку — сразу обновляем
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') {
+      runRefresh({ reason: Events.APP_VISIBLE });
+    }
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
+
   onMounted(() => {
+    // Сразу загружаем данные
+    runRefresh({ reason: 'mount' });
+
+    // Запускаем интервальный polling
     if (interval > 0) {
       const pollName = `page-${++pollerSeq}`;
       pollStop = setupPolling(pollName, () => {
-        if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-        scheduleRefresh({ silent: true, reason: 'poll' });
+        runRefresh({ reason: 'poll' });
       }, interval);
     }
   });
@@ -135,7 +115,9 @@ export function useAutoRefresh(refreshFn, options = {}) {
   onUnmounted(() => {
     unsubs.forEach((u) => u());
     if (pollStop) pollStop();
-    clearTimeout(debounceTimer);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    }
   });
 
   return {
