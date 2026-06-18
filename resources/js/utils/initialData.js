@@ -5,14 +5,6 @@
  */
 import { invalidateGetCache, memoryGet } from './apiQueue';
 
-interface InitialData {
-  categories: any[];
-  tags: any[];
-  products_count: number;
-  news_latest: any | null;
-  accessories: any[];
-}
-
 export function hydrateInitialData() {
   try {
     const el = document.getElementById('initial-data');
@@ -21,7 +13,7 @@ export function hydrateInitialData() {
     const raw = el.textContent?.trim();
     if (!raw) return;
 
-    const data: InitialData = JSON.parse(raw);
+    const data = JSON.parse(raw);
 
     // Кэшируем в memoryGet — это тот же кэш, что использует dedupeGet
     // Ключи совпадают с GET_CACHE_TTL в api.js
