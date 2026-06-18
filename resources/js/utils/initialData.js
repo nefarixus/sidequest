@@ -1,9 +1,8 @@
 /**
  * Гидрация начальных данных из HTML.
  * Читает <script id="initial-data"> и кладёт данные в memory cache apiQueue.
- * Это позволяет Vue-компонентам получить данные мгновенно без API запроса.
  */
-import { invalidateGetCache, memoryGet } from './apiQueue';
+import { memoryGet } from './apiQueue';
 
 export function hydrateInitialData() {
   try {
@@ -14,9 +13,6 @@ export function hydrateInitialData() {
     if (!raw) return;
 
     const data = JSON.parse(raw);
-
-    // Кэшируем в memoryGet — это тот же кэш, что использует dedupeGet
-    // Ключи совпадают с GET_CACHE_TTL в api.js
     const now = Date.now();
 
     if (data.categories) {
@@ -78,7 +74,20 @@ export function hydrateInitialData() {
       memoryGet.set('GET:/api/accessories:bearer', cacheEntry);
       memoryGet.set('GET:/api/accessories:cookie', cacheEntry);
     }
+
+    if (data.gamification_all) {
+      const cacheEntry = {
+        at: now,
+        response: new Response(JSON.stringify(data.gamification_all), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      };
+      memoryGet.set('GET:/api/gamification/all:bearer', cacheEntry);
+      memoryGet.set('GET:/api/gamification/all:cookie', cacheEntry);
+    }
   } catch (e) {
     console.warn('[hydrateInitialData] Failed:', e);
   }
 }
+

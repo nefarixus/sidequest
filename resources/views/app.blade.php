@@ -121,6 +121,9 @@
                                 ->orderBy('sort_order')
                                 ->get(['id', 'name', 'type', 'price', 'image_url', 'is_rare', 'is_featured'])
                                 ->values(),
+                            'gamification_all' => \App\Models\Gamification\Quest::where('is_active', true)
+                                ->get(['id', 'name', 'description', 'points_reward', 'type'])
+                                ->values(),
                         ];
                         Cache::put($cacheKey, $initialData, 120);
                     }

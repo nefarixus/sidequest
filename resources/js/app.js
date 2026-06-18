@@ -18,10 +18,9 @@ if ('fontfaceset' in document) {
 // Гидрируем данные из HTML — заполняем memory cache до загрузки Vue
 hydrateInitialData();
 
-// Prefetch остальных данных через 1 секунду
+// Prefetch остальных данных через 1 секунду (не критичные, не гидрированные)
 const prefetchRest = () => {
-  apiGet('/api/products/count', { noCache: false });
-  apiGet('/api/gamification/all', { noCache: false });
+  // gamification/all теперь в гидрации — не префетчим
   apiGet('/api/favorites/ids', { noCache: false });
   apiGet('/api/notifications', { noCache: false });
 };
