@@ -95,20 +95,20 @@ function doFetch(url, init) {
 }
 
 const GET_CACHE_TTL = {
-  '/api/news/latest': 300000,
-  '/api/news': 300000,
-  '/api/products': 180000,
-  '/api/products/count': 300000,
-  '/api/categories': 600000,
-  '/api/tags': 600000,
-  '/api/gamification/all': 300000,
+  '/api/news/latest': 600000,
+  '/api/news': 600000,
+  '/api/products': 600000,
+  '/api/products/count': 600000,
+  '/api/categories': 3600000,
+  '/api/tags': 3600000,
+  '/api/gamification/all': 600000,
   '/api/user': 300000,
-  '/api/favorites': 300000,
-  '/api/favorites/ids': 300000,
-  '/api/user/library': 300000,
-  '/api/notifications': 180000,
-  '/api/accessories': 120000,  // ДОБАВЬ ЭТУ СТРОКУ
-  '/api/accessories/profile': 60000,  // И ЭТУ
+  '/api/favorites': 600000,
+  '/api/favorites/ids': 600000,
+  '/api/user/library': 600000,
+  '/api/notifications': 300000,
+  '/api/accessories': 600000,
+  '/api/accessories/profile': 300000,
 };
 
 function getCacheTtl(url) {

@@ -377,6 +377,24 @@ watch(isLoggedIn, (val) => {
 });
 
 let sessionPingTimer: ReturnType<typeof setInterval> | null = null;
+let hotStartPingTimer: ReturnType<typeof setInterval> | null = null;
+
+const startHotStartPing = () => {
+  if (hotStartPingTimer) clearInterval(hotStartPingTimer);
+  // Ping каждые 4 минуты чтобы Vercel Serverless Function не "засыпала"
+  hotStartPingTimer = setInterval(async () => {
+    try {
+      await fetch(apiUrl('/api/health'), { method: 'GET', credentials: 'same-origin' });
+    } catch {}
+  }, 240000);
+};
+
+const stopHotStartPing = () => {
+  if (hotStartPingTimer) {
+    clearInterval(hotStartPingTimer);
+    hotStartPingTimer = null;
+  }
+};
 
 const startSessionPing = () => {
   // Очищаем старый таймер если есть (предотвращаем дублирование)
@@ -420,6 +438,9 @@ const stopSessionPing = () => {
 const unsubscribeEvents: (() => void)[] = [];
 
 onMounted(() => {
+  // Hot-start пинг чтобы Vercel Function не засыпала
+  startHotStartPing();
+  
   // Сессия уже из localStorage — не блокируем UI и не шлём пачку запросов сразу
   if (getBearerToken()) {
     loadAll(true);
@@ -468,6 +489,7 @@ onUnmounted(() => {
   clearLoggedInTimers();
   stopPing();
   stopSessionPing();
+  stopHotStartPing();
   // Отписываемся от всех событий
   unsubscribeEvents.forEach(fn => fn());
   teardownPolling('news-badge');

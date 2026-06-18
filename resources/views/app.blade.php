@@ -16,6 +16,13 @@
                 <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
+                <!-- Preconnect to Beget backend -->
+                @php
+                    $begetOrigin = config('app.beget_origin', 'http://jssksj8a.beget.tech');
+                @endphp
+                <link rel="preconnect" href="{{ $begetOrigin }}" crossorigin>
+                <link rel="dns-prefetch" href="{{ $begetOrigin }}">
+
                 <!-- Fonts (preloaded) -->
                 <link rel="preload" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
                 <noscript><link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap"></noscript>

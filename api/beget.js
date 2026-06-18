@@ -158,6 +158,9 @@ export default async function handler(req, res) {
   const path = req.query.path || '';
   const url = upstreamUrl(target, path, req.query);
 
+  // Hot-start: при каждом запросе обновляем заголовок для предотвращения cold start
+  res.setHeader('x-vercel-protection-bypass', process.env.VERCEL_PROTECTION_BYPASS || '');
+  
   const headers = forwardRequestHeaders(req);
   const isReadOnly =
     req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
