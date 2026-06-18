@@ -126,30 +126,34 @@
         </div>
 
         <div v-else class="catalog-grid">
-          <RouterLink
+          <article
             v-for="p in products"
             :key="p.id"
-            :to="`/product/${p.id}`"
             class="catalog-card"
           >
-            <div class="catalog-card__media">
-              <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError" loading="lazy">
-            </div>
-            <div class="catalog-card__body">
-              <h3 class="catalog-card__title">{{ p.name }}</h3>
-              <span class="catalog-card__price">{{ pointsLabel(p.price) }}</span>
-              <div v-if="p.tags && p.tags.length > 0" class="catalog-card__tags">
-                <span
-                  v-for="tag in p.tags"
-                  :key="tag.id"
-                  class="catalog-card__tag"
-                  :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }"
-                >
-                  {{ tag.name }}
-                </span>
+            <RouterLink :to="`/product/${p.id}`" class="catalog-card__link">
+              <div class="catalog-card__media">
+                <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError" loading="lazy">
               </div>
+              <div class="catalog-card__body">
+                <h3 class="catalog-card__title">{{ p.name }}</h3>
+                <span class="catalog-card__price">{{ pointsLabel(p.price) }}</span>
+                <div v-if="p.tags && p.tags.length > 0" class="catalog-card__tags">
+                  <span
+                    v-for="tag in p.tags"
+                    :key="tag.id"
+                    class="catalog-card__tag"
+                    :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }"
+                  >
+                    {{ tag.name }}
+                  </span>
+                </div>
+              </div>
+            </RouterLink>
+            <div class="catalog-card__footer" v-if="isLoggedIn && userLibrary.includes(p.id)">
+              <RouterLink :to="`/catalog`" class="catalog-card__btn catalog-card__btn--library">К каталогу</RouterLink>
             </div>
-          </RouterLink>
+          </article>
         </div>
       </div>
     </div>
@@ -158,13 +162,16 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { apiGet, invalidateGetCache } from '../utils/api';
 import { imgSrc } from '../utils/images';
 import { useGamification } from '../stores/gamification';
 import { useAutoRefresh, RefreshPresets } from '../composables/useAutoRefresh';
+import { useAuth } from '../stores/auth';
 
 const { logAdvancedSearch } = useGamification();
+const { isLoggedIn } = useAuth();
+const router = useRouter();
 
 const SHOW_MORE_THRESHOLD = 6;
 
@@ -175,6 +182,7 @@ const loading = ref(true);
 const sortBy = ref('default');
 const selectedTags = ref<string[]>([]);
 const selectedCategories = ref<string[]>([]);
+const userLibrary = ref<number[]>([]);
 
 const showAllCategories = ref(false);
 const showAllTags = ref(false);
@@ -271,6 +279,17 @@ const fetchCategories = async () => {
   } catch {}
 };
 
+const fetchUserLibrary = async () => {
+  if (!isLoggedIn.value) { userLibrary.value = []; return; }
+  try {
+    const response = await apiGet('/api/user/library');
+    if (response.ok) {
+      const data = await response.json();
+      userLibrary.value = data.map((item: any) => item.id);
+    }
+  } catch { userLibrary.value = []; }
+};
+
 const pointsLabel = (p: number) => `${new Intl.NumberFormat('ru-RU').format(p || 0)} баллов`;
 const onImgError = (e: Event) => { (e.target as HTMLImageElement).style.display = 'none'; };
 
@@ -278,7 +297,8 @@ onMounted(() => {
   Promise.all([
     fetchProducts(),
     fetchTags(),
-    fetchCategories()
+    fetchCategories(),
+    fetchUserLibrary()
   ]);
 });
 

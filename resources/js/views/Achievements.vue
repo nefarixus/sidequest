@@ -5,7 +5,7 @@
       <p>Долгосрочные цели профиля. Выполняйте и получайте крупные награды.</p>
     </header>
 
-    <div v-if="loading" class="g-empty">Загрузка достижений...</div>
+    <div v-if="loading && items.length === 0" class="g-empty">Загрузка достижений...</div>
     <div v-else-if="!isLoggedIn" class="g-empty">
       <RouterLink to="/login" class="g-link">Войдите</RouterLink>, чтобы видеть достижения.
     </div>
@@ -57,9 +57,17 @@ const handleClaim = (id) => {
   claimAchievement(id);
 };
 
-onMounted(() => loadAll(true));
+// Тихая фоновая загрузка — без visible загрузки (не пропадают карточки)
+const silentLoad = async () => {
+  await loadAll(false);
+  if (items.value.length === 0) {
+    await loadAll(true);
+  }
+};
 
-useAutoRefresh(() => loadAll(true), { ...RefreshPresets.gamification, enabled: isLoggedIn });
+onMounted(() => silentLoad());
+
+useAutoRefresh(() => silentLoad(), { ...RefreshPresets.gamification, enabled: isLoggedIn });
 </script>
 
 <style scoped>

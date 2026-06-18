@@ -101,12 +101,11 @@
                     </RouterLink>
                   </div>
                   <div class="catalog-card__footer">
-                    <button
+                    <RouterLink
                       v-if="isLoggedIn && isInLibrary(product.id)"
-                      type="button"
-                      class="add-button"
-                      disabled
-                    >Уже в библиотеке</button>
+                      :to="`/catalog`"
+                      class="checkout-link in-library-link"
+                    >К каталогу</RouterLink>
                     <RouterLink
                       v-else
                       :to="`/checkout/${product.id}`"

@@ -5,7 +5,7 @@
       <p>Каждый день доступен новый набор заданий. Выполняйте и забирайте награды.</p>
     </header>
 
-    <div v-if="loading" class="g-empty">Загрузка заданий...</div>
+    <div v-if="loading && quests.length === 0" class="g-empty">Загрузка заданий...</div>
     <div v-else-if="!isLoggedIn" class="g-empty">
       <RouterLink to="/login" class="g-link">Войдите</RouterLink>, чтобы видеть ежедневные задания.
     </div>
@@ -56,9 +56,19 @@ const handleClaim = (id) => {
   claimDailyQuest(id);
 };
 
-onMounted(() => loadAll(true));
+// Тихая фоновая загрузка — без visible загрузки (не пропадают карточки)
+const silentLoad = async () => {
+  // Сначала пробуем из кэша
+  await loadAll(false);
+  // Если данных нет — принудительно загружаем
+  if (quests.value.length === 0) {
+    await loadAll(true);
+  }
+};
 
-useAutoRefresh(() => loadAll(true), { ...RefreshPresets.gamification, enabled: isLoggedIn });
+onMounted(() => silentLoad());
+
+useAutoRefresh(() => silentLoad(), { ...RefreshPresets.gamification, enabled: isLoggedIn });
 </script>
 
 <style scoped>
