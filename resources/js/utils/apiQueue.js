@@ -119,7 +119,6 @@ export function invalidateGetCache(prefix = '') {
   // Очищаем persisted cache (sessionStorage)
   clearPersistedCache(prefix ? prefix : '');
   
-  console.log(`[Cache] Invalidated${prefix ? ` prefix: ${prefix}` : ''}, version: ${cacheVersion}, memory size: ${memoryGet.size}`);
 }
 
 /** Полная очистка ВСЕГО кэша (для отладки) */
@@ -136,5 +135,4 @@ export function clearAllCaches() {
     }
     keys.forEach((k) => sessionStorage.removeItem(k));
   } catch {}
-  console.log('[Cache] All caches cleared');
 }

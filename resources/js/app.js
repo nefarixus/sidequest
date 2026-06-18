@@ -10,7 +10,6 @@ import '../../styles/style.css';
 // Debug helpers (доступно в консоли)
 if (typeof window !== 'undefined') {
   window.clearAllCaches = clearAllCaches;
-  console.log('[Debug] clearAllCaches() available in console');
 }
 
 // Preload critical resources
@@ -20,17 +19,12 @@ if ('fontfaceset' in document) {
   });
 }
 
-// Prefetch неавторизованных данных после загрузки страницы
+// Prefetch публичных данных после загрузки страницы
 const prefetchData = () => {
-  // Загружаем основные данные для кэша
   apiGet('/api/categories', { noCache: false });
   apiGet('/api/tags', { noCache: false });
   apiGet('/api/products/count', { noCache: false });
   apiGet('/api/news/latest', { noCache: false });
-  apiGet('/api/accessories', { noCache: false });
-  // Личные данные
-  apiGet('/api/favorites/ids', { noCache: false });
-  apiGet('/api/notifications', { noCache: false });
 };
 
 if (document.readyState === 'complete') {
