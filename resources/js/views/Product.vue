@@ -46,7 +46,7 @@
         </div>
 
         <div class="pd-actions">
-          <RouterLink to="/" class="pd-btn pd-btn-secondary">← К каталогу</RouterLink>
+          <RouterLink to="/catalog" class="pd-btn pd-btn-secondary">← К каталогу</RouterLink>
 
           <button
             v-if="isLoggedIn && !isInLibrary"
