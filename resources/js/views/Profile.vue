@@ -40,7 +40,7 @@
           {{ equippedTitle.accessory.name }}
         </div>
         <div class="profile-tagline" v-if="user.bio">{{ user.bio }}</div>
-        <div class="profile-tagline" v-else>Личная библиотека VR-приложений</div>
+        <div class="profile-tagline" v-else>Личная библиотека игр</div>
         <div class="profile-stats">
           <div class="profile-stat-card">
             <span class="profile-stat-label">В библиотеке</span>
