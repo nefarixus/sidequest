@@ -95,17 +95,17 @@
                     $initialData = Cache::get($cacheKey);
                     if (!$initialData) {
                         $initialData = [
-                            'categories' => \App\Models\Category::where('is_active', true)
+                            'categories' => \App\Models\Category::whereBool('is_active', true)
                                 ->orderBy('sort_order')
                                 ->get(['id', 'name', 'slug', 'icon', 'sort_order'])
                                 ->values(),
-                            'tags' => \App\Models\Tag::where('is_active', true)
+                            'tags' => \App\Models\Tag::whereBool('is_active', true)
                                 ->orderBy('name')
                                 ->get(['id', 'name', 'slug'])
                                 ->values(),
-                            'products_count' => \App\Models\Product::where('is_active', true)->count(),
+                            'products_count' => \App\Models\Product::whereBool('is_active', true)->count(),
                             'news_latest' => \App\Models\News::where('published_at', '<=', now())
-                                ->where('is_active', true)
+                                ->whereBool('is_active', true)
                                 ->orderBy('published_at', 'desc')
                                 ->first(['id', 'title', 'body', 'image', 'published_at'])
                                 ->map(function($n) {
@@ -117,11 +117,11 @@
                                         'published_at' => $n->published_at?->toIso8601String(),
                                     ];
                                 }),
-                            'accessories' => \App\Models\Accessory::where('is_active', true)
+                            'accessories' => \App\Models\Accessory::whereBool('is_active', true)
                                 ->orderBy('sort_order')
                                 ->get(['id', 'name', 'type', 'price', 'image_url', 'is_rare', 'is_featured'])
                                 ->values(),
-                            'gamification_all' => \App\Models\Gamification\Quest::where('is_active', true)
+                            'gamification_all' => \App\Models\Gamification\Quest::whereBool('is_active', true)
                                 ->get(['id', 'name', 'description', 'points_reward', 'type'])
                                 ->values(),
                         ];

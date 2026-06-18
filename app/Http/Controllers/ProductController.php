@@ -26,7 +26,7 @@ class ProductController extends Controller
             $fields[] = 'description';
         }
 
-        $query = Product::select($fields);
+        $query = Product::select($fields)->whereBool('is_active', true);
 
         // Filter by categories (multiple)
         if ($request->filled('categories')) {
