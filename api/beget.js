@@ -269,23 +269,10 @@ export default async function handler(req, res) {
           res.setHeader('content-type', 'application/json; charset=utf-8');
           res.setHeader('content-length', Buffer.byteLength(responseBody, 'utf8'));
           
-          // Cache logic for JSON responses
-          if (isReadOnly && target === 'api') {
-            const cacheTtlMap = {
-              '/news/latest': 300, '/news': 300, '/products': 180,
-              '/products/count': 300, '/categories': 600, '/tags': 600,
-              '/gamification/all': 300, '/favorites': 300, '/favorites/ids': 300,
-              '/notifications': 180, '/accessories': 120,
-            };
-            const pathKey = '/' + (path.split('/').slice(2).join('/'));
-            const ttl = cacheTtlMap[pathKey] || 120;
-            res.setHeader('Cache-Control', `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=60`);
-            res.setHeader('x-vercel-cache', 'MISS');
-            
-            if (responseBody) {
-              setMemoryCache(cacheKey, { status: upstream.status, body: responseBody, ttl });
-            }
-          }
+          // Disable all caching for API responses — frontend handles its own caching
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate, private');
+          res.setHeader('Pragma', 'no-cache');
+          res.setHeader('Expires', '0');
           
           res.end(responseBody);
         } else {
