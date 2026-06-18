@@ -8,12 +8,12 @@ let pollerSeq = 0;
 export const RefreshPresets = {
   /** Каталог, главная, популярное */
   catalog: {
-    interval: 120000,
+    interval: 5000,
     events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
   },
   /** Профиль, библиотека, аксессуары */
   user: {
-    interval: 120000,
+    interval: 5000,
     events: [
       Events.FORCE_REFRESH,
       Events.APP_VISIBLE,
@@ -24,17 +24,17 @@ export const RefreshPresets = {
   },
   /** Уведомления */
   notifications: {
-    interval: 90000,
+    interval: 5000,
     events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.NOTIFICATIONS_CHANGED],
   },
   /** Геймификация */
   gamification: {
-    interval: 120000,
+    interval: 5000,
     events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.GAMIFICATION_CHANGED],
   },
   /** Админка */
   admin: {
-    interval: 180000,
+    interval: 2000,
     events: [Events.FORCE_REFRESH, Events.APP_VISIBLE, Events.PRODUCT_CHANGED],
   },
   /** Поиск — только при возврате на вкладку */
@@ -44,7 +44,7 @@ export const RefreshPresets = {
   },
   /** Новости и категории */
   static: {
-    interval: 120000,
+    interval: 5000,
     events: [Events.FORCE_REFRESH, Events.APP_VISIBLE],
   },
 };
