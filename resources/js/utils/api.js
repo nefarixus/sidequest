@@ -95,28 +95,29 @@ function doFetch(url, init) {
 }
 
 const GET_CACHE_TTL = {
-  '/api/news/latest': 60000,        // 1 мин
-  '/api/news': 120000,              // 2 мин
-  '/api/products': 120000,          // 2 мин
-  '/api/products/count': 60000,     // 1 мин
-  '/api/categories': 300000,        // 5 мин
-  '/api/tags': 300000,              // 5 мин
-  '/api/gamification/all': 120000,  // 2 мин
-  '/api/user': 60000,               // 1 мин
-  '/api/favorites': 60000,          // 1 мин
-  '/api/favorites/ids': 60000,      // 1 мин
-  '/api/user/library': 30000,       // 30 сек
-  '/api/notifications': 30000,      // 30 сек
-  '/api/accessories': 120000,       // 2 мин
-  '/api/accessories/profile': 60000,// 1 мин
+  '/api/news/latest': 5000,        // 5 сек
+  '/api/news': 5000,               // 5 сек
+  '/api/products': 5000,           // 5 сек
+  '/api/products/count': 5000,     // 5 сек
+  '/api/categories': 10000,        // 10 сек
+  '/api/tags': 10000,              // 10 сек
+  '/api/gamification/all': 5000,   // 5 сек
+  '/api/user': 3000,               // 3 сек
+  '/api/favorites': 3000,          // 3 сек
+  '/api/favorites/ids': 3000,      // 3 сек
+  '/api/user/library': 3000,       // 3 сек
+  '/api/notifications': 3000,      // 3 сек
+  '/api/accessories': 5000,        // 5 сек
+  '/api/accessories/profile': 5000,// 5 сек
 };
 
 function getCacheTtl(url) {
   const path = url.replace(/\?.*$/, '');
   if (GET_CACHE_TTL[path]) return GET_CACHE_TTL[path];
-  if (path.startsWith('/api/gamification/')) return 60000;
+  if (path.startsWith('/api/gamification/')) return 5000;
   if (path.startsWith('/api/admin/')) return 0; // Без кэша для админки!
-  return 60000; // По умолчанию 1 минута вместо 2 минут
+  if (path.startsWith('/api/')) return 5000; // По умолчанию 5 сек для всех API
+  return 30000; // Для не-API 30 сек
 }
 
 export async function apiGet(url, { noCache = false } = {}) {
