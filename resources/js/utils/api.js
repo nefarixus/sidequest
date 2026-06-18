@@ -115,7 +115,7 @@ function getCacheTtl(url) {
   const path = url.replace(/\?.*$/, '');
   if (GET_CACHE_TTL[path]) return GET_CACHE_TTL[path];
   if (path.startsWith('/api/gamification/')) return 60000;
-  if (path.startsWith('/api/admin/')) return 30000;
+  if (path.startsWith('/api/admin/')) return 0; // Без кэша для админки!
   return 60000; // По умолчанию 1 минута вместо 2 минут
 }
 

@@ -424,7 +424,7 @@ const loadProducts = async () => {
     if(f.status) p.set('status', f.status)
     if(f.sort) p.set('sort', f.sort)
     if(f.page) p.set('page', String(f.page))
-    const r = await apiGet(`/api/admin/products?${p}`)
+    const r = await apiGet(`/api/admin/products?${p}`, { noCache: true })
     if(r.ok) {
       const data = await r.json()
       products.value = data.data || []
@@ -499,7 +499,7 @@ async function restoreProduct(id:number, name:string) {
 
 // ---- Users ----
 const users=ref<any[]>([]); const loadingUsers=ref(false); const userFilter=ref({search:'',role:'',sort:'id_desc'}); const actionUserId = ref<number|null>(null)
-async function loadUsers(){loadingUsers.value=true;try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`);if(r.ok)users.value=await r.json()}finally{loadingUsers.value=false}}
+async function loadUsers(){loadingUsers.value=true;try{const f=userFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.role)p.set('role',f.role);if(f.sort)p.set('sort',f.sort);const r=await apiGet(`/api/admin/users?${p}`, { noCache: true });if(r.ok)users.value=await r.json()}finally{loadingUsers.value=false}}
 async function changeUserRole(id:number,login:string,role:string){try{const fd=new FormData();fd.append('role',role);const r=await apiPostForm(`/api/admin/users/${id}/role`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Роль «'+login+'» изменена.');await loadUsers();invalidateGetCache()}}catch{toast.error('Ошибка')}}
 async function deleteUser(id:number,login:string){
   askConfirm('Удалить?','«'+login+'»',async()=>{
@@ -520,8 +520,8 @@ const achievementForm=ref({code:'',title:'',description:'',metric:'library_count
 const questDeleteId=ref<number|null>(null); const achievementDeleteId=ref<number|null>(null)
 const loadGamificationMetrics=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics');if(r.ok)gamificationMetrics.value=await r.json()}catch{}}
 const loadGamificationMetricsWithLabels=async()=>{try{const r=await apiGet('/api/admin/gamification/metrics-with-labels');if(r.ok)gamificationMetricsWithLabels.value=await r.json()}catch{}}
-const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests');if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
-const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements');if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
+const loadDailyQuests=async()=>{loadingQuests.value=true;try{const r=await apiGet('/api/admin/daily-quests', { noCache: true });if(r.ok)dailyQuests.value=await r.json()}finally{loadingQuests.value=false}}
+const loadAchievementsAdmin=async()=>{loadingAchievements.value=true;try{const r=await apiGet('/api/admin/achievements', { noCache: true });if(r.ok)achievementsAdmin.value=await r.json()}finally{loadingAchievements.value=false}}
 const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm.value};const r=await apiPost('/api/admin/daily-quests',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');questForm.value={code:'',title:'',description:'',metric:'library_today',target:1,reward_points:50,is_active:true};await loadDailyQuests();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{questSubmitting.value=false}}
 async function deleteQuest(id:number){
   askConfirm('Удалить задание?','',async()=>{
@@ -547,7 +547,7 @@ async function deleteAchievement(id:number){
 
 // ---- Reviews ----
 const reviews=ref<any[]>([]); const loadingReviews=ref(false); const reviewFilter=ref({search:'',status:'',rating:''})
-const loadReviews=async()=>{loadingReviews.value=true;try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`);if(r.ok)reviews.value=await r.json()}finally{loadingReviews.value=false}}
+const loadReviews=async()=>{loadingReviews.value=true;try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`, { noCache: true });if(r.ok)reviews.value=await r.json()}finally{loadingReviews.value=false}}
 const changeReviewStatus=async(id:number,status:string)=>{try{const fd=new FormData();fd.append('status',status);const r=await apiPostForm(`/api/admin/reviews/${id}/status`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Статус #'+id+' обновлён.');await loadReviews();invalidateGetCache()}}catch{toast.error('Ошибка')}}
 const deletingReview = ref<number|null>(null)
 async function deleteReview(id:number){
@@ -567,7 +567,7 @@ const updateNewsId = ref<number|null>(null)
 const newsMediaInputRef = ref<HTMLInputElement | null>(null)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
 const removeNewsMedia = () => { newsImgFile.value = null; if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' } if (newsMediaInputRef.value) newsMediaInputRef.value.value = '' }
-const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
+const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news', { noCache: true });if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 
 const editNews = (n: any) => {

@@ -177,7 +177,7 @@ const getAccessoryImage = (acc: any) => {
 const loadAccessories = async () => {
   loading.value = true;
   try {
-    const res = await apiGet('/api/admin/accessories');
+    const res = await apiGet('/api/admin/accessories', { noCache: true });
     accessories.value = (await res.json()).accessories || [];
   } catch { toast.error('Ошибка загрузки'); }
   finally { loading.value = false; }
