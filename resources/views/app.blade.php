@@ -87,6 +87,47 @@
                     });
                   }
                 </script>
+
+                <!-- Initial data — встраиваем критические данные в HTML, чтобы не делать API запрос при первом запуске -->
+                @php
+                    // Кэшируем данные на 2 минуты чтобы не нагружать БД
+                    $cacheKey = 'initial_data';
+                    $initialData = Cache::get($cacheKey);
+                    if (!$initialData) {
+                        $initialData = [
+                            'categories' => \App\Models\Category::where('is_active', true)
+                                ->orderBy('sort_order')
+                                ->get(['id', 'name', 'slug', 'icon', 'sort_order'])
+                                ->values(),
+                            'tags' => \App\Models\Tag::where('is_active', true)
+                                ->orderBy('name')
+                                ->get(['id', 'name', 'slug'])
+                                ->values(),
+                            'products_count' => \App\Models\Product::where('is_active', true)->count(),
+                            'news_latest' => \App\Models\News::where('published_at', '<=', now())
+                                ->where('is_active', true)
+                                ->orderBy('published_at', 'desc')
+                                ->first(['id', 'title', 'body', 'image', 'published_at'])
+                                ->map(function($n) {
+                                    return [
+                                        'id' => $n->id,
+                                        'title' => $n->title,
+                                        'body' => $n->body,
+                                        'img' => $n->image,
+                                        'published_at' => $n->published_at?->toIso8601String(),
+                                    ];
+                                }),
+                            'accessories' => \App\Models\Accessory::where('is_active', true)
+                                ->orderBy('sort_order')
+                                ->get(['id', 'name', 'type', 'price', 'image_url', 'is_rare', 'is_featured'])
+                                ->values(),
+                        ];
+                        Cache::put($cacheKey, $initialData, 120);
+                    }
+                @endphp
+                <script id="initial-data" type="application/json">
+                    {!! json_encode($initialData, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) !!}
+                </script>
             </head>
             <body>
                 <div id="app"></div>

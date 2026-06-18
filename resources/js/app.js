@@ -3,6 +3,7 @@ import App from './components/App.vue';
 import router from './router';
 import { initAutoRefreshHub } from './utils/autoRefreshHub';
 import { apiGet } from './utils/api';
+import { hydrateInitialData } from './utils/initialData';
 
 // Import global styles
 import '../../styles/style.css';
@@ -14,21 +15,22 @@ if ('fontfaceset' in document) {
   });
 }
 
-// Prefetch критических API данных при загрузке страницы
-// Это заполняет memory cache до того, как компоненты его запросят
-const prefetchCritical = () => {
-  apiGet('/api/news/latest', { noCache: false });
+// Гидрируем данные из HTML — заполняем memory cache до загрузки Vue
+hydrateInitialData();
+
+// Prefetch остальных данных через 1 секунду
+const prefetchRest = () => {
   apiGet('/api/products/count', { noCache: false });
-  apiGet('/api/categories', { noCache: false });
-  apiGet('/api/tags', { noCache: false });
-  apiGet('/api/accessories', { noCache: false });
+  apiGet('/api/gamification/all', { noCache: false });
+  apiGet('/api/favorites/ids', { noCache: false });
+  apiGet('/api/notifications', { noCache: false });
 };
 
 // Запускаем prefetch через 1 секунду после загрузки чтобы не блокировать рендер
 if (document.readyState === 'complete') {
-  setTimeout(prefetchCritical, 1000);
+  setTimeout(prefetchRest, 1000);
 } else {
-  window.addEventListener('load', () => setTimeout(prefetchCritical, 1000));
+  window.addEventListener('load', () => setTimeout(prefetchRest, 1000));
 }
 
 // Create app with performance optimizations

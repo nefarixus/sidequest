@@ -33,7 +33,7 @@ export function enqueueApi(task) {
 }
 
 const inflightGet = new Map();
-const memoryGet = new Map();
+export const memoryGet = new Map();
 
 function getFallbackResponse(key) {
   const mem = memoryGet.get(key);
