@@ -506,7 +506,7 @@ onMounted(() => {
   flex-direction: row;
   align-items: stretch;
   gap: 0;
-  max-width: 800px;
+  max-width: 1100px;
   margin: 0 auto;
   background: rgba(20,20,20,0.72);
   border: 1px solid rgba(255,255,255,0.10);
