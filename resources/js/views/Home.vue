@@ -103,9 +103,9 @@
                   <div class="catalog-card__footer">
                     <RouterLink
                       v-if="isLoggedIn && isInLibrary(product.id)"
-                      :to="`/catalog`"
+                      :to="`/library`"
                       class="checkout-link in-library-link"
-                    >К каталогу</RouterLink>
+                    >В библиотеке</RouterLink>
                     <RouterLink
                       v-else
                       :to="`/checkout/${product.id}`"

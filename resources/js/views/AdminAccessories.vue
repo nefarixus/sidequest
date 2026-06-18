@@ -174,15 +174,16 @@ const getAccessoryImage = (acc: any) => {
   return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' background='%231e1e1e'%3E%3Crect width='100%25' height='100%25' fill='%23${color}' opacity='0.2'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='64' font-weight='bold' fill='%23${color}'%3E${text}%3C/text%3E%3C/svg%3E`;
 };
 
-const loadAccessories = async () => {
-  loading.value = true;
+const loadAccessories = async (opts = {}) => {
+  const silent = opts.silent === true;
+  if (!silent) loading.value = true;
   try {
     // Очищаем кэш перед загрузкой
     invalidateGetCache('/api/admin/accessories');
     const res = await apiGet('/api/admin/accessories', { noCache: true });
     accessories.value = (await res.json()).accessories || [];
-  } catch { toast.error('Ошибка загрузки'); }
-  finally { loading.value = false; }
+  } catch { if (!silent) toast.error('Ошибка загрузки'); }
+  finally { if (!silent) loading.value = false; }
 };
 
 const onMediaSelect = (event: Event) => {

@@ -126,34 +126,31 @@
         </div>
 
         <div v-else class="catalog-grid">
-          <article
+          <RouterLink
             v-for="p in products"
             :key="p.id"
+            :to="`/product/${p.id}`"
             class="catalog-card"
           >
-            <RouterLink :to="`/product/${p.id}`" class="catalog-card__link">
-              <div class="catalog-card__media">
-                <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError" loading="lazy">
-              </div>
-              <div class="catalog-card__body">
-                <h3 class="catalog-card__title">{{ p.name }}</h3>
-                <span class="catalog-card__price">{{ pointsLabel(p.price) }}</span>
-                <div v-if="p.tags && p.tags.length > 0" class="catalog-card__tags">
-                  <span
-                    v-for="tag in p.tags"
-                    :key="tag.id"
-                    class="catalog-card__tag"
-                    :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }"
-                  >
-                    {{ tag.name }}
-                  </span>
-                </div>
-              </div>
-            </RouterLink>
-            <div class="catalog-card__footer" v-if="isLoggedIn && userLibrary.includes(p.id)">
-              <RouterLink :to="`/catalog`" class="catalog-card__btn catalog-card__btn--library">К каталогу</RouterLink>
+            <div class="catalog-card__media">
+              <img :src="imgSrc(p.img)" :alt="p.name" @error="onImgError" loading="lazy">
             </div>
-          </article>
+            <div class="catalog-card__body">
+              <h3 class="catalog-card__title">{{ p.name }}</h3>
+              <span class="catalog-card__price">{{ pointsLabel(p.price) }}</span>
+              <div v-if="p.tags && p.tags.length > 0" class="catalog-card__tags">
+                <span
+                  v-for="tag in p.tags"
+                  :key="tag.id"
+                  class="catalog-card__tag"
+                  :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }"
+                >
+                  {{ tag.name }}
+                </span>
+              </div>
+            </div>
+            <span v-if="isLoggedIn && userLibrary.includes(p.id)" class="catalog-card__lib-badge" @click.prevent.stop="router.push('/library')">В библиотеке</span>
+          </RouterLink>
         </div>
       </div>
     </div>
@@ -605,6 +602,7 @@ useAutoRefresh(
 }
 
 .catalog-card {
+  position: relative;
   background: #141414;
   border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 14px;
@@ -691,6 +689,25 @@ useAutoRefresh(
   100% {
     box-shadow: 0 0 10px 3px var(--tag-color);
   }
+}
+
+.catalog-card__lib-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(34, 197, 94, 0.85);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  z-index: 2;
+  transition: background 0.15s;
+  line-height: 1.4;
+}
+.catalog-card__lib-badge:hover {
+  background: rgba(34, 197, 94, 1);
 }
 
 /* Mobile */
