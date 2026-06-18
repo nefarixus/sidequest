@@ -1,6 +1,7 @@
 <template>
   <main class="adm-page">
     <div class="adm-wrap">
+<Modal v-model="confirmModal.show" type="confirm" :title="confirmModal.title" :message="confirmModal.message" confirm-text="Да, удалить" cancel-text="Отмена" :show-cancel="true" :close-on-overlay="false" @confirm="confirmAction?.()" />
     <div v-if="!isAdmin" class="adm-forbidden"><p>Доступ запрещён. Эта страница только для администраторов.</p></div>
     <template v-else>
       <h1 style="margin:0 0 8px">Панель администратора</h1>
@@ -259,12 +260,13 @@ const toast = useToast()
 const route = useRoute()
 
 const submitError = ref<string | null>(null)
-const confirmModal = ref({ show: false, title: '', message: '', onConfirm: () => {} })
+const confirmModal = ref({ show: false, title: '', message: '' })
+const confirmAction = ref<(() => void) | null>(null)
 const askConfirm = (title: string, message: string, fn: () => void) => {
   confirmModal.value.show = true
   confirmModal.value.title = title
   confirmModal.value.message = message
-  confirmModal.value.onConfirm = fn
+  confirmAction.value = fn
 }
 
 const downloadFileKey = ref<string | null>(null)
@@ -349,9 +351,6 @@ function switchTab(tab: string) {
   if (tab === 'news' && !newsList.value?.length) loadNews()
 }
 
-// Устаревшая двухшаговая загрузка через b2_key удалена.
-// Теперь установщик загружается прямо в форме создания товара.
-
 // ---- Categories & Tags ----
 const categories = ref<any[]>([]); const tags = ref<any[]>([])
 const fetchCategories = async () => { try { const r=await apiGet('/api/categories'); if(r.ok) categories.value=await r.json() } catch {} }
@@ -372,10 +371,7 @@ const formatPoints = (p:number) => new Intl.NumberFormat('ru-RU',{maximumFractio
 const productMediaInputRef = ref<HTMLInputElement | null>(null)
 const onFileChange = (e:Event) => { 
   const i = e.target as HTMLInputElement
-  // Очищаем старый blob URL перед созданием нового
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value)
-  }
+  if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value) }
   imgFile.value = i.files?.[0] ?? null
   previewUrl.value = imgFile.value ? URL.createObjectURL(imgFile.value) : ''
 }
@@ -387,15 +383,10 @@ const removeProductMedia = () => {
 const onImgError = (e:Event) => { (e.target as HTMLImageElement).style.display='none' }
 
 const openUpdateProduct = async (p: any) => {
-  // Загружаем полные данные продукта с категориями и тегами
   try {
     const r = await apiGet(`/api/admin/products/${p.id}`)
-    if (!r.ok) {
-      toast.error('Не удалось загрузить данные товара.')
-      return
-    }
+    if (!r.ok) { toast.error('Не удалось загрузить данные товара.'); return }
     const data = await r.json()
-    
     updateProductId.value = data.id
     currentProductImg.value = data.img || null
     currentDownloadName.value = data.download_name || null
@@ -410,14 +401,9 @@ const openUpdateProduct = async (p: any) => {
     toast.error('Ошибка при загрузке данных товара: ' + (e as Error).message)
     return
   }
-  
-  // Clear file uploads for update
-  imgFile.value = null
-  previewUrl.value = ''
-  downloadFileKey.value = null
-  downloadFileName.value = null
+  imgFile.value = null; previewUrl.value = ''
+  downloadFileKey.value = null; downloadFileName.value = null
   submitError.value = null
-  // Scroll to form
   setTimeout(() => {
     const formEl = document.querySelector('.adm-form')
     if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -425,15 +411,9 @@ const openUpdateProduct = async (p: any) => {
 }
 
 const cancelUpdate = () => {
-  updateProductId.value = null
-  currentProductImg.value = null
-  currentDownloadName.value = null
+  updateProductId.value = null; currentProductImg.value = null; currentDownloadName.value = null
   form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
-  imgFile.value = null
-  previewUrl.value = ''
-  downloadFileKey.value = null
-  downloadFileName.value = null
-  submitError.value = null
+  imgFile.value = null; previewUrl.value = ''; downloadFileKey.value = null; downloadFileName.value = null; submitError.value = null
 }
 
 const loadProducts = async () => {
@@ -444,21 +424,13 @@ const loadProducts = async () => {
     if(f.status) p.set('status', f.status)
     if(f.sort) p.set('sort', f.sort)
     if(f.page) p.set('page', String(f.page))
-    
     const r = await apiGet(`/api/admin/products?${p}`)
     if(r.ok) {
       const data = await r.json()
       products.value = data.data || []
-      productPagination.value = {
-        current_page: data.current_page || 1,
-        last_page: data.last_page || 1,
-        per_page: data.per_page || 20,
-        total: data.total || 0
-      }
+      productPagination.value = { current_page: data.current_page || 1, last_page: data.last_page || 1, per_page: data.per_page || 20, total: data.total || 0 }
     }
-  } finally {
-    loadingProducts.value=false 
-  }
+  } finally { loadingProducts.value=false }
 }
 
 const goToPage = (page: number) => {
@@ -474,53 +446,29 @@ const submitProduct = async () => {
   submitting.value = true
   try {
     const fd = new FormData()
-    // Для нового товара — все поля, для обновления — только описание и архив
     if (!updateProductId.value) {
       fd.append('name', form.value.name)
       fd.append('price', String(form.value.price))
       if (form.value.category_id) fd.append('category_id', String(form.value.category_id))
-      // Теги только для нового товара
-      if (form.value.tag_ids.length > 0) {
-        form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
-      }
-      // Обложка обязательна только для нового товара
+      if (form.value.tag_ids.length > 0) form.value.tag_ids.forEach(id => fd.append('tag_ids[]', String(id)))
       if (imgFile.value) fd.append('img_file', imgFile.value!)
-      // Описание для нового товара
       if (form.value.description) fd.append('description', form.value.description)
     } else {
-      // При обновлении — описание и архив
       if (form.value.description) fd.append('description', form.value.description)
     }
-    
-    // Only upload new files if provided
     if (imgFile.value) fd.append('img_file', imgFile.value!)
-    if (downloadFileKey.value) {
-      fd.append('download_b2_key', downloadFileKey.value)
-      fd.append('download_name', downloadFileName.value ?? 'installer.exe')
-    }
-    
-    const url = updateProductId.value 
-      ? `/api/admin/products/${updateProductId.value}` 
-      : '/api/admin/products'
-    
-    const r = updateProductId.value 
-      ? await apiPutForm(url, fd)
-      : await apiPostForm(url, fd)
-      
+    if (downloadFileKey.value) { fd.append('download_b2_key', downloadFileKey.value); fd.append('download_name', downloadFileName.value ?? 'installer.exe') }
+    const url = updateProductId.value ? `/api/admin/products/${updateProductId.value}` : '/api/admin/products'
+    const r = updateProductId.value ? await apiPutForm(url, fd) : await apiPostForm(url, fd)
     const d = await r.json().catch(() => ({}))
     if (r.ok) {
       toast.success(d?.message || (updateProductId.value ? 'Товар обновлён!' : 'Товар добавлен!'))
       form.value = { name:'', description:'', price:0, category_id:'', tag_ids:[] }
-      imgFile.value = null; previewUrl.value = ''
-      downloadFileKey.value = null; downloadFileName.value = null
-      updateProductId.value = null
-      currentProductImg.value = null
-      currentDownloadName.value = null
+      imgFile.value = null; previewUrl.value = ''; downloadFileKey.value = null; downloadFileName.value = null
+      updateProductId.value = null; currentProductImg.value = null; currentDownloadName.value = null
       invalidateGetCache(); await loadProducts()
     } else {
-      const errors = d?.errors
-      if (errors) { const first = Object.values(errors)[0] as string[]; submitError.value = Array.isArray(first)?first[0]:String(first) }
-      else submitError.value = d?.message || `Ошибка ${r.status}`
+      const errors = d?.errors; submitError.value = errors ? Object.values(errors)[0] : d?.message || `Ошибка ${r.status}`
       toast.error(submitError.value)
     }
   } catch(e) { submitError.value = 'Ошибка: '+(e instanceof Error?e.message:String(e)); toast.error(submitError.value) }
@@ -532,19 +480,10 @@ async function deleteProduct(id:number, name:string) {
     actionId.value = id
     try {
       const r = await apiDelete(`/api/admin/products/${id}`)
-      if(r.ok) {
-        toast.info('Удалён.')
-        await loadProducts()
-        invalidateGetCache()
-      } else {
-        const data = await r.json().catch(() => ({}))
-        toast.error(data?.message || 'Ошибка при удалении продукта')
-      }
-    } catch(error) {
-      toast.error('Ошибка при удалении продукта')
-    } finally {
-      actionId.value = null
-    }
+      if(r.ok) { toast.info('Удалён.'); await loadProducts(); invalidateGetCache() }
+      else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+    } catch(error) { toast.error('Ошибка') }
+    finally { actionId.value = null }
   })
 }
 
@@ -552,19 +491,10 @@ async function restoreProduct(id:number, name:string) {
   actionId.value = id
   try {
     const r = await apiPostForm(`/api/admin/products/${id}/restore`, new FormData())
-    if(r.ok) {
-      toast.success('Восстановлен.')
-      await loadProducts()
-      invalidateGetCache()
-    } else {
-      const data = await r.json().catch(() => ({}))
-      toast.error(data?.message || 'Ошибка при восстановлении продукта')
-    }
-  } catch(error) {
-    toast.error('Ошибка при восстановлении продукта')
-  } finally {
-    actionId.value = null
-  }
+    if(r.ok) { toast.success('Восстановлен.'); await loadProducts(); invalidateGetCache() }
+    else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+  } catch(error) { toast.error('Ошибка') }
+  finally { actionId.value = null }
 }
 
 // ---- Users ----
@@ -574,21 +504,11 @@ async function changeUserRole(id:number,login:string,role:string){try{const fd=n
 async function deleteUser(id:number,login:string){
   askConfirm('Удалить?','«'+login+'»',async()=>{
     actionUserId.value = id
-    try {
-      const r=await apiDelete(`/api/admin/users/${id}`)
-      if(r.ok){
-        toast.info('Удалён.')
-        await loadUsers()
-        invalidateGetCache()
-      } else {
-        const data = await r.json().catch(() => ({}))
-        toast.error(data?.message || 'Ошибка при удалении пользователя')
-      }
-    } catch(error) {
-      toast.error('Ошибка при удалении пользователя')
-    } finally {
-      actionUserId.value = null
-    }
+    try { const r=await apiDelete(`/api/admin/users/${id}`)
+      if(r.ok){ toast.info('Удалён.'); await loadUsers(); invalidateGetCache() }
+      else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+    } catch(error) { toast.error('Ошибка') }
+    finally { actionUserId.value = null }
   })
 }
 
@@ -606,42 +526,22 @@ const submitQuest=async()=>{questSubmitting.value=true;try{const p={...questForm
 async function deleteQuest(id:number){
   askConfirm('Удалить задание?','',async()=>{
     questDeleteId.value = id
-    try {
-      const r=await apiDelete(`/api/admin/daily-quests/${id}`)
-      if(r.ok){
-        toast.info('Удалено')
-        await loadDailyQuests()
-        invalidateGetCache()
-      } else {
-        const data = await r.json().catch(() => ({}))
-        toast.error(data?.message || 'Ошибка при удалении задания')
-      }
-    } catch(error) {
-      toast.error('Ошибка при удалении задания')
-    } finally {
-      questDeleteId.value = null
-    }
+    try { const r=await apiDelete(`/api/admin/daily-quests/${id}`)
+      if(r.ok){ toast.info('Удалено'); await loadDailyQuests(); invalidateGetCache() }
+      else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+    } catch(error) { toast.error('Ошибка') }
+    finally { questDeleteId.value = null }
   })
 }
 const submitAchievement=async()=>{achievementSubmitting.value=true;try{const p={...achievementForm.value,reward_product_id:achievementForm.value.reward_product_id||null};const r=await apiPost('/api/admin/achievements',p);const d=await r.json();if(r.ok){toast.success(d.message||'Сохранено');achievementForm.value={code:'',title:'',description:'',metric:'library_count',target:1,reward_points:100,reward_product_id:null,is_active:true};await loadAchievementsAdmin();invalidateGetCache()}else toast.error(d.message||'Ошибка')}catch{toast.error('Ошибка')}finally{achievementSubmitting.value=false}}
 async function deleteAchievement(id:number){
   askConfirm('Удалить достижение?','',async()=>{
     achievementDeleteId.value = id
-    try {
-      const r=await apiDelete(`/api/admin/achievements/${id}`)
-      if(r.ok){
-        toast.info('Удалено')
-        await loadAchievementsAdmin()
-        invalidateGetCache()
-      } else {
-        const data = await r.json().catch(() => ({}))
-        toast.error(data?.message || 'Ошибка при удалении достижения')
-      }
-    } catch(error) {
-      toast.error('Ошибка при удалении достижения')
-    } finally {
-      achievementDeleteId.value = null
-    }
+    try { const r=await apiDelete(`/api/admin/achievements/${id}`)
+      if(r.ok){ toast.info('Удалено'); await loadAchievementsAdmin(); invalidateGetCache() }
+      else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+    } catch(error) { toast.error('Ошибка') }
+    finally { achievementDeleteId.value = null }
   })
 }
 
@@ -649,24 +549,14 @@ async function deleteAchievement(id:number){
 const reviews=ref<any[]>([]); const loadingReviews=ref(false); const reviewFilter=ref({search:'',status:'',rating:''})
 const loadReviews=async()=>{loadingReviews.value=true;try{const f=reviewFilter.value;const p=new URLSearchParams();if(f.search)p.set('search',f.search);if(f.status)p.set('status',f.status);if(f.rating)p.set('rating',f.rating);const r=await apiGet(`/api/admin/reviews?${p}`);if(r.ok)reviews.value=await r.json()}finally{loadingReviews.value=false}}
 const changeReviewStatus=async(id:number,status:string)=>{try{const fd=new FormData();fd.append('status',status);const r=await apiPostForm(`/api/admin/reviews/${id}/status`,fd);if(!r.ok){const d=await r.json();toast.error(d?.message||'Ошибка')}else{toast.success('Статус #'+id+' обновлён.');await loadReviews();invalidateGetCache()}}catch{toast.error('Ошибка')}}
-const deletingReview = ref<number|null>(null)  // Track currently deleting review
+const deletingReview = ref<number|null>(null)
 async function deleteReview(id:number){
   deletingReview.value = id
-  try {
-    const r = await apiDelete(`/api/admin/reviews/${id}`)
-    if(r.ok){
-      toast.info('Удалён.')
-      await loadReviews()
-      invalidateGetCache()
-    } else {
-      const data = await r.json().catch(() => ({}))
-      toast.error(data?.message || 'Ошибка при удалении отзыва')
-    }
-  } catch (error) {
-    toast.error('Ошибка при удалении отзыва')
-  } finally {
-    deletingReview.value = null
-  }
+  try { const r = await apiDelete(`/api/admin/reviews/${id}`)
+    if(r.ok){ toast.info('Удалён.'); await loadReviews(); invalidateGetCache() }
+    else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+  } catch (error) { toast.error('Ошибка') }
+  finally { deletingReview.value = null }
 }
 const excerpt=(s:string)=>(s||'').length>80?(s||'').slice(0,80)+'…':(s||'')
 
@@ -676,11 +566,7 @@ const newsForm=ref({title:'',body:'',is_published:false}); const newsImgFile=ref
 const updateNewsId = ref<number|null>(null)
 const newsMediaInputRef = ref<HTMLInputElement | null>(null)
 const onNewsFileChange=(e:Event)=>{const i=e.target as HTMLInputElement;newsImgFile.value=i.files?.[0]??null;newsPreviewUrl.value=newsImgFile.value?URL.createObjectURL(newsImgFile.value):''}
-const removeNewsMedia = () => {
-  newsImgFile.value = null
-  if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
-  if (newsMediaInputRef.value) newsMediaInputRef.value.value = ''
-}
+const removeNewsMedia = () => { newsImgFile.value = null; if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' } if (newsMediaInputRef.value) newsMediaInputRef.value.value = '' }
 const loadNews=async()=>{loadingNews.value=true;try{const r=await apiGet('/api/admin/news');if(r.ok)newsList.value=await r.json()}finally{loadingNews.value=false}}
 const submitNews=async()=>{newsSubmitting.value=true;try{const fd=new FormData();fd.append('title',newsForm.value.title);fd.append('body',newsForm.value.body);fd.append('is_published',newsForm.value.is_published?'1':'0');if(newsImgFile.value)fd.append('img_file',newsImgFile.value);const r=await apiPostForm('/api/admin/news',fd);const d=await r.json();if(r.ok){toast.success(d?.message||'Сохранено!');newsForm.value={title:'',body:'',is_published:false};newsImgFile.value=null;newsPreviewUrl.value='';await loadNews();invalidateGetCache()}else{if(d?.errors){const first=Object.values(d.errors)[0] as string[];toast.error(Array.isArray(first)?first[0]:String(first))}else toast.error(d?.message||'Ошибка')}}catch{toast.error('Ошибка сети')}finally{newsSubmitting.value=false}}
 
@@ -689,17 +575,12 @@ const editNews = (n: any) => {
   newsForm.value = { title: n.title, body: n.body || '', is_published: n.is_published }
   newsImgFile.value = null
   if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
-  // Показываем текущее изображение, если есть
-  if (n.img) {
-    newsPreviewUrl.value = imgSrc(n.img)
-  }
+  if (n.img) { newsPreviewUrl.value = imgSrc(n.img) }
 }
 
 const cancelEditNews = () => {
-  updateNewsId.value = null
-  newsForm.value = { title: '', body: '', is_published: false }
-  newsImgFile.value = null
-  if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
+  updateNewsId.value = null; newsForm.value = { title: '', body: '', is_published: false }
+  newsImgFile.value = null; if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
 }
 
 const submitUpdateNews = async () => {
@@ -707,21 +588,14 @@ const submitUpdateNews = async () => {
   newsSubmitting.value = true
   try {
     const fd = new FormData()
-    fd.append('title', newsForm.value.title)
-    fd.append('body', newsForm.value.body)
+    fd.append('title', newsForm.value.title); fd.append('body', newsForm.value.body)
     fd.append('is_published', newsForm.value.is_published ? '1' : '0')
     if (newsImgFile.value) fd.append('img_file', newsImgFile.value)
     fd.append('_method', 'PUT')
     const r = await apiPostForm(`/api/admin/news/${updateNewsId.value}`, fd)
     const d = await r.json()
-    if (r.ok) {
-      toast.success(d?.message || 'Новость обновлена!')
-      cancelEditNews()
-      await loadNews()
-      invalidateGetCache()
-    } else {
-      toast.error(d?.message || 'Ошибка при обновлении новости')
-    }
+    if (r.ok) { toast.success(d?.message || 'Новость обновлена!'); cancelEditNews(); await loadNews(); invalidateGetCache() }
+    else { toast.error(d?.message || 'Ошибка') }
   } catch { toast.error('Ошибка сети') }
   finally { newsSubmitting.value = false }
 }
@@ -729,49 +603,31 @@ async function toggleNews(id:number){
   actionNewsIdToggle.value = id
   try {
     const r=await apiPostForm(`/api/admin/news/${id}/toggle`,new FormData())
-    if(r.ok){
-      await loadNews()
-      invalidateGetCache()
-    } else {
-      const data = await r.json().catch(() => ({}))
-      toast.error(data?.message || 'Ошибка при переключении новости')
-    }
-  } catch(error) {
-    toast.error('Ошибка при переключении новости')
-  } finally {
-    actionNewsIdToggle.value = null
-  }
+    if(r.ok){ await loadNews(); invalidateGetCache() }
+    else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+  } catch(error) { toast.error('Ошибка') }
+  finally { actionNewsIdToggle.value = null }
 }
 async function deleteNews(id:number,title:string){
   askConfirm('Удалить?','«'+title+'»',async()=>{
     actionNewsIdDelete.value = id
-    try {
-      const r=await apiDelete(`/api/admin/news/${id}`)
-      if(r.ok){
-        toast.info('Удалена.')
-        await loadNews()
-        invalidateGetCache()
-      } else {
-        const data = await r.json().catch(() => ({}))
-        toast.error(data?.message || 'Ошибка при удалении новости')
-      }
-    } catch(error) {
-      toast.error('Ошибка при удалении новости')
-    } finally {
-      actionNewsIdDelete.value = null
-    }
+    try { const r=await apiDelete(`/api/admin/news/${id}`)
+      if(r.ok){ toast.info('Удалена.'); await loadNews(); invalidateGetCache() }
+      else { const data = await r.json().catch(() => ({})); toast.error(data?.message || 'Ошибка') }
+    } catch(error) { toast.error('Ошибка') }
+    finally { actionNewsIdDelete.value = null }
   })
 }
 
 const refreshActiveAdminTab = () => {
   if (!isAdmin.value || submitting.value || isUploadingFile.value) return;
   const tab = activeTab.value;
-  if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags(); }
-  else if (tab === 'users') { loadUsers(); }
-  else if (tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels(); }
-  else if (tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels(); }
-  else if (tab === 'reviews') { loadReviews(); }
-  else if (tab === 'news') { loadNews(); }
+  if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags() }
+  else if (tab === 'users') { loadUsers() }
+  else if (tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels() }
+  else if (tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels() }
+  else if (tab === 'reviews') { loadReviews() }
+  else if (tab === 'news') { loadNews() }
 };
 
 onMounted(()=>{
@@ -786,15 +642,8 @@ useAutoRefresh(refreshActiveAdminTab, {
 });
 
 onUnmounted(() => {
-  // Очищаем blob URL при размонтировании
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = ''
-  }
-  if (newsPreviewUrl.value) {
-    URL.revokeObjectURL(newsPreviewUrl.value)
-    newsPreviewUrl.value = ''
-  }
+  if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' }
+  if (newsPreviewUrl.value) { URL.revokeObjectURL(newsPreviewUrl.value); newsPreviewUrl.value = '' }
 })
 </script>
 

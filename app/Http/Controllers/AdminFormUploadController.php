@@ -290,8 +290,8 @@ HTMLEOF;
             return;
         }
 
-        if ($file->getSize() > 524288000) {
-            $this->showError('Файл слишком большой (макс 500 MB)');
+        if ($file->getSize() > 1073741824) {
+            $this->showError('Файл слишком большой (макс 500 МБ)');
             return;
         }
 
