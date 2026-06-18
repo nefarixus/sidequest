@@ -25,8 +25,7 @@ class CacheService
     public static function getCategories(): array
     {
         return Cache::remember(self::CACHE_CATEGORIES, self::CACHE_TTL, function () {
-            return \App\Models\Category::whereBool('is_active', true)
-                ->select('id', 'name', 'slug', 'description')
+            return \App\Models\Category::select('id', 'name', 'slug', 'description')
                 ->withCount('products')
                 ->orderBy('name')
                 ->get()
@@ -47,8 +46,7 @@ class CacheService
     public static function getTags(): array
     {
         return Cache::remember(self::CACHE_TAGS, self::CACHE_TTL, function () {
-            return \App\Models\Tag::whereBool('is_active', true)
-                ->select('id', 'name', 'slug', 'color')
+            return \App\Models\Tag::select('id', 'name', 'slug', 'color')
                 ->withCount('products')
                 ->orderBy('name')
                 ->get()

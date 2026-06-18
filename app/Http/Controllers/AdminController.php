@@ -411,7 +411,7 @@ class AdminController extends Controller
 
     public function productsCount()
     {
-        return response()->json(['total' => Product::whereBool('is_active', true)->count()]);
+        return response()->json(['total' => Product::count()]);
     }
 
     // ---- Users ----

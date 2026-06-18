@@ -13,20 +13,10 @@ class Tag extends Model
         'name',
         'slug',
         'color',
-        'is_active',
-    ];
-
-    protected $casts = [
-        'is_active' => 'boolean',
     ];
 
     public function products()
     {
         return $this->belongsToMany(Product::class, 'product_tag');
-    }
-
-    public function scopeActive($query)
-    {
-        return $query->whereBool('is_active', true);
     }
 }

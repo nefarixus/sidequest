@@ -87,7 +87,20 @@ export function useAutoRefresh(refreshFn, options = {}) {
 
     inFlight = true;
     try {
-      if (invalidateCache && (reason === Events.FORCE_REFRESH || reason === Events.APP_VISIBLE || reason === 'poll')) {
+      // Инвалидируем кэш для всех событий мутаций + FORCE_REFRESH/APP_VISIBLE/poll
+      if (invalidateCache && (
+        reason === Events.FORCE_REFRESH ||
+        reason === Events.APP_VISIBLE ||
+        reason === 'poll' ||
+        reason === Events.LIBRARY_CHANGED ||
+        reason === Events.USER_CHANGED ||
+        reason === Events.ACCESSORIES_CHANGED ||
+        reason === Events.GAMIFICATION_CHANGED ||
+        reason === Events.FAVORITES_CHANGED ||
+        reason === Events.NOTIFICATIONS_CHANGED ||
+        reason === Events.PRODUCT_CHANGED ||
+        reason === Events.REVIEW_CHANGED
+      )) {
         invalidateGetCache();
       }
       await refreshFn({ silent, reason });

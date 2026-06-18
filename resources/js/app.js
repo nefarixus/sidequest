@@ -14,14 +14,17 @@ if ('fontfaceset' in document) {
   });
 }
 
-// Prefetch данных через 500мс (гидрация отключена пока Vercel не использует Laravel blade)
+// Prefetch неавторизованных данных после загрузки страницы
 const prefetchData = () => {
-  apiGet('/api/news/latest', { noCache: false });
-  apiGet('/api/products/count', { noCache: false });
+  // Загружаем основные данные для кэша
   apiGet('/api/categories', { noCache: false });
   apiGet('/api/tags', { noCache: false });
+  apiGet('/api/products/count', { noCache: false });
+  apiGet('/api/news/latest', { noCache: false });
   apiGet('/api/accessories', { noCache: false });
-  apiGet('/api/gamification/all', { noCache: false });
+  // Личные данные
+  apiGet('/api/favorites/ids', { noCache: false });
+  apiGet('/api/notifications', { noCache: false });
 };
 
 if (document.readyState === 'complete') {

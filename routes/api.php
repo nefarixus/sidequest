@@ -107,7 +107,6 @@ Route::middleware('auth:sanctum')->withoutMiddleware($publicWithoutSession)->gro
     Route::get('/gamification/all', [GamificationController::class, 'all']);
     Route::get('/gamification/daily-quests', [GamificationController::class, 'dailyQuests']);
     Route::post('/gamification/daily-quests/{id}/claim', [GamificationController::class, 'claimDailyQuest']);
-    Route::get('/gamification/achievements', [GamificationController::class, 'achievements']);
     Route::post('/gamification/achievements/{id}/claim', [GamificationController::class, 'claimAchievement']);
     Route::post('/gamification/ping-session', [GamificationController::class, 'pingSession']);
     Route::post('/gamification/news/{id}/read', [GamificationController::class, 'readNews']);

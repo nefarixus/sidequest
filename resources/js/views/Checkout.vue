@@ -113,7 +113,7 @@ const completePayment = async () => {
       invalidateGetCache('GET:/api/favorites/ids');
       
       // Navigate to library after a delay
-      setTimeout(() => router.push('/library'), 2000);
+      setTimeout(() => router.push('/library'), 1500);
     } else {
       error.value = data.message || 'Ошибка при обработке платежа.';
       toast.error(error.value);
@@ -130,11 +130,6 @@ onMounted(async () => {
   await fetchProduct();
   loading.value = false;
 });
-
-// Prefetch library data while user is viewing checkout
-if (isLoggedIn.value) {
-  apiGet('/api/user/library');
-}
 </script>
 
 <style scoped>

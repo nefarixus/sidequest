@@ -67,11 +67,6 @@ class Product extends Model
         return $this->belongsToMany(Tag::class, 'product_tag');
     }
 
-    public function scopePublished($query)
-    {
-        return $query->whereBool('is_active', true);
-    }
-
     public function scopeByCategory($query, $categorySlug)
     {
         return $query->whereHas('categories', function ($q) use ($categorySlug) {

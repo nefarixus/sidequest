@@ -26,7 +26,7 @@ class ProductController extends Controller
             $fields[] = 'description';
         }
 
-        $query = Product::select($fields)->whereBool('is_active', true);
+        $query = Product::select($fields)->whereNull('deleted_at');
 
         // Filter by categories (multiple)
         if ($request->filled('categories')) {

@@ -105,7 +105,7 @@ const GET_CACHE_TTL = {
   '/api/user': 300000,
   '/api/favorites': 600000,
   '/api/favorites/ids': 600000,
-  '/api/user/library': 600000,
+  '/api/user/library': 30000,
   '/api/notifications': 300000,
   '/api/accessories': 600000,
   '/api/accessories/profile': 300000,

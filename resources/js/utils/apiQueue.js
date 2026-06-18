@@ -5,7 +5,7 @@ import {
   startCircuitProbe,
 } from './apiCircuit';
 import { apiUrl } from './apiBase';
-import { loadPersistedResponse, persistResponse } from './apiPersistCache';
+import { loadPersistedResponse, persistResponse, clearPersistedCache } from './apiPersistCache';
 
 const MAX_CONCURRENT = 3;
 let active = 0;
@@ -99,4 +99,5 @@ export function invalidateGetCache(prefix = '') {
       memoryGet.delete(key);
     }
   }
+  clearPersistedCache(prefix ? `:${prefix}` : '');
 }
