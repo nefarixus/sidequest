@@ -37,16 +37,11 @@ class AdminController extends Controller
         $this->requireAdmin($request);
 
         $perPage = $request->get('per_page', 20); // По умолчанию 20 товаров на страницу
-        $query = Product::withTrashed()
-            ->with('categories:id,name')
+        $query = Product::with('categories:id,name')
             ->select('id', 'name', 'img', 'price', 'rating', 'deleted_at', 'created_at');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
-        }
-        if ($request->filled('status')) {
-            if ($request->status === 'active')  $query->whereNull('deleted_at');
-            if ($request->status === 'deleted') $query->whereNotNull('deleted_at');
         }
 
         $sort = $request->get('sort', 'id_desc');
