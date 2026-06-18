@@ -114,7 +114,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import { apiGet, apiDelete, apiPostForm } from '../utils/api';
+import { apiGet, apiDelete, apiPostForm, invalidateGetCache } from '../utils/api';
 import { getBearerToken } from '../utils/authToken';
 import { useToast } from '../stores/toast';
 import { imgSrc } from '../utils/images';
@@ -177,6 +177,8 @@ const getAccessoryImage = (acc: any) => {
 const loadAccessories = async () => {
   loading.value = true;
   try {
+    // Очищаем кэш перед загрузкой
+    invalidateGetCache('/api/admin/accessories');
     const res = await apiGet('/api/admin/accessories', { noCache: true });
     accessories.value = (await res.json()).accessories || [];
   } catch { toast.error('Ошибка загрузки'); }

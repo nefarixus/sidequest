@@ -343,6 +343,8 @@ const activeTab = ref(savedTab || 'products')
 function switchTab(tab: string) {
   activeTab.value = tab
   sessionStorage.setItem('adminActiveTab', tab)
+  // Очищаем кэш при переключении вкладки
+  invalidateGetCache('/api/admin');
   if (tab === 'products' && !products.value?.length) { loadProducts(); fetchCategories(); fetchTags() }
   if (tab === 'users' && !users.value?.length) loadUsers()
   if (tab === 'quests' && !dailyQuests.value?.length) { loadDailyQuests(); loadGamificationMetricsWithLabels() }
@@ -432,6 +434,28 @@ const loadProducts = async () => {
     }
   } finally { loadingProducts.value=false }
 }
+
+const refreshActiveAdminTab = () => {
+  if (!isAdmin.value || submitting.value || isUploadingFile.value) return;
+  const tab = activeTab.value;
+  // Очищаем кэш ПЕРЕД загрузкой
+  invalidateGetCache('/api/admin');
+  if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags() }
+  else if (tab === 'users') { loadUsers() }
+  else if (tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels() }
+  else if (tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels() }
+  else if (tab === 'reviews') { loadReviews() }
+  else if (tab === 'news') { loadNews() }
+};
+
+// Глобальный слушатель для любых мутаций в админке — полная инвалидация кэша
+const handleAdminMutation = () => {
+  if (!isAdmin.value) return;
+  // Полная очистка кэша
+  invalidateGetCache();
+  // Небольшая задержка чтобы данные успели закоммититься в БД
+  setTimeout(() => refreshActiveAdminTab(), 300);
+};
 
 const goToPage = (page: number) => {
   if (page < 1 || page > productPagination.value.last_page) return
@@ -619,28 +643,11 @@ async function deleteNews(id:number,title:string){
   })
 }
 
-const refreshActiveAdminTab = () => {
-  if (!isAdmin.value || submitting.value || isUploadingFile.value) return;
-  const tab = activeTab.value;
-  if (tab === 'products') { loadProducts(); fetchCategories(); fetchTags() }
-  else if (tab === 'users') { loadUsers() }
-  else if (tab === 'quests') { loadDailyQuests(); loadGamificationMetricsWithLabels() }
-  else if (tab === 'achievements') { loadAchievementsAdmin(); loadGamificationMetricsWithLabels() }
-  else if (tab === 'reviews') { loadReviews() }
-  else if (tab === 'news') { loadNews() }
-};
-
-// Глобальный слушатель для любых мутаций в админке — полная инвалидация кэша
-const handleAdminMutation = () => {
-  if (!isAdmin.value) return;
-  invalidateGetCache();
-  // Небольшая задержка чтобы данные успели закоммититься в БД
-  setTimeout(() => refreshActiveAdminTab(), 300);
-};
-
 onMounted(()=>{
   window.addEventListener('message', onUploadMessage)
   if(!isAdmin.value) return;
+  // Очищаем весь кэш админки при загрузке страницы
+  invalidateGetCache('/api/admin');
   refreshActiveAdminTab();
   
   // Слушаем все события мутаций для автообновления админки

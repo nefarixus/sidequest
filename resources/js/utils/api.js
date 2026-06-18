@@ -6,7 +6,7 @@ import {
   resetCircuit,
   startCircuitProbe,
 } from './apiCircuit';
-import { dedupeGet, enqueueApi, invalidateGetCache } from './apiQueue';
+import { dedupeGet, enqueueApi, invalidateGetCache, memoryGet } from './apiQueue';
 import { getBearerToken } from './authToken';
 import { eventBus, Events, notifyMutation } from './realtime';
 
@@ -123,6 +123,20 @@ export async function apiGet(url, { noCache = false } = {}) {
   const useCookies = !getBearerToken();
   const key = `GET:${url}:${getBearerToken() ? 'bearer' : 'cookie'}`;
   const ttl = noCache ? 0 : getCacheTtl(url);
+
+  // Если noCache=true, очищаем кэш для этого URL перед запросом
+  if (noCache) {
+    const urlPath = url.replace(/\?.*$/, '');
+    // Очищаем memory cache
+    memoryGet.delete(key);
+    // Очищаем sessionStorage
+    try {
+      const persistedKey = 'sq_api_cache:GET:' + url;
+      if (sessionStorage.getItem(persistedKey)) {
+        sessionStorage.removeItem(persistedKey);
+      }
+    } catch {}
+  }
 
   return dedupeGet(
     key,

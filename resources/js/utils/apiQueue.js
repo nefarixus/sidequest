@@ -104,15 +104,22 @@ export function invalidateGetCache(prefix = '') {
   
   // Очищаем memory cache
   for (const key of memoryGet.keys()) {
-    if (!prefix || key.startsWith(prefix)) {
+    if (!prefix) {
       memoryGet.delete(key);
+    } else {
+      // Ключи имеют формат GET:/api/... или POST:/api/...
+      // Проверяем содержит ли ключ префикс после метода
+      const urlPart = key.replace(/^(GET|POST|PUT|DELETE):/, '');
+      if (urlPart.startsWith(prefix)) {
+        memoryGet.delete(key);
+      }
     }
   }
   
   // Очищаем persisted cache (sessionStorage)
-  clearPersistedCache(prefix ? `:${prefix}` : '');
+  clearPersistedCache(prefix ? prefix : '');
   
-  console.log(`[Cache] Invalidated${prefix ? ` prefix: ${prefix}` : ''}, version: ${cacheVersion}`);
+  console.log(`[Cache] Invalidated${prefix ? ` prefix: ${prefix}` : ''}, version: ${cacheVersion}, memory size: ${memoryGet.size}`);
 }
 
 /** Полная очистка ВСЕГО кэша (для отладки) */
