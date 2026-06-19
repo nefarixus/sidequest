@@ -274,7 +274,7 @@ async function submitForm() {
     const formData = new FormData();
     
     for (const key in form.value) {
-      if (key !== 'id' && key !== 'image_url' && key !== 'type' && form.value[key] !== undefined && form.value[key] !== null) {
+      if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
         if (typeof form.value[key] === 'boolean') {
           formData.append(key, form.value[key] ? '1' : '0');
         } else {
