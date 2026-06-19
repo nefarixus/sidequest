@@ -15,7 +15,7 @@
           <h3>{{ p.name }}</h3>
           <div class="pop-meta">
             <span v-if="(p.rating || 0) > 0" class="pop-rating">★ {{ Number(p.rating).toFixed(1) }}</span>
-            <span class="pop-price">{{ pointsLabel(p.price) }}</span>
+            <span class="catalog-card__price">{{ pointsLabel(p.price) }}</span>
           </div>
         </div>
         <span v-if="isLoggedIn && userLibrary.includes(p.id)" class="pop-card__lib-badge" @click.prevent.stop="router.push('/library')">В библиотеке</span>
