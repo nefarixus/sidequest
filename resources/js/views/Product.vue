@@ -167,7 +167,7 @@
             <span class="review-card__date">{{ r.created_at }}</span>
           </div>
           <p class="review-card__body">{{ r.body }}</p>
-          <div style="display:flex;gap:6px;margin-top:10px">
+          <div class="review-card__actions">
             <button
               v-if="isLoggedIn && r.user_id == userId"
               class="review-card__edit"
@@ -181,6 +181,7 @@
           </div>
         </div>
       </div>
+
       <!-- Похожие товары -->
       <section v-if="similarProducts.length > 0" class="similar-section">
         <h2 class="similar-title">Похожие товары</h2>
@@ -211,7 +212,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
-import { apiPost, apiGet, apiDelete } from '../utils/api';
+import { apiPost, apiGet, apiDelete, invalidateGetCache } from '../utils/api';
 import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
@@ -227,7 +228,6 @@ const product = ref<any>(null);
 const loading = ref(true);
 const userLibrary = ref<number[]>([]);
 const addingToLibrary = ref(false);
-// const isFavorite = ref(false);
 const isFavorite = computed(() => isFav(productId.value));
 
 const reviews = ref<any[]>([]);
@@ -237,7 +237,7 @@ const reviewSuccess = ref('');
 const reviewError = ref('');
 const submittingReview = ref(false);
 const editingReview = ref(false);
-const myReviewId = ref<number | null>(null); // ID своего отзыва
+const myReviewId = ref<number | null>(null);
 
 const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
 const showModal = (type: 'error' | 'success' | 'warning', title: string, message: string) => {
@@ -306,32 +306,16 @@ const fetchUserLibrary = async () => {
   } catch { userLibrary.value = []; }
 };
 
-// const fetchFavoriteStatus = async () => {
-//   if (!isLoggedIn.value) { isFavorite.value = false; return; }
-//   try {
-//     const res = await apiGet('/api/favorites/ids');
-//     if (res.ok) {
-//       const ids: number[] = await res.json();
-//       isFavorite.value = ids.includes(productId);
-//     }
-//   } catch {}
-// };
-
 const fetchReviews = async () => {
   loadingReviews.value = true;
   try {
     const res = await apiGet(`/api/products/${productId.value}/reviews`);
     if (res.ok) {
       const data = await res.json();
-      console.log('[Reviews] Raw data:', data);
       reviews.value = data;
-      // Найти свой отзыв
       if (userId.value) {
         const myRev = data.find((r: any) => r.user_id === userId.value);
         myReviewId.value = myRev ? myRev.id : null;
-        console.log('[Reviews] userId:', userId.value, 'myReviewId:', myReviewId.value, 'hasMyReview:', myReviewId.value !== null);
-      } else {
-        console.log('[Reviews] userId is null, cannot check my review');
       }
     }
   } catch (e) {
@@ -341,28 +325,13 @@ const fetchReviews = async () => {
   }
 };
 
-// const toggleFavorite = async () => {
-//   try {
-//     const res = await apiPost('/api/favorites/toggle', { product_id: productId.value });
-//     if (res.ok) {
-//       const data = await res.json();
-//       isFavorite.value = data.status === 'added';
-//       if (isFavorite.value) {
-//         toast.success('Добавлено в избранное ♥');
-//       } else {
-//         toast.info('Удалено из избранного');
-//       }
-//     }
-//   } catch {}
-// };
-
 const toggleFavorite = async () => {
   const result = await toggleFav(productId.value);
   if (result === 'added') toast.success('Добавлено в избранное ♥');
   else if (result === 'removed') toast.info('Удалено из избранного');
 };
 
-    const submitReview = async () => {
+const submitReview = async () => {
   reviewSuccess.value = '';
   reviewError.value = '';
   if (!reviewForm.value.body.trim()) { reviewError.value = 'Напишите текст отзыва.'; return; }
@@ -378,13 +347,15 @@ const toggleFavorite = async () => {
       toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
       editingReview.value = false;
-      // Устанавливаем myReviewId сразу из ответа API, не дожидаясь fetchReviews
       if (data.review?.id) {
         myReviewId.value = data.review.id;
       }
-      // Обновляем библиотеку и список отзывов
+      // Инвалидируем кэш, чтобы пересчитался рейтинг
+      invalidateGetCache();
       await fetchUserLibrary();
       await fetchReviews();
+      // Перезагружаем продукт, чтобы получить новый рейтинг
+      await fetchProduct();
     } else {
       if (data.errors) {
         reviewError.value = Object.values(data.errors).flat().join(' ');
@@ -398,8 +369,7 @@ const toggleFavorite = async () => {
 };
 
 const startEditReview = (r: any) => {
-  if (!r) { console.error('[Review] No review found'); return; }
-  console.log('[Review] Starting edit for review:', r);
+  if (!r) return;
   reviewForm.value = { rating: r.rating, body: r.body };
   editingReview.value = true;
   reviewSuccess.value = '';
@@ -418,7 +388,9 @@ const deleteReview = async (id: number) => {
     const res = await apiDelete(`/api/reviews/${id}`);
     if (res.ok) {
       toast.info('Отзыв удалён.');
+      invalidateGetCache();
       await fetchReviews();
+      await fetchProduct();
     }
   } catch {}
 };
@@ -459,12 +431,11 @@ const loadAll = () => {
 
 watch(isLoggedIn, () => {
   fetchUserLibrary();
-  fetchReviews(); // Обновляем отзывы когда пользователь входит/выходит
+  fetchReviews();
 });
 
 watch(userId, (newUserId) => {
   if (newUserId) {
-    console.log('[ProductPage] userId changed to:', newUserId, 'fetching reviews');
     fetchReviews();
   }
 });
@@ -476,20 +447,15 @@ watch(() => route.params.id, (newId) => {
 });
 
 const retryFindMyReview = async () => {
-  // Если userId уже есть, но myReviewId не найден - попробуем перезапросить
   if (userId.value && myReviewId.value === null && reviews.value.length > 0) {
-    console.log('[Reviews] Retrying to find my review for userId:', userId.value);
     const myRev = reviews.value.find((r: any) => r.user_id === userId.value);
     if (myRev) {
       myReviewId.value = myRev.id;
-      console.log('[Reviews] Found my review on retry:', myReviewId.value);
     }
   }
 };
 
 onMounted(() => {
-  console.log('[ProductPage] Mounted, userId:', userId.value);
-  // Prefetch API для ускорения загрузки
   if (isLoggedIn.value) {
     apiGet('/api/user/library');
   }
@@ -500,7 +466,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Hero image - квадратная слева, текст справа */
 .pd-card {
   display: flex;
   flex-direction: row;
@@ -543,7 +508,6 @@ onMounted(() => {
   flex-direction: column;
 }
 
-/* Similar products */
 .similar-section { margin-top: 48px; }
 .similar-title {
   font-size: 20px;
@@ -584,7 +548,6 @@ onMounted(() => {
 }
 .similar-card__price { font-size: 12px; color: #9ca3af; }
 
-/* Categories & Tags on product page */
 .pd-categories, .pd-tags {
   margin-top: 14px;
   display: flex;
@@ -648,7 +611,6 @@ onMounted(() => {
   background: rgba(255,255,255,0.10);
 }
 
-/* Reviews */
 .reviews-section {
   max-width: 820px;
   margin: 40px auto 60px;
@@ -694,7 +656,6 @@ onMounted(() => {
   font-size: 14px;
   margin-bottom: 24px;
 }
-.review-login-prompt a { color: #60a5fa; text-decoration: underline; }
 .reviews-loading, .reviews-empty {
   color: #9ca3af;
   padding: 24px 0;
@@ -720,27 +681,28 @@ onMounted(() => {
 .star-empty { color: #374151; }
 .review-card__date { font-size: 12px; color: #6b7280; margin-left: auto; }
 .review-card__body { font-size: 14px; color: #d1d5db; line-height: 1.6; }
-.review-card__del {
+.review-card__actions {
+  display: flex;
+  gap: 6px;
   margin-top: 10px;
+}
+.review-card__edit, .review-card__del {
   background: none;
-  border: 1px solid rgba(239,68,68,0.3);
-  color: #f87171;
   border-radius: 999px;
-  padding: 3px 14px;
+  padding: 4px 14px;
   font-size: 12px;
   cursor: pointer;
   transition: background 0.15s;
+  font-weight: 600;
 }
-.review-card__del:hover { background: rgba(239,68,68,0.10); }
 .review-card__edit {
-  background: none;
   border: 1px solid rgba(96,165,250,0.3);
   color: #60a5fa;
-  border-radius: 999px;
-  padding: 3px 14px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.15s;
 }
 .review-card__edit:hover { background: rgba(96,165,250,0.10); }
+.review-card__del {
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #f87171;
+}
+.review-card__del:hover { background: rgba(239,68,68,0.10); }
 </style>
