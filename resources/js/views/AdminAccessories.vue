@@ -52,11 +52,9 @@
     <div v-if="activeTab === 'add'" class="accessory-form">
       <h2>{{ editingId ? 'Редактировать' : 'Добавить новый' }}</h2>
       
-      <div class="form-row">
-        <div class="form-group">
-          <label>Название *</label>
-          <input v-model="form.name" type="text" required />
-        </div>
+      <div class="form-group">
+        <label>Название *</label>
+        <input v-model="form.name" type="text" required />
       </div>
 
       <div class="form-group">
@@ -438,6 +436,9 @@ useAutoRefresh(loadAccessories, { ...RefreshPresets.admin, enabled: () => !savin
 .form-group input[type="text"], .form-group input[type="number"], .form-group select, .form-group textarea {
   padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15);
   background: rgba(0,0,0,.3); color: #fff; font-size: 14px;
+}
+.form-group textarea {
+  resize: vertical;
 }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #7c3aed; }
 .media-uploader-group { margin-bottom: 16px; }
