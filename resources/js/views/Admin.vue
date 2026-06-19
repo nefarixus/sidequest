@@ -115,7 +115,6 @@
           <label>Метрика</label><select v-model="achievementForm.metric" class="adm-filter-select" style="width:100%;margin-top:4px;" required><option v-for="m in gamificationMetricsWithLabels" :key="m.value" :value="m.value">{{ m.label }} ({{ m.value }})</option></select>
           <label>Цель</label><input v-model.number="achievementForm.target" type="number" min="1" required>
           <label>Награда</label><input v-model.number="achievementForm.reward_points" type="number" min="0" required>
-          <label>Бонусная игра (ID)</label><input v-model.number="achievementForm.reward_product_id" type="number" min="0" placeholder="0 = без игры">
           <button type="submit" :disabled="achievementSubmitting">{{ achievementSubmitting?'...':'Создать' }}</button></form></div>
         <table class="adm-table"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Метрика</th><th>Цель</th><th>Баллы</th><th></th></tr></thead>
           <tbody><tr v-for="a in (achievementsAdmin||[])" :key="a?.id"><td>{{ a.id }}</td><td class="adm-filename">{{ a.code }}</td><td>{{ a.title }}</td><td>{{ a.metric }}</td><td>{{ a.target }}</td><td>{{ a.reward_points }}</td><td><button class="adm-btn adm-btn-danger" @click="deleteAchievement(a.id)" :disabled="achievementDeleteId === a.id">{{ achievementDeleteId === a.id ? 'Удаление...' : 'Удал.' }}</button></td></tr></tbody>
