@@ -1,17 +1,15 @@
 <template>
   <main class="pd-wrap">
-    <Modal
-      v-model="modal.show"
-      :type="modal.type"
-      :title="modal.title"
-      :message="modal.message"
-    />
+    <Modal v-model="modal.show" :type="modal.type" :title="modal.title" :message="modal.message" />
 
     <div v-if="loading" style="text-align:center; padding: 48px 0; color:#aaa;">Загрузка...</div>
 
     <article v-else-if="product" class="pd-card">
       <div class="pd-hero">
         <img :src="imgSrc(product.img)" :alt="product.name" loading="eager">
+        <button v-if="isLoggedIn" type="button" class="pd-fav-btn" :class="{ 'pd-fav-btn--active': isFavorite }" @click="toggleFavorite" :title="isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="#fbbf24" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
       </div>
       <div class="pd-divider"></div>
       <div class="pd-panel">
@@ -23,186 +21,86 @@
         <p v-if="product.description" class="pd-desc">{{ product.description }}</p>
         <p v-else class="pd-desc pd-desc--empty">Описание скоро появится.</p>
 
-        <!-- Категории -->
         <div v-if="product.categories && product.categories.length > 0" class="pd-categories">
           <span class="pd-label">Категории:</span>
-          <RouterLink
-            v-for="cat in product.categories"
-            :key="cat.id"
-            :to="`/category/${cat.slug}`"
-            class="pd-category-badge"
-          >{{ cat.name }}</RouterLink>
+          <RouterLink v-for="cat in product.categories" :key="cat.id" :to="`/category/${cat.slug}`" class="pd-category-badge">{{ cat.name }}</RouterLink>
         </div>
 
-        <!-- Теги -->
         <div v-if="product.tags && product.tags.length > 0" class="pd-tags">
           <span class="pd-label">Теги:</span>
-          <span
-            v-for="tag in product.tags"
-            :key="tag.id"
-            class="pd-tag-badge"
-            :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }"
-          >{{ tag.name }}</span>
+          <span v-for="tag in product.tags" :key="tag.id" class="pd-tag-badge" :style="{ backgroundColor: tag.color, boxShadow: `0 0 8px 2px ${tag.color}40` }">{{ tag.name }}</span>
         </div>
 
         <div class="pd-actions">
           <RouterLink to="/catalog" class="pd-btn pd-btn-secondary">← К каталогу</RouterLink>
-
-          <button
-            v-if="isLoggedIn && !isInLibrary"
-            type="button"
-            class="pd-btn pd-btn-fav"
-            :class="{ 'pd-btn-fav--active': isFavorite }"
-            @click="toggleFavorite"
-            :title="isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'"
-          >
-            {{ isFavorite ? '♥ В избранном' : '♡ В избранное' }}
-          </button>
-
-          <RouterLink v-if="!isLoggedIn" to="/login" class="pd-btn pd-btn-primary">
-            Войти, чтобы добавить или купить
-          </RouterLink>
-
-          <template v-else-if="isInLibrary">
-            <button
-              v-if="product.has_download"
-              type="button"
-              class="pd-btn pd-btn-primary"
-              :disabled="downloading"
-              @click="onDownload"
-            >
-              {{ downloading ? 'Скачивание...' : 'Скачать игру (.exe)' }}
-            </button>
-            <button type="button" class="pd-btn pd-btn-secondary" disabled>
-              Уже в библиотеке
-            </button>
-          </template>
-
-          <RouterLink v-else :to="`/checkout/${product.id}`" class="pd-btn pd-btn-primary">
-            Получить за баллы
-          </RouterLink>
+          <RouterLink v-if="!isLoggedIn" to="/login" class="pd-btn pd-btn-primary">Войти, чтобы добавить или купить</RouterLink>
+          <div v-if="isLoggedIn && isInLibrary" class="pd-actions__group">
+            <button v-if="product.has_download" type="button" class="pd-btn pd-btn-primary" :disabled="downloading" @click="onDownload">{{ downloading ? 'Скачивание...' : 'Скачать игру (.exe)' }}</button>
+            <button type="button" class="pd-btn pd-btn-secondary" disabled>Уже в библиотеке</button>
+          </div>
+          <RouterLink v-if="isLoggedIn && !isInLibrary" :to="`/checkout/${product.id}`" class="pd-btn pd-btn-primary">Получить за баллы</RouterLink>
         </div>
       </div>
     </article>
 
-    <!-- Секция отзывов -->
     <section v-if="product" class="reviews-section">
       <h2 class="reviews-title">Отзывы</h2>
 
-      <!-- Форма написания отзыва -->
       <div v-if="isLoggedIn && isInLibrary && !editingReview && !hasMyReview" class="review-form-wrap">
         <h3>Оставить отзыв</h3>
         <p v-if="reviewSuccess" class="review-msg review-msg--ok">{{ reviewSuccess }}</p>
         <p v-if="reviewError" class="review-msg review-msg--err">{{ reviewError }}</p>
-
         <div class="review-stars">
-          <span
-            v-for="n in 5"
-            :key="n"
-            class="review-star"
-            :class="{ active: n <= reviewForm.rating }"
-            @click="reviewForm.rating = n"
-          >★</span>
+          <span v-for="n in 5" :key="n" class="review-star" :class="{ active: n <= reviewForm.rating }" @click="reviewForm.rating = n">★</span>
         </div>
-
-        <textarea
-          v-model="reviewForm.body"
-          class="review-textarea"
-          placeholder="Напишите ваш отзыв..."
-          rows="4"
-          maxlength="2000"
-        ></textarea>
-        <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">
-          {{ submittingReview ? 'Отправка...' : 'Отправить отзыв' }}
-        </button>
+        <textarea v-model="reviewForm.body" class="review-textarea" placeholder="Напишите ваш отзыв..." rows="4" maxlength="2000"></textarea>
+        <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">{{ submittingReview ? 'Отправка...' : 'Отправить отзыв' }}</button>
       </div>
 
-      <!-- Форма редактирования отзыва -->
       <div v-if="isLoggedIn && isInLibrary && editingReview" class="review-form-wrap">
         <h3>Редактировать отзыв</h3>
         <div class="review-stars">
-          <span
-            v-for="n in 5"
-            :key="n"
-            class="review-star"
-            :class="{ active: n <= reviewForm.rating }"
-            @click="reviewForm.rating = n"
-          >★</span>
+          <span v-for="n in 5" :key="n" class="review-star" :class="{ active: n <= reviewForm.rating }" @click="reviewForm.rating = n">★</span>
         </div>
-        <textarea
-          v-model="reviewForm.body"
-          class="review-textarea"
-          placeholder="Напишите ваш отзыв..."
-          rows="4"
-          maxlength="2000"
-        ></textarea>
+        <textarea v-model="reviewForm.body" class="review-textarea" placeholder="Напишите ваш отзыв..." rows="4" maxlength="2000"></textarea>
         <div style="display:flex;gap:8px">
-          <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">
-            {{ submittingReview ? 'Сохранение...' : 'Сохранить' }}
-          </button>
-          <button class="pd-btn pd-btn-secondary" @click="cancelEditReview" style="background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af">
-            Отмена
-          </button>
+          <button class="pd-btn pd-btn-primary review-submit" @click="submitReview" :disabled="submittingReview">{{ submittingReview ? 'Сохранение...' : 'Сохранить' }}</button>
+          <button class="pd-btn pd-btn-secondary" @click="cancelEditReview" style="background:transparent;border:1px solid rgba(255,255,255,.2);color:#9ca3af">Отмена</button>
         </div>
       </div>
 
-      <div v-else-if="isLoggedIn && !isInLibrary" class="review-login-prompt">
-        Отзыв можно оставить только после приобретения этого товара.
-      </div>
+      <div v-else-if="isLoggedIn && !isInLibrary" class="review-login-prompt">Отзыв можно оставить только после приобретения этого товара.</div>
 
-      <!-- Список отзывов -->
       <div v-if="loadingReviews" class="reviews-loading">Загрузка отзывов...</div>
-
-      <div v-else-if="reviews.length === 0" class="reviews-empty">
-        Отзывов пока нет. Станьте первым!
-      </div>
+      <div v-else-if="reviews.length === 0" class="reviews-empty">Отзывов пока нет. Станьте первым!</div>
 
       <div v-else class="reviews-list">
         <div v-for="r in reviews" :key="r.id" class="review-card">
           <div class="review-card__header">
             <span class="review-card__user">{{ r.user_login }}</span>
-            <span class="review-card__stars">
-              <span v-for="n in 5" :key="n" :class="n <= r.rating ? 'star-filled' : 'star-empty'">★</span>
-            </span>
+            <span class="review-card__stars"><span v-for="n in 5" :key="n" :class="n <= r.rating ? 'star-filled' : 'star-empty'">★</span></span>
             <span class="review-card__date">{{ r.created_at }}</span>
           </div>
           <p class="review-card__body">{{ r.body }}</p>
           <div class="review-card__actions">
-            <button
-              v-if="isLoggedIn && r.user_id == userId"
-              class="review-card__edit"
-              @click="startEditReview(reviews.find(r => r.id === myReviewId))"
-            >Редактировать</button>
-            <button
-              v-if="canDeleteReview(r)"
-              class="review-card__del"
-              @click="deleteReview(r.id)"
-            >Удалить</button>
+            <button v-if="isLoggedIn && r.user_id == userId" class="review-card__edit" @click="startEditReview(reviews.find(x => x.id === myReviewId))">Редактировать</button>
+            <button v-if="canDeleteReview(r)" class="review-card__del" @click="deleteReview(r.id)">Удалить</button>
           </div>
         </div>
       </div>
 
-      <!-- Похожие товары -->
       <section v-if="similarProducts.length > 0" class="similar-section">
         <h2 class="similar-title">Похожие товары</h2>
         <div class="similar-grid">
-          <RouterLink
-            v-for="sp in similarProducts"
-            :key="sp.id"
-            :to="`/product/${sp.id}`"
-            class="similar-card"
-          >
+          <RouterLink v-for="sp in similarProducts" :key="sp.id" :to="`/product/${sp.id}`" class="similar-card">
             <img :src="imgSrc(sp.img)" :alt="sp.name" class="similar-card__img" loading="lazy">
-            <div class="similar-card__body">
-              <h3 class="similar-card__name">{{ sp.name }}</h3>
-              <span class="similar-card__price">{{ formatPointsNum(sp.price) }} баллов</span>
-            </div>
+            <div class="similar-card__body"><h3 class="similar-card__name">{{ sp.name }}</h3><span class="similar-card__price">{{ formatPointsNum(sp.price) }} баллов</span></div>
           </RouterLink>
         </div>
       </section>
     </section>
 
-    <div v-else-if="!loading" style="text-align:center; padding:48px 0; color:#aaa;">
+    <div v-if="!loading && !product" style="text-align:center; padding:48px 0; color:#aaa;">
       <p>Продукт не найден.</p>
       <RouterLink to="/" class="pd-btn pd-btn-secondary" style="margin-top:16px;">← К каталогу</RouterLink>
     </div>
@@ -217,7 +115,6 @@ import { useAuth } from '../stores/auth';
 import { useToast } from '../stores/toast';
 import Modal from '../components/Modal.vue';
 import { useFavorites } from '../stores/favorites';
-
 import { imgSrc } from '../utils/images';
 import { downloadProductInstaller } from '../utils/download';
 
@@ -227,7 +124,6 @@ const productId = computed(() => Number(route.params.id));
 const product = ref<any>(null);
 const loading = ref(true);
 const userLibrary = ref<number[]>([]);
-const addingToLibrary = ref(false);
 const isFavorite = computed(() => isFav(productId.value));
 
 const reviews = ref<any[]>([]);
@@ -240,9 +136,6 @@ const editingReview = ref(false);
 const myReviewId = ref<number | null>(null);
 
 const modal = ref({ show: false, type: 'error' as const, title: '', message: '' });
-const showModal = (type: 'error' | 'success' | 'warning', title: string, message: string) => {
-  modal.value = { show: true, type, title, message };
-};
 
 const { isLoggedIn, userId, isAdmin } = useAuth();
 const toast = useToast();
@@ -252,17 +145,11 @@ const onDownload = async () => {
   if (!product.value?.id) return;
   downloading.value = true;
   try {
-    await downloadProductInstaller(
-      product.value.id,
-      product.value.download_name || `${product.value.name}.exe`,
-    );
+    await downloadProductInstaller(product.value.id, product.value.download_name || `${product.value.name}.exe`);
     toast.success('Загрузка началась.');
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Ошибка скачивания';
-    toast.error(msg);
-  } finally {
-    downloading.value = false;
-  }
+    toast.error(e instanceof Error ? e.message : 'Ошибка скачивания');
+  } finally { downloading.value = false; }
 };
 
 const canDeleteReview = (r: any) => isAdmin.value || (isLoggedIn.value && r.user_id === userId?.value);
@@ -272,11 +159,7 @@ let loggedViewProductId: number | null = null;
 const logProductView = async (id: number) => {
   if (!isLoggedIn.value || !id || loggedViewProductId === id) return;
   loggedViewProductId = id;
-  try {
-    await apiPost(`/api/gamification/product-view/${id}`);
-  } catch {
-    loggedViewProductId = null;
-  }
+  try { await apiPost(`/api/gamification/product-view/${id}`); } catch { loggedViewProductId = null; }
 };
 
 const fetchProduct = async () => {
@@ -284,25 +167,16 @@ const fetchProduct = async () => {
     const response = await apiGet(`/api/products/${productId.value}`);
     if (response.ok) {
       product.value = await response.json();
-      if (product.value?.id) {
-        logProductView(product.value.id);
-      }
+      if (product.value?.id) logProductView(product.value.id);
     }
-  } catch (error) {
-    console.error('Failed to fetch product:', error);
-  } finally {
-    loading.value = false;
-  }
+  } catch {} finally { loading.value = false; }
 };
 
 const fetchUserLibrary = async () => {
   if (!isLoggedIn.value) { userLibrary.value = []; return; }
   try {
     const response = await apiGet('/api/user/library');
-    if (response.ok) {
-      const libraryData = await response.json();
-      userLibrary.value = libraryData.map((item: any) => item.id);
-    }
+    if (response.ok) userLibrary.value = (await response.json()).map((item: any) => item.id);
   } catch { userLibrary.value = []; }
 };
 
@@ -318,11 +192,7 @@ const fetchReviews = async () => {
         myReviewId.value = myRev ? myRev.id : null;
       }
     }
-  } catch (e) {
-    console.error('[Reviews] Error:', e);
-  } finally {
-    loadingReviews.value = false;
-  }
+  } catch {} finally { loadingReviews.value = false; }
 };
 
 const toggleFavorite = async () => {
@@ -335,33 +205,21 @@ const submitReview = async () => {
   reviewSuccess.value = '';
   reviewError.value = '';
   if (!reviewForm.value.body.trim()) { reviewError.value = 'Напишите текст отзыва.'; return; }
-
   submittingReview.value = true;
   try {
-    const res = await apiPost(`/api/products/${productId.value}/reviews`, {
-      rating: reviewForm.value.rating,
-      body: reviewForm.value.body,
-    });
+    const res = await apiPost(`/api/products/${productId.value}/reviews`, { rating: reviewForm.value.rating, body: reviewForm.value.body });
     const data = await res.json();
     if (res.ok) {
       toast.success('Отзыв успешно опубликован!');
       reviewForm.value = { rating: 5, body: '' };
       editingReview.value = false;
-      if (data.review?.id) {
-        myReviewId.value = data.review.id;
-      }
-      // Инвалидируем кэш, чтобы пересчитался рейтинг
+      if (data.review?.id) myReviewId.value = data.review.id;
       invalidateGetCache();
       await fetchUserLibrary();
       await fetchReviews();
-      // Перезагружаем продукт, чтобы получить новый рейтинг
       await fetchProduct();
     } else {
-      if (data.errors) {
-        reviewError.value = Object.values(data.errors).flat().join(' ');
-      } else {
-        reviewError.value = data.message || 'Ошибка при отправке отзыва.';
-      }
+      reviewError.value = data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'Ошибка при отправке отзыва.');
       toast.error(reviewError.value);
     }
   } catch { reviewError.value = 'Сетевая ошибка.'; toast.error('Сетевая ошибка.'); }
@@ -412,8 +270,7 @@ const fetchSimilar = async () => {
   } catch {}
 };
 
-const formatPointsNum = (p: number) =>
-  new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p);
+const formatPointsNum = (p: number) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(p);
 
 const loadAll = () => {
   product.value = null;
@@ -429,280 +286,78 @@ const loadAll = () => {
   fetchSimilar();
 };
 
-watch(isLoggedIn, () => {
-  fetchUserLibrary();
-  fetchReviews();
-});
-
-watch(userId, (newUserId) => {
-  if (newUserId) {
-    fetchReviews();
-  }
-});
-
-watch(() => route.params.id, (newId) => {
-  loggedViewProductId = null;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  loadAll();
-});
-
-const retryFindMyReview = async () => {
-  if (userId.value && myReviewId.value === null && reviews.value.length > 0) {
-    const myRev = reviews.value.find((r: any) => r.user_id === userId.value);
-    if (myRev) {
-      myReviewId.value = myRev.id;
-    }
-  }
-};
+watch(isLoggedIn, () => { fetchUserLibrary(); fetchReviews(); });
+watch(userId, (newUserId) => { if (newUserId) fetchReviews(); });
+watch(() => route.params.id, () => { loggedViewProductId = null; window.scrollTo({ top: 0, behavior: 'smooth' }); loadAll(); });
 
 onMounted(() => {
-  if (isLoggedIn.value) {
-    apiGet('/api/user/library');
-  }
+  if (isLoggedIn.value) apiGet('/api/user/library');
   loadAll();
-  setTimeout(retryFindMyReview, 2000);
 });
-
 </script>
 
 <style scoped>
-.pd-card {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  gap: 0;
-  max-width: 1100px;
-  margin: 0 auto;
-  background: rgba(20,20,20,0.72);
-  border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 16px;
-  overflow: hidden;
-}
-.pd-hero {
-  width: 340px;
-  min-width: 340px;
-  height: 340px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #0e0e0e 0%, #1a1a2e 100%);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px 0 0 16px;
-}
-.pd-hero img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.4s ease;
-}
-.pd-card:hover .pd-hero img {
-  transform: scale(1.03);
-}
-.pd-divider { display: none; }
-.pd-panel {
-  flex: 1;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-}
-
-.similar-section { margin-top: 48px; }
-.similar-title {
-  font-size: 20px;
-  font-family: var(--font-display);
-  margin-bottom: 18px;
-}
-.similar-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
-}
-.similar-card {
-  background: rgba(20,20,20,0.72);
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 14px;
-  overflow: hidden;
-  text-decoration: none;
-  transition: transform 0.2s, box-shadow 0.2s;
-  display: block;
-}
-.similar-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.5);
-  border-color: rgba(255,255,255,0.16);
-}
-.similar-card__img {
-  width: 100%;
-  height: 110px;
-  object-fit: cover;
-  display: block;
-}
-.similar-card__body { padding: 10px 12px 12px; }
-.similar-card__name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #e5e7eb;
-  margin-bottom: 6px;
-}
-.similar-card__price { font-size: 12px; color: #9ca3af; }
-
-.pd-categories, .pd-tags {
-  margin-top: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.pd-label {
-  font-size: 13px;
-  color: #9ca3af;
-  font-weight: 500;
-}
-.pd-category-badge {
-  color: #60a5fa;
-  background: rgba(96,165,250,0.12);
-  border: 1px solid rgba(96,165,250,0.25);
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s;
-}
-.pd-category-badge:hover {
-  background: rgba(96,165,250,0.22);
-}
-.pd-tag-badge {
-  color: white;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-.pd-rating {
-  margin-left: 10px;
-  background: rgba(251,191,36,0.12);
-  color: #fbbf24;
-  border: 1px solid rgba(251,191,36,0.25);
-  border-radius: 999px;
-  padding: 2px 12px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.pd-btn-fav {
-  padding: 10px 22px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.18);
-  background: rgba(255,255,255,0.06);
-  color: #d1d5db;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-.pd-btn-fav--active {
-  background: rgba(239,68,68,0.14);
-  color: #f87171;
-  border-color: rgba(239,68,68,0.35);
-}
-.pd-btn-fav:hover:not(.pd-btn-fav--active) {
-  background: rgba(255,255,255,0.10);
-}
-
-.reviews-section {
-  max-width: 820px;
-  margin: 40px auto 60px;
-  padding: 0 8px;
-  color: #f9fafb;
-}
-.reviews-title {
-  font-size: 22px;
-  font-family: var(--font-display);
-  margin-bottom: 24px;
-}
-.review-form-wrap {
-  background: rgba(20,20,20,0.72);
-  border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 16px;
-  padding: 20px 24px 24px;
-  margin-bottom: 32px;
-}
-.review-form-wrap h3 { font-size: 16px; margin-bottom: 14px; }
-.review-stars { display: flex; gap: 6px; margin-bottom: 14px; cursor: pointer; }
-.review-star { font-size: 28px; color: #4b5563; transition: color 0.15s; }
-.review-star.active { color: #fbbf24; }
-.review-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  background: rgba(0,0,0,0.28);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 10px;
-  color: #e5e7eb;
-  font-family: inherit;
-  font-size: 14px;
-  padding: 10px 12px;
-  resize: vertical;
-  margin-bottom: 14px;
-}
-.review-textarea:focus { outline: none; border-color: rgba(255,255,255,0.3); }
-.review-submit { margin-top: 0; }
-.review-msg { font-size: 13px; margin-bottom: 10px; }
-.review-msg--ok { color: #4ade80; }
-.review-msg--err { color: #f87171; }
-.review-login-prompt {
-  color: #9ca3af;
-  font-size: 14px;
-  margin-bottom: 24px;
-}
-.reviews-loading, .reviews-empty {
-  color: #9ca3af;
-  padding: 24px 0;
-  font-size: 14px;
-}
-.reviews-list { display: flex; flex-direction: column; gap: 16px; }
-.review-card {
-  background: rgba(20,20,20,0.72);
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 14px;
-  padding: 16px 20px;
-}
-.review-card__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
-}
-.review-card__user { font-weight: 600; font-size: 14px; }
-.review-card__stars { font-size: 16px; letter-spacing: 1px; }
-.star-filled { color: #fbbf24; }
-.star-empty { color: #374151; }
-.review-card__date { font-size: 12px; color: #6b7280; margin-left: auto; }
-.review-card__body { font-size: 14px; color: #d1d5db; line-height: 1.6; }
-.review-card__actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-}
-.review-card__edit, .review-card__del {
-  background: none;
-  border-radius: 999px;
-  padding: 4px 14px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.15s;
-  font-weight: 600;
-}
-.review-card__edit {
-  border: 1px solid rgba(96,165,250,0.3);
-  color: #60a5fa;
-}
-.review-card__edit:hover { background: rgba(96,165,250,0.10); }
-.review-card__del {
-  border: 1px solid rgba(239,68,68,0.3);
-  color: #f87171;
-}
-.review-card__del:hover { background: rgba(239,68,68,0.10); }
+.pd-card{display:flex;flex-direction:row;align-items:stretch;gap:0;max-width:1100px;margin:0 auto;background:rgba(20,20,20,0.72);border:1px solid rgba(255,255,255,0.10);border-radius:16px;overflow:hidden}
+.pd-hero{width:340px;min-width:340px;height:340px;overflow:hidden;background:linear-gradient(135deg,#0e0e0e 0%,#1a1a2e 100%);flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:16px 0 0 16px;position:relative}
+.pd-hero img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.4s ease}
+.pd-card:hover .pd-hero img{transform:scale(1.03)}
+.pd-divider{display:none}
+.pd-panel{flex:1;padding:24px;display:flex;flex-direction:column}
+.similar-section{margin-top:48px}
+.similar-title{font-size:20px;font-family:var(--font-display);margin-bottom:18px}
+.similar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.similar-card{background:rgba(20,20,20,0.72);border:1px solid rgba(255,255,255,0.09);border-radius:14px;overflow:hidden;text-decoration:none;transition:transform 0.2s,box-shadow 0.2s;display:block}
+.similar-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,0.5);border-color:rgba(255,255,255,0.16)}
+.similar-card__img{width:100%;height:110px;object-fit:cover;display:block}
+.similar-card__body{padding:10px 12px 12px}
+.similar-card__name{font-size:13px;font-weight:600;color:#e5e7eb;margin-bottom:6px}
+.similar-card__price{font-size:12px;color:#9ca3af}
+.pd-categories,.pd-tags{margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pd-label{font-size:13px;color:#9ca3af;font-weight:500}
+.pd-category-badge{color:#60a5fa;background:rgba(96,165,250,0.12);border:1px solid rgba(96,165,250,0.25);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;transition:background 0.15s}
+.pd-category-badge:hover{background:rgba(96,165,250,0.22)}
+.pd-tag-badge{color:white;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:600}
+.pd-rating{margin-left:10px;background:rgba(251,191,36,0.12);color:#fbbf24;border:1px solid rgba(251,191,36,0.25);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700}
+.pd-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.pd-actions__group{display:flex;gap:10px;flex-wrap:wrap}
+.pd-btn{padding:10px 22px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px}
+.pd-btn-primary{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border:none;cursor:pointer}
+.pd-btn-primary:disabled{opacity:.6;cursor:not-allowed}
+.pd-btn-secondary{background:transparent;border:1px solid rgba(255,255,255,0.18);color:#d1d5db}
+.pd-btn-secondary:disabled{opacity:.5}
+.reviews-section{max-width:820px;margin:40px auto 60px;padding:0 8px;color:#f9fafb}
+.reviews-title{font-size:22px;font-family:var(--font-display);margin-bottom:24px}
+.review-form-wrap{background:rgba(20,20,20,0.72);border:1px solid rgba(255,255,255,0.10);border-radius:16px;padding:20px 24px 24px;margin-bottom:32px}
+.review-form-wrap h3{font-size:16px;margin-bottom:14px}
+.review-stars{display:flex;gap:6px;margin-bottom:14px;cursor:pointer}
+.review-star{font-size:28px;color:#4b5563;transition:color 0.15s}
+.review-star.active{color:#fbbf24}
+.review-textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:10px;color:#e5e7eb;font-family:inherit;font-size:14px;padding:10px 12px;resize:vertical;margin-bottom:14px}
+.review-textarea:focus{outline:none;border-color:rgba(255,255,255,0.3)}
+.review-submit{margin-top:0}
+.review-msg{font-size:13px;margin-bottom:10px}
+.review-msg--ok{color:#4ade80}
+.review-msg--err{color:#f87171}
+.review-login-prompt{color:#9ca3af;font-size:14px;margin-bottom:24px}
+.reviews-loading,.reviews-empty{color:#9ca3af;padding:24px 0;font-size:14px}
+.reviews-list{display:flex;flex-direction:column;gap:16px}
+.review-card{background:rgba(20,20,20,0.72);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:16px 20px}
+.review-card__header{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.review-card__user{font-weight:600;font-size:14px}
+.review-card__stars{font-size:16px;letter-spacing:1px}
+.star-filled{color:#fbbf24}
+.star-empty{color:#374151}
+.review-card__date{font-size:12px;color:#6b7280;margin-left:auto}
+.review-card__body{font-size:14px;color:#d1d5db;line-height:1.6}
+.review-card__actions{display:flex;gap:6px;margin-top:10px}
+.review-card__edit,.review-card__del{background:none;border-radius:999px;padding:4px 14px;font-size:12px;cursor:pointer;transition:background 0.15s;font-weight:600}
+.review-card__edit{border:1px solid rgba(96,165,250,0.3);color:#60a5fa}
+.review-card__edit:hover{background:rgba(96,165,250,0.10)}
+.review-card__del{border:1px solid rgba(239,68,68,0.3);color:#f87171}
+.review-card__del:hover{background:rgba(239,68,68,0.10)}
+.pd-fav-btn{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);color:#fbbf24;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;z-index:3}
+.pd-fav-btn svg{width:18px;height:18px}
+.pd-fav-btn:hover{background:rgba(0,0,0,0.65);border-color:rgba(251,191,36,0.5);transform:scale(1.08)}
+.pd-fav-btn--active{background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.4)}
+.pd-fav-btn--active svg{fill:#f87171;stroke:#f87171}
 </style>
