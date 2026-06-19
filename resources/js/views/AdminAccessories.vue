@@ -75,6 +75,13 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label>Тип</label>
+        <select v-model="form.type" class="adm-filter-select">
+          <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">{{ opt.tabLabel }}</option>
+        </select>
+      </div>
+
       <div v-if="form.type !== 'title'" class="form-group media-uploader-group">
         <label>Медиа файл (картинка/анимация)</label>
         <div class="media-uploader" :class="{ 'has-file': mediaFile }">
@@ -269,7 +276,7 @@ async function submitForm() {
     const formData = new FormData();
     
     for (const key in form.value) {
-      if (key !== 'id' && key !== 'image_url' && key !== 'type' && form.value[key] !== undefined && form.value[key] !== null) {
+      if (key !== 'id' && key !== 'image_url' && form.value[key] !== undefined && form.value[key] !== null) {
         if (typeof form.value[key] === 'boolean') {
           formData.append(key, form.value[key] ? '1' : '0');
         } else {
