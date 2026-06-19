@@ -70,7 +70,14 @@ class ProductController extends Controller
             $query->orderBy('id');
         }
 
-        return response()->json($query->get());
+        $products = $query->get();
+        // Если рейтинг 0 — меняем на null, чтобы фронт не показывал ★ 0.0
+        $products->each(function ($p) {
+            if ((float)$p->rating <= 0) {
+                $p->rating = null;
+            }
+        });
+        return response()->json($products);
     }
 
     /**
